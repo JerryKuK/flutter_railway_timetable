@@ -1,19 +1,19 @@
 
 # CLAUDE.md
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+Behavioral guidelines to reduce common LLM coding mistakes.
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+For trivial tasks, use judgment instead of applying every guideline below.
 
 ## 1. Think Before Coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
 Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
+- State your assumptions explicitly.
 - If multiple interpretations exist, present them - don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+- If something is unclear in a way that changes what gets built, name what's confusing and ask before building. Otherwise state the assumption and continue.
 
 ## 2. Simplicity First
 
@@ -52,18 +52,7 @@ Transform tasks into verifiable goals:
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
 
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
 ---
 
@@ -106,7 +95,7 @@ xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
 ```
 
 - 測試掛在 `Runner` scheme，任一 iOS 17 以上的模擬器皆可。通過的依據是 Swift Testing 的 `Test run with N tests … passed`；XCTest 那行固定顯示 `Executed 0 tests`。
-- `IPHONEOS_DEPLOYMENT_TARGET=17.0` 是因為 `Runner` 與 Pods 的部署目標（12.0）低於目前 Xcode 支援的下限，覆寫後才建得起來；專案部署目標調高後即可拿掉。
+- `IPHONEOS_DEPLOYMENT_TARGET=17.0` 是因為 `Runner` 專案（12.0）與部分 Pods（11.0、12.0）的部署目標低於目前 Xcode 支援的下限，覆寫後才建得起來；專案部署目標調高後即可拿掉。
 - 新增 Swift 檔直接放進對應資料夾（Xcode 同步群組會自動納入 target）。需要改 `.xcscheme` 或新增 target 時，請使用者在 Xcode 操作。
 
 ### Android 小工具（`android/app/src/main/kotlin/`，測試在 `android/app/src/test/`）
