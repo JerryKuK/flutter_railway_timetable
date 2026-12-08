@@ -123,7 +123,7 @@ mattpocock-skills 工程流程（grill-with-docs → to-spec → to-tickets → 
 
 - Spec：`.scratch/<feature-slug>/spec.md`
 - Ticket：`.scratch/<feature-slug>/issues/<NN>-<slug>.md`，一張一檔，從 `01` 起依相依順序編號
-- 狀態：檔案開頭的 `Status:` 行，`ready-for-agent` 表示可實作，完成後改為 `done`
+- 狀態：檔案開頭的 `Status:` 行，`ready-for-agent` 表示可實作，完成後改為 `done`；`ready-for-human` 表示要使用者親自執行（例如模擬器實測），agent 不領取，使用者做完後改為 `done`
 - 討論紀錄附加在檔尾的 `## Comments`
 
 ### Domain docs

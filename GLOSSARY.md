@@ -36,6 +36,10 @@ _程式碼_: `Train`、`TrainSchedule`、`WidgetSchedule`
 鐵路系統給一個班次的編號。
 _程式碼_: `trainNo`
 
+**營運日**:
+一個班次所屬的日期；跨過午夜才抵達出發站的班次，營運日是旅客查詢那天的前一天。
+_程式碼_: `service_date`
+
 **出發站**:
 旅客在一次查詢中上車的車站。
 _Avoid_: 起站
@@ -61,3 +65,10 @@ _程式碼_: `RecentSearch`
 放在手機主畫面上、顯示某條路線接下來班次的元件。
 _Avoid_: 單獨寫 Widget（Flutter 的畫面元件也叫 Widget）
 _程式碼_: `RailwayWidget`、`HSRMediumWidget`、`RailwayGlanceWidget`、`HSRRailwayGlanceWidget`
+
+### 資料來源
+
+**後端**:
+自家營運、提供車站、班次與票價的服務；App 與桌面小工具只向它取資料。
+_Avoid_: 伺服器、API server
+_程式碼_: `go_railway_timetable`、`API_BASE_URL`
