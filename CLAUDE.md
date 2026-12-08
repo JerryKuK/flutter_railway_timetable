@@ -82,6 +82,8 @@ trufflehog git file://. --since-commit HEAD --results=verified,unknown --fail --
 
 任一道回報發現（Gitleaks exit 1、TruffleHog exit 183）就停止 commit：把該內容移出暫存區，向使用者回報檔案與規則名稱，由使用者決定後續。
 
+新增的 markdown 檔含有機密資料而需要修正時，先通知使用者是哪個檔、哪一處，得到回覆後才修改。掃描抓到的與自己發現的都適用。
+
 ## 平台與驗證
 
 同一套領域有三份各自建置、各自測試的實作。**平台範圍**指一項變更涉及其中哪幾個。以下指令都在 repo 根目錄執行。
