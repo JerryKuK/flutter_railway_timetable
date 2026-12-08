@@ -1,0 +1,63 @@
+# 鐵路時刻表
+
+查詢台鐵與高鐵班次的 App，以及在手機主畫面顯示接下來班次的桌面小工具。
+
+## Language
+
+### 鐵路
+
+**鐵路系統**:
+提供班次的鐵路業者，本專案有台鐵與高鐵兩個。
+_Avoid_: 鐵路類型
+_程式碼_: `RailwayType`、`RailwaySystem`
+
+**台鐵**:
+臺灣鐵路公司營運的鐵路系統。
+_Avoid_: 臺鐵
+_程式碼_: `tra`、`TR`、`TRA`
+
+**高鐵**:
+台灣高速鐵路公司營運的鐵路系統。
+_程式碼_: `hsr`、`HSR`、`THSR`
+
+**車站**:
+班次停靠、旅客可以上下車的地點，只屬於一個鐵路系統。
+_Avoid_: 站台、站點
+_程式碼_: `Station`、`PickerStation`
+
+### 班次
+
+**班次**:
+某一天從出發站開往到達站的一班車。
+_Avoid_: 列車
+_程式碼_: `Train`、`TrainSchedule`、`WidgetSchedule`
+
+**車次**:
+鐵路系統給一個班次的編號。
+_程式碼_: `trainNo`
+
+**出發站**:
+旅客在一次查詢中上車的車站。
+_Avoid_: 起站
+_程式碼_: `departure`、`from`、`origin`
+
+**到達站**:
+旅客在一次查詢中下車的車站。
+_Avoid_: 迄站
+_程式碼_: `arrival`、`to`、`destination`
+
+**路線**:
+同一個鐵路系統內的一組出發站與到達站。
+_程式碼_: `WidgetRoute`
+
+### 使用者介面
+
+**近期查詢**:
+使用者最近查過的路線。
+_Avoid_: 查詢紀錄、最近查詢
+_程式碼_: `RecentSearch`
+
+**桌面小工具**:
+放在手機主畫面上、顯示某條路線接下來班次的元件。
+_Avoid_: 單獨寫 Widget（Flutter 的畫面元件也叫 Widget）
+_程式碼_: `RailwayWidget`、`HSRMediumWidget`、`RailwayGlanceWidget`、`HSRRailwayGlanceWidget`

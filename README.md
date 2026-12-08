@@ -9,7 +9,7 @@
 ### 首頁（Home）
 - **高鐵 / 台鐵切換器**：分段控制器，切換時 UI 配色同步更新（台鐵藍色系、高鐵橘金色系）
 - 出發站／到達站選擇（台鐵含縣市篩選 Tab；高鐵顯示 12 站清單）
-- **站台記憶（Drift 持久化）**：App 關閉重開或切換頁面後，自動恢復上次選擇的出發／到達站；高鐵與台鐵各自獨立記憶
+- **車站記憶（Drift 持久化）**：App 關閉重開或切換頁面後，自動恢復上次選擇的出發／到達站；高鐵與台鐵各自獨立記憶
 - 日期與時間選擇
 - 查詢班次按鈕
 - 近期查詢紀錄（依鐵路系統分流顯示，最多 5 筆）
@@ -60,11 +60,11 @@
 ### 🤖 Claude Code
 AI 程式開發助理，負責根據規格撰寫 Flutter 程式碼、修正問題、重構架構，並在每次實作後確認與設計稿的一致性。
 
-### 📋 OpenSpec（SDD 工具）
-採用規格驅動開發（Specification-Driven Development）流程。OpenSpec 管理每個功能的需求提案（proposal）、規格（spec）與變更記錄（changes），讓開發目標清晰且可追蹤。
+### 📋 Matt Pocock Skills（規格驅動流程）
+先用 grill-with-docs 把設計問清楚，過程中把用語記進 `GLOSSARY.md`、把重要決策記進 `docs/adr/`。接著用 to-spec 與 to-tickets 把需求寫成規格與 ticket（放在 `.scratch/`），再由 implement-spec 逐張實作，最後做 code review。
 
-### ✅ superpowers（TDD 測試套件）
-遵循測試驅動開發（TDD）流程，每個 Use Case 與 BLoC 都有對應的單元測試。superpowers 提供結構化的測試撰寫規範，確保程式碼的正確性與可維護性。
+### ✅ TDD（測試驅動開發）
+實作時遵循紅燈 → 綠燈的循環：先寫一個會失敗的測試，再寫剛好讓它通過的程式碼，一次只做一個切片。測試只透過公開介面驗證行為，Flutter、iOS、Android 三個平台各有自己的測試。
 
 ### 📱 Agent Device
 在 iOS 模擬器上自動執行 UI 操作，錄製端對端的使用者流程測試，並將結果儲存為 `.ad` workflow 檔案，驗證各功能的實際表現。
