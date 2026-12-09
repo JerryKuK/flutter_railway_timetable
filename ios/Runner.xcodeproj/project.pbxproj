@@ -104,8 +104,7 @@
 			membershipExceptions = (
 				Data/AppGroup/ApiBaseUrlStore.swift,
 				Data/AppGroup/AppGroupDataSource.swift,
-				Data/Auth/TDXAuthManager.swift,
-				Data/Network/TDXAPIClient.swift,
+				Data/Network/BackendAPIClient.swift,
 				Data/Repository/TrainScheduleRepositoryImpl.swift,
 				Data/Util/TaipeiClock.swift,
 				Domain/Entity/PickerStation.swift,
@@ -123,7 +122,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				Secrets.xcconfig,
 			);
 			target = C4FA47D42FA4728D004A915F /* RailwayWidgetExtension */;
 		};

@@ -51,9 +51,11 @@ struct RailwayWidgetEntryTests {
         #expect(entry(lastError: "ERR_DATE_UNAVAILABLE").errorMessage == "這天的時刻表尚未提供")
     }
 
-    @Test("其他錯誤碼沿用現有顯示（原樣顯示錯誤碼）")
-    func otherError_showsCodeAsIs() {
-        #expect(entry(lastError: "ERR_HTTP_503").errorMessage == "ERR_HTTP_503")
+    @Test("其他錯誤碼顯示「查詢失敗，請稍後再試」，與 Android 一致")
+    func otherError_showsGenericFailure() {
+        for code in ["ERR_HTTP_503", "ERR_HTTP_429", "ERR: The Internet connection appears to be offline."] {
+            #expect(entry(lastError: code).errorMessage == "查詢失敗，請稍後再試")
+        }
     }
 
     @Test("沒有錯誤時 errorMessage 是 nil")
