@@ -3,12 +3,16 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
+import 'dart:async' as _i4;
 
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_thsr_api_service.dart'
-    as _i2;
+    as _i3;
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart'
+    as _i6;
 import 'package:flutter_railway_timetable/features/timetable/data/dto/tdx_thsr_response_dto.dart'
-    as _i4;
+    as _i5;
+import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart'
+    as _i2;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -25,60 +29,57 @@ import 'package:mockito/mockito.dart' as _i1;
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
 
+class _FakeThsrTimetableResponseDto_0 extends _i1.SmartFake
+    implements _i2.ThsrTimetableResponseDto {
+  _FakeThsrTimetableResponseDto_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [TdxThsrApiService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockTdxThsrApiService extends _i1.Mock implements _i2.TdxThsrApiService {
+class MockTdxThsrApiService extends _i1.Mock implements _i3.TdxThsrApiService {
   MockTdxThsrApiService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i4.TdxThsrDailyTrainDto>> getDailyTimetable(
-    String? origin,
-    String? destination,
-    String? trainDate, {
-    String? format = 'JSON',
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #getDailyTimetable,
-              [origin, destination, trainDate],
-              {#format: format},
-            ),
-            returnValue: _i3.Future<List<_i4.TdxThsrDailyTrainDto>>.value(
-              <_i4.TdxThsrDailyTrainDto>[],
-            ),
-          )
-          as _i3.Future<List<_i4.TdxThsrDailyTrainDto>>);
-
-  @override
-  _i3.Future<List<_i4.TdxThsrStationDto>> getStations({
+  _i4.Future<List<_i5.TdxThsrStationDto>> getStations({
     String? format = 'JSON',
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getStations, [], {#format: format}),
-            returnValue: _i3.Future<List<_i4.TdxThsrStationDto>>.value(
-              <_i4.TdxThsrStationDto>[],
+            returnValue: _i4.Future<List<_i5.TdxThsrStationDto>>.value(
+              <_i5.TdxThsrStationDto>[],
             ),
           )
-          as _i3.Future<List<_i4.TdxThsrStationDto>>);
+          as _i4.Future<List<_i5.TdxThsrStationDto>>);
+}
+
+/// A class which mocks [ThsrApiService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockThsrApiService extends _i1.Mock implements _i6.ThsrApiService {
+  MockThsrApiService() {
+    _i1.throwOnMissingStub(this);
+  }
 
   @override
-  _i3.Future<List<_i4.TdxThsrODFareItemDto>> getODFare(
-    String? originStationId,
-    String? destinationStationId, {
-    String? format = 'JSON',
-  }) =>
+  _i4.Future<_i2.ThsrTimetableResponseDto> getTimetable(
+    String? from,
+    String? to,
+    String? date,
+    String? after,
+    int? page,
+  ) =>
       (super.noSuchMethod(
-            Invocation.method(
-              #getODFare,
-              [originStationId, destinationStationId],
-              {#format: format},
-            ),
-            returnValue: _i3.Future<List<_i4.TdxThsrODFareItemDto>>.value(
-              <_i4.TdxThsrODFareItemDto>[],
+            Invocation.method(#getTimetable, [from, to, date, after, page]),
+            returnValue: _i4.Future<_i2.ThsrTimetableResponseDto>.value(
+              _FakeThsrTimetableResponseDto_0(
+                this,
+                Invocation.method(#getTimetable, [from, to, date, after, page]),
+              ),
             ),
           )
-          as _i3.Future<List<_i4.TdxThsrODFareItemDto>>);
+          as _i4.Future<_i2.ThsrTimetableResponseDto>);
 }

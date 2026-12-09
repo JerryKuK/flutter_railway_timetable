@@ -14,7 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Train {
 
- String get trainNo; String get trainTypeName; String get departureTime; String get arrivalTime; String get travelTime; int get fare;
+ String get trainNo; String get trainTypeName; String get departureTime; String get arrivalTime; String get travelTime;/// 成人票價；後端沒有票價時是 null，畫面不顯示金額。
+ int? get fare;
 /// Create a copy of Train
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -45,7 +46,7 @@ abstract mixin class $TrainCopyWith<$Res>  {
   factory $TrainCopyWith(Train value, $Res Function(Train) _then) = _$TrainCopyWithImpl;
 @useResult
 $Res call({
- String trainNo, String trainTypeName, String departureTime, String arrivalTime, String travelTime, int fare
+ String trainNo, String trainTypeName, String departureTime, String arrivalTime, String travelTime, int? fare
 });
 
 
@@ -62,15 +63,15 @@ class _$TrainCopyWithImpl<$Res>
 
 /// Create a copy of Train
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? trainNo = null,Object? trainTypeName = null,Object? departureTime = null,Object? arrivalTime = null,Object? travelTime = null,Object? fare = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? trainNo = null,Object? trainTypeName = null,Object? departureTime = null,Object? arrivalTime = null,Object? travelTime = null,Object? fare = freezed,}) {
   return _then(_self.copyWith(
 trainNo: null == trainNo ? _self.trainNo : trainNo // ignore: cast_nullable_to_non_nullable
 as String,trainTypeName: null == trainTypeName ? _self.trainTypeName : trainTypeName // ignore: cast_nullable_to_non_nullable
 as String,departureTime: null == departureTime ? _self.departureTime : departureTime // ignore: cast_nullable_to_non_nullable
 as String,arrivalTime: null == arrivalTime ? _self.arrivalTime : arrivalTime // ignore: cast_nullable_to_non_nullable
 as String,travelTime: null == travelTime ? _self.travelTime : travelTime // ignore: cast_nullable_to_non_nullable
-as String,fare: null == fare ? _self.fare : fare // ignore: cast_nullable_to_non_nullable
-as int,
+as String,fare: freezed == fare ? _self.fare : fare // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -155,7 +156,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String trainNo,  String trainTypeName,  String departureTime,  String arrivalTime,  String travelTime,  int fare)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String trainNo,  String trainTypeName,  String departureTime,  String arrivalTime,  String travelTime,  int? fare)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Train() when $default != null:
 return $default(_that.trainNo,_that.trainTypeName,_that.departureTime,_that.arrivalTime,_that.travelTime,_that.fare);case _:
@@ -176,7 +177,7 @@ return $default(_that.trainNo,_that.trainTypeName,_that.departureTime,_that.arri
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String trainNo,  String trainTypeName,  String departureTime,  String arrivalTime,  String travelTime,  int fare)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String trainNo,  String trainTypeName,  String departureTime,  String arrivalTime,  String travelTime,  int? fare)  $default,) {final _that = this;
 switch (_that) {
 case _Train():
 return $default(_that.trainNo,_that.trainTypeName,_that.departureTime,_that.arrivalTime,_that.travelTime,_that.fare);case _:
@@ -196,7 +197,7 @@ return $default(_that.trainNo,_that.trainTypeName,_that.departureTime,_that.arri
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String trainNo,  String trainTypeName,  String departureTime,  String arrivalTime,  String travelTime,  int fare)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String trainNo,  String trainTypeName,  String departureTime,  String arrivalTime,  String travelTime,  int? fare)?  $default,) {final _that = this;
 switch (_that) {
 case _Train() when $default != null:
 return $default(_that.trainNo,_that.trainTypeName,_that.departureTime,_that.arrivalTime,_that.travelTime,_that.fare);case _:
@@ -211,7 +212,7 @@ return $default(_that.trainNo,_that.trainTypeName,_that.departureTime,_that.arri
 
 
 class _Train implements Train {
-  const _Train({required this.trainNo, required this.trainTypeName, required this.departureTime, required this.arrivalTime, required this.travelTime, required this.fare});
+  const _Train({required this.trainNo, required this.trainTypeName, required this.departureTime, required this.arrivalTime, required this.travelTime, this.fare});
   
 
 @override final  String trainNo;
@@ -219,7 +220,8 @@ class _Train implements Train {
 @override final  String departureTime;
 @override final  String arrivalTime;
 @override final  String travelTime;
-@override final  int fare;
+/// 成人票價；後端沒有票價時是 null，畫面不顯示金額。
+@override final  int? fare;
 
 /// Create a copy of Train
 /// with the given fields replaced by the non-null parameter values.
@@ -251,7 +253,7 @@ abstract mixin class _$TrainCopyWith<$Res> implements $TrainCopyWith<$Res> {
   factory _$TrainCopyWith(_Train value, $Res Function(_Train) _then) = __$TrainCopyWithImpl;
 @override @useResult
 $Res call({
- String trainNo, String trainTypeName, String departureTime, String arrivalTime, String travelTime, int fare
+ String trainNo, String trainTypeName, String departureTime, String arrivalTime, String travelTime, int? fare
 });
 
 
@@ -268,15 +270,15 @@ class __$TrainCopyWithImpl<$Res>
 
 /// Create a copy of Train
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? trainNo = null,Object? trainTypeName = null,Object? departureTime = null,Object? arrivalTime = null,Object? travelTime = null,Object? fare = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? trainNo = null,Object? trainTypeName = null,Object? departureTime = null,Object? arrivalTime = null,Object? travelTime = null,Object? fare = freezed,}) {
   return _then(_Train(
 trainNo: null == trainNo ? _self.trainNo : trainNo // ignore: cast_nullable_to_non_nullable
 as String,trainTypeName: null == trainTypeName ? _self.trainTypeName : trainTypeName // ignore: cast_nullable_to_non_nullable
 as String,departureTime: null == departureTime ? _self.departureTime : departureTime // ignore: cast_nullable_to_non_nullable
 as String,arrivalTime: null == arrivalTime ? _self.arrivalTime : arrivalTime // ignore: cast_nullable_to_non_nullable
 as String,travelTime: null == travelTime ? _self.travelTime : travelTime // ignore: cast_nullable_to_non_nullable
-as String,fare: null == fare ? _self.fare : fare // ignore: cast_nullable_to_non_nullable
-as int,
+as String,fare: freezed == fare ? _self.fare : fare // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

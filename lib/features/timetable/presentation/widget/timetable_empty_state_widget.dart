@@ -4,11 +4,15 @@ import '../../../../core/theme/railway_theme.dart';
 class TimetableEmptyStateWidget extends StatelessWidget {
   final VoidCallback onRetry;
   final RailwayTheme theme;
+  final String title;
+  final String message;
 
   const TimetableEmptyStateWidget({
     super.key,
     required this.onRetry,
     required this.theme,
+    this.title = '暫無班次資料',
+    this.message = '目前查詢的路線與日期沒有可用班次\n請嘗試更換日期或路線',
   });
 
   @override
@@ -33,19 +37,19 @@ class TimetableEmptyStateWidget extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              '暫無班次資料',
-              style: TextStyle(
+            Text(
+              title,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF2C3E50),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              '目前查詢的路線與日期沒有可用班次\n請嘗試更換日期或路線',
+            Text(
+              message,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 13,
                 color: Color(0xFF8899AA),
                 height: 1.6,
