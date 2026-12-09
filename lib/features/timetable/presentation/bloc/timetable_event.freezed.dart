@@ -55,11 +55,12 @@ extension TimetableEventPatterns on TimetableEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadTimetable value)?  load,TResult Function( RetryTimetable value)?  retry,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadTimetable value)?  load,TResult Function( LoadNextTimetablePage value)?  loadNextPage,TResult Function( RetryTimetable value)?  retry,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case LoadTimetable() when load != null:
-return load(_that);case RetryTimetable() when retry != null:
+return load(_that);case LoadNextTimetablePage() when loadNextPage != null:
+return loadNextPage(_that);case RetryTimetable() when retry != null:
 return retry(_that);case _:
   return orElse();
 
@@ -78,11 +79,12 @@ return retry(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadTimetable value)  load,required TResult Function( RetryTimetable value)  retry,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadTimetable value)  load,required TResult Function( LoadNextTimetablePage value)  loadNextPage,required TResult Function( RetryTimetable value)  retry,}){
 final _that = this;
 switch (_that) {
 case LoadTimetable():
-return load(_that);case RetryTimetable():
+return load(_that);case LoadNextTimetablePage():
+return loadNextPage(_that);case RetryTimetable():
 return retry(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -100,11 +102,12 @@ return retry(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadTimetable value)?  load,TResult? Function( RetryTimetable value)?  retry,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadTimetable value)?  load,TResult? Function( LoadNextTimetablePage value)?  loadNextPage,TResult? Function( RetryTimetable value)?  retry,}){
 final _that = this;
 switch (_that) {
 case LoadTimetable() when load != null:
-return load(_that);case RetryTimetable() when retry != null:
+return load(_that);case LoadNextTimetablePage() when loadNextPage != null:
+return loadNextPage(_that);case RetryTimetable() when retry != null:
 return retry(_that);case _:
   return null;
 
@@ -122,10 +125,11 @@ return retry(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String origin,  String destination,  String date,  String time)?  load,TResult Function()?  retry,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String origin,  String destination,  String date,  String time)?  load,TResult Function()?  loadNextPage,TResult Function()?  retry,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LoadTimetable() when load != null:
-return load(_that.origin,_that.destination,_that.date,_that.time);case RetryTimetable() when retry != null:
+return load(_that.origin,_that.destination,_that.date,_that.time);case LoadNextTimetablePage() when loadNextPage != null:
+return loadNextPage();case RetryTimetable() when retry != null:
 return retry();case _:
   return orElse();
 
@@ -144,10 +148,11 @@ return retry();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String origin,  String destination,  String date,  String time)  load,required TResult Function()  retry,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String origin,  String destination,  String date,  String time)  load,required TResult Function()  loadNextPage,required TResult Function()  retry,}) {final _that = this;
 switch (_that) {
 case LoadTimetable():
-return load(_that.origin,_that.destination,_that.date,_that.time);case RetryTimetable():
+return load(_that.origin,_that.destination,_that.date,_that.time);case LoadNextTimetablePage():
+return loadNextPage();case RetryTimetable():
 return retry();case _:
   throw StateError('Unexpected subclass');
 
@@ -165,10 +170,11 @@ return retry();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String origin,  String destination,  String date,  String time)?  load,TResult? Function()?  retry,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String origin,  String destination,  String date,  String time)?  load,TResult? Function()?  loadNextPage,TResult? Function()?  retry,}) {final _that = this;
 switch (_that) {
 case LoadTimetable() when load != null:
-return load(_that.origin,_that.destination,_that.date,_that.time);case RetryTimetable() when retry != null:
+return load(_that.origin,_that.destination,_that.date,_that.time);case LoadNextTimetablePage() when loadNextPage != null:
+return loadNextPage();case RetryTimetable() when retry != null:
 return retry();case _:
   return null;
 
@@ -248,6 +254,38 @@ as String,
 
 
 }
+
+/// @nodoc
+
+
+class LoadNextTimetablePage implements TimetableEvent {
+  const LoadNextTimetablePage();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadNextTimetablePage);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'TimetableEvent.loadNextPage()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 

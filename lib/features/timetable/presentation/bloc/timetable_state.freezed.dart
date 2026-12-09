@@ -134,12 +134,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Train> trains)?  loaded,TResult Function()?  empty,TResult Function()?  unavailable,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( PagingState<int, Train> paging)?  loaded,TResult Function()?  empty,TResult Function()?  unavailable,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case TimetableInitial() when initial != null:
 return initial();case TimetableLoading() when loading != null:
 return loading();case TimetableLoaded() when loaded != null:
-return loaded(_that.trains);case TimetableEmpty() when empty != null:
+return loaded(_that.paging);case TimetableEmpty() when empty != null:
 return empty();case TimetableUnavailable() when unavailable != null:
 return unavailable();case TimetableError() when error != null:
 return error(_that.message);case _:
@@ -160,12 +160,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Train> trains)  loaded,required TResult Function()  empty,required TResult Function()  unavailable,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( PagingState<int, Train> paging)  loaded,required TResult Function()  empty,required TResult Function()  unavailable,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case TimetableInitial():
 return initial();case TimetableLoading():
 return loading();case TimetableLoaded():
-return loaded(_that.trains);case TimetableEmpty():
+return loaded(_that.paging);case TimetableEmpty():
 return empty();case TimetableUnavailable():
 return unavailable();case TimetableError():
 return error(_that.message);case _:
@@ -185,12 +185,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Train> trains)?  loaded,TResult? Function()?  empty,TResult? Function()?  unavailable,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( PagingState<int, Train> paging)?  loaded,TResult? Function()?  empty,TResult? Function()?  unavailable,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case TimetableInitial() when initial != null:
 return initial();case TimetableLoading() when loading != null:
 return loading();case TimetableLoaded() when loaded != null:
-return loaded(_that.trains);case TimetableEmpty() when empty != null:
+return loaded(_that.paging);case TimetableEmpty() when empty != null:
 return empty();case TimetableUnavailable() when unavailable != null:
 return unavailable();case TimetableError() when error != null:
 return error(_that.message);case _:
@@ -269,16 +269,10 @@ String toString() {
 
 
 class TimetableLoaded implements TimetableState {
-  const TimetableLoaded(final  List<Train> trains): _trains = trains;
+  const TimetableLoaded(this.paging);
   
 
- final  List<Train> _trains;
- List<Train> get trains {
-  if (_trains is EqualUnmodifiableListView) return _trains;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_trains);
-}
-
+ final  PagingState<int, Train> paging;
 
 /// Create a copy of TimetableState
 /// with the given fields replaced by the non-null parameter values.
@@ -290,16 +284,16 @@ $TimetableLoadedCopyWith<TimetableLoaded> get copyWith => _$TimetableLoadedCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableLoaded&&const DeepCollectionEquality().equals(other._trains, _trains));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableLoaded&&(identical(other.paging, paging) || other.paging == paging));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_trains));
+int get hashCode => Object.hash(runtimeType,paging);
 
 @override
 String toString() {
-  return 'TimetableState.loaded(trains: $trains)';
+  return 'TimetableState.loaded(paging: $paging)';
 }
 
 
@@ -310,7 +304,7 @@ abstract mixin class $TimetableLoadedCopyWith<$Res> implements $TimetableStateCo
   factory $TimetableLoadedCopyWith(TimetableLoaded value, $Res Function(TimetableLoaded) _then) = _$TimetableLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<Train> trains
+ PagingState<int, Train> paging
 });
 
 
@@ -327,10 +321,10 @@ class _$TimetableLoadedCopyWithImpl<$Res>
 
 /// Create a copy of TimetableState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? trains = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? paging = null,}) {
   return _then(TimetableLoaded(
-null == trains ? _self._trains : trains // ignore: cast_nullable_to_non_nullable
-as List<Train>,
+null == paging ? _self.paging : paging // ignore: cast_nullable_to_non_nullable
+as PagingState<int, Train>,
   ));
 }
 
