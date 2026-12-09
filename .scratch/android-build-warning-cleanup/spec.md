@@ -198,3 +198,17 @@ Status: done
 - spec 預期 Flutter SDK 6 則（Kotlin 5 則 + `Task.project`）。這次 Flutter 外掛的 Kotlin 警告數到 9 則，加上 `Task.project` 與 `Project` 當依賴寫法，共 11 則都屬「預期一定會剩下的」Flutter SDK 警告。Kotlin 的則數差異推測是先前的掃描沒有強制重新編譯外掛、只看到部分輸出。
 - `Configuration.setVisible`（AGP）不在 spec 原本的清單中，ticket 03 已記錄它在改動前就存在，同樣歸為修不掉、要等上游。
 - `path_provider_android` 這次只看到 1 則（manifest 的 `package=`），不是 spec 寫的 3 則；等 `flutter-analyze-cleanup` 升版後應該消失。
+
+### 兩條線合回 main 後的重掃（主代理，2026-12-09）
+
+`flutter-analyze-cleanup` 與本分支都 merge 進 `main` 後，在 `android/` 跑 `./gradlew :app:assembleDebug --warning-mode all --rerun-tasks`，BUILD SUCCESSFUL，共 12 則警告，全部不是我們的程式：
+
+| 來源 | 則數 | 內容 |
+| --- | --- | --- |
+| Flutter SDK 的 Gradle 外掛（Kotlin 編譯） | 9 | `Deeplink.kt` 4 則、`FlutterPlugin.kt` 3 則、`FlutterPluginUtils.kt` 1 則、`VersionFetcher.kt` 1 則 |
+| Flutter SDK（Gradle 棄用） | 2 | `Task.project`、Project 當依賴寫法 |
+| AGP 內部 | 1 | `Configuration.setVisible` |
+
+- Flutter 端升版帶進來的 `jni`、`jni_flutter` 5 則（`libraryVariants`、舊 Kotlin 外掛、manifest `package`）在合併後都沒有出現：ticket 03 改用新 DSL 與內建 Kotlin 後，Flutter 不再對外掛套用舊 Kotlin 外掛。
+- 本分支單獨重掃時剩的 `path_provider_android` 2.2.19 manifest `package` 1 則，因 Flutter 端已升到 2.3.1（沒有 `android/` 原生專案）而消失。
+- 合併後驗證：`fvm flutter analyze` No issues found!、`fvm flutter test` 119 通過、Android 單元測試 79 通過。
