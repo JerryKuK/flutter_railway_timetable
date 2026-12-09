@@ -9,7 +9,12 @@ class WidgetDataService {
   static String? _appGroupDir;
   static IWidgetStationRepository? _stationRepository;
 
-  static Future<void> init() async {
+  /// [apiBaseUrl] 交給原生端存起來，桌面小工具更新時 Flutter 引擎不在執行，
+  /// 只能從那裡讀到後端網址。原生端沒有實作或寫入失敗時照常啟動。
+  static Future<void> init({required String apiBaseUrl}) async {
+    try {
+      await _channel.invokeMethod<void>('setApiBaseUrl', apiBaseUrl);
+    } catch (_) {}
     try {
       _appGroupDir = await _channel.invokeMethod<String>('getAppGroupDir');
     } catch (_) {

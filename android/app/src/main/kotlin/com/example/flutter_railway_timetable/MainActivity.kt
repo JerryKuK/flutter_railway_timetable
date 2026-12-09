@@ -3,6 +3,7 @@ package com.example.flutter_railway_timetable
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
+import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.presentation.RailwayGlanceWidget
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -53,6 +54,16 @@ class MainActivity : FlutterActivity() {
                             } catch (e: Exception) {
                                 runOnUiThread { result.error("RELOAD_FAILED", e.message, null) }
                             }
+                        }
+                    }
+
+                    "setApiBaseUrl" -> {
+                        val url = call.arguments as? String
+                        if (url == null) {
+                            result.error("INVALID_ARGUMENT", "setApiBaseUrl 需要一個字串", null)
+                        } else {
+                            ApiBaseUrlPrefs.save(applicationContext, url)
+                            result.success(null)
                         }
                     }
 

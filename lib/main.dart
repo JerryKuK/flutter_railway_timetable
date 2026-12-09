@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/config/api_config.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'features/widget_config/data/widget_data_service.dart';
@@ -6,7 +7,7 @@ import 'features/widget_config/data/widget_data_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await configureDependencies();
-  await WidgetDataService.init();
+  await WidgetDataService.init(apiBaseUrl: getIt<ApiConfig>().baseUrl);
   runApp(const App());
 }
 
