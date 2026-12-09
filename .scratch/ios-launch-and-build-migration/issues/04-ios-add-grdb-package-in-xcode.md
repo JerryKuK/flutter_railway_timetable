@@ -1,6 +1,6 @@
 # 04: [iOS] 在 Xcode 加入 GRDB package 並套用建議設定
 
-Status: ready-for-human
+Status: done
 
 **What to build:** 需要在 Xcode 介面操作的兩件事，由使用者執行。做完後桌面小工具重新連得到 GRDB，Xcode 不再顯示「Update to recommended settings」。這兩件事都會在 Xcode 專案設定檔寫入多段互相以識別碼對應的內容，不手改。
 
@@ -21,9 +21,9 @@ Status: ready-for-human
 
 檢查：
 
-- [ ] 左側 Project navigator 最下方的 **Package Dependencies** 看得到 GRDB，版本是 6.x
-- [ ] 點專案 → TARGETS → **RailwayWidgetExtension** → **General** → **Frameworks and Libraries** 裡有 `GRDB`
-- [ ] 選 Runner scheme 與任一台 iOS 17 以上的模擬器，按 ⌘B 建置成功
+- [x] 左側 Project navigator 最下方的 **Package Dependencies** 看得到 GRDB，版本是 6.x
+- [x] 點專案 → TARGETS → **RailwayWidgetExtension** → **General** → **Frameworks and Libraries** 裡有 `GRDB`
+- [x] 選 Runner scheme 與任一台 iOS 17 以上的模擬器，按 ⌘B 建置成功
 
 建置失敗時不用自己排查，把錯誤訊息貼在下面的 Comments，交給 05 處理。
 
@@ -36,13 +36,15 @@ Status: ready-for-human
 
 檢查：
 
-- [ ] Issue navigator 不再有「Update to recommended settings」
-- [ ] 再按一次 ⌘B，建置成功
+- [x] Issue navigator 不再有「Update to recommended settings」
+- [x] 再按一次 ⌘B，建置成功
 
 清單裡列了哪些項目，簡單抄一下或截圖，記在 Comments，05 審 diff 時會用到。
 
 ## 三、收尾
 
-- [ ] 不用 commit，保留工作目錄的變動，把這張的狀態改為 `done`，跟 agent 說「繼續」
+- [x] 不用 commit，保留工作目錄的變動，把這張的狀態改為 `done`，跟 agent 說「繼續」
 
 ## Comments
+
+- 2026-12-09 使用者回報兩段都完成、⌘B 建置成功（第一次誤在主工作目錄操作，已在整合分支 worktree 重做）。從 Xcode 直接執行看到白畫面是因為沒帶 `--dart-define-from-file`，`ApiConfig.resolve` 在 DI 初始化時拋錯，屬預期；實際啟動由 06 用 `fvm flutter run` 驗。Xcode 的建議設定另外改到了 `Runner.xcscheme`，05 審 diff 時一併看。
