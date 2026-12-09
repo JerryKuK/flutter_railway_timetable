@@ -1,6 +1,6 @@
 # [Android] 清掉升級後的建置與 lint 警告
 
-Status: done
+Status: ready-for-human
 
 升級 Flutter 3.50.2 之後的收尾，共三份 spec，這是 Android 那一份。另外兩份是 `flutter-analyze-cleanup` 與 `ios-launch-and-build-migration`。這次沒有新增領域用語，也沒有新的 ADR。
 
