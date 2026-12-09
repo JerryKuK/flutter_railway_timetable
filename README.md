@@ -16,8 +16,7 @@
 - **分類清除近期查詢**：「清除全部」只清除當前鐵路類型的查詢紀錄，不影響另一系統
 
 ### 時刻表（Timetable）
-- 台鐵：依 TDX TRA API v3 查詢 OD 班次
-- 高鐵：依 TDX THSR API v2 查詢 OD 班次
+- 台鐵、高鐵：向自家後端查詢 OD 班次
 - 顯示車次號碼、列車種類、出發／抵達時間、行駛時間、成人票價
 - 依出發時間排序，並可過濾指定時間之後的班次
 - 無班次時顯示空狀態畫面
@@ -38,7 +37,7 @@
 |---|---|
 | 狀態管理 | Flutter BLoC |
 | 架構 | Clean Architecture（data / domain / presentation） |
-| API 串接 | Retrofit + Dio（TDX 台鐵 API v3） |
+| API 串接 | Retrofit + Dio（自家後端） |
 | 路由 | GoRouter |
 | 依賴注入 | GetIt + Injectable |
 | 資料模型 | Freezed + json_serializable |
@@ -73,81 +72,56 @@ AI 程式開發助理，負責根據規格撰寫 Flutter 程式碼、修正問�
 
 ## 資料來源
 
-本 App 使用 [TDX 運輸資料流通服務](https://tdx.transportdata.tw) API：
+三個平台（Flutter App、iOS 與 Android 桌面小工具）都向自家的 Go 後端（`go_railway_timetable`）取車站、班次與票價。後端每天向 TDX 運輸資料流通服務匯入一次資料，TDX 的憑證只留在後端，本專案不需要任何 API 金鑰。
 
-**台鐵（TRA）**
-- 車站清單：`GET /api/basic/v2/Rail/TRA/Station`
-- OD 班次時刻表：`GET /api/basic/v3/Rail/TRA/DailyTrainTimetable/OD/{origin}/to/{destination}/{date}`
-- OD 票價：`GET /api/basic/v2/Rail/TRA/ODFare/{origin}/to/{destination}`
-
-**高鐵（THSR）**
-- 車站清單：`GET /api/basic/v2/Rail/THSR/Station`
-- OD 班次時刻表：`GET /api/basic/v2/Rail/THSR/DailyTimetable/OD/{origin}/to/{destination}/{date}`
-- OD 票價：`GET /api/basic/v2/Rail/THSR/ODFare/{origin}/to/{destination}`
-
-> 需申請 TDX 帳號並取得 Client ID / Client Secret，設定於 `lib/core/env/env.dart`。
+| 用途 | 台鐵（TRA） | 高鐵（THSR） |
+|---|---|---|
+| 車站清單 | `GET /api/v1/tra/stations` | `GET /api/v1/thsr/stations` |
+| OD 班次與票價 | `GET /api/v1/tra/timetable` | `GET /api/v1/thsr/timetable` |
 
 ---
 
-## Widget Extension 本地設定
+## 執行與建置
 
-本專案包含 iOS 桌面小工具（`RailwayWidget` Widget Extension），需額外設定 TDX 憑證。
+後端網址在建置時由 `--dart-define-from-file` 帶入，沒有預設值；沒帶 config 檔時 App 一啟動就會報錯。
 
-### 步驟
+| 檔案 | 用途 | 內容 |
+|---|---|---|
+| `config/dev.json` | 本機開發，連本機的後端 | `API_BASE_URL`：`https://localhost:8443`（iOS 模擬器）；`API_BASE_URL_ANDROID`：`http://10.0.2.2:8080`（Android 模擬器，只在 Android 上覆寫） |
+| `config/release.json` | 正式版，連部署後的後端 | `API_BASE_URL` |
 
-1. **建立憑證檔案**
+```bash
+flutter run --dart-define-from-file=config/dev.json
+flutter build ios --dart-define-from-file=config/release.json
+```
 
-   在 `ios/RailwayWidget/` 目錄手動建立 `Secrets.xcconfig`（此檔案已加入 `.gitignore`，不會入版控）：
-
-   ```xcconfig
-   TDX_CLIENT_ID = your_client_id
-   TDX_CLIENT_SECRET = your_client_secret
-   ```
-
-2. **Xcode Build Settings 引用 xcconfig**
-
-   - 在 Xcode 開啟 `Runner.xcworkspace`
-   - 選擇 `RailwayWidget` target → **Build Settings** → **Configurations**
-   - 在 Debug / Release 兩個 configuration 的 `RailwayWidget` 行，點擊並選擇 `ios/RailwayWidget/Secrets.xcconfig`
-
-3. **確認 App Group**
-
-   - 確認主 App target（`Runner`）與 Widget target（`RailwayWidget`）都在 **Signing & Capabilities** 下啟用了 App Group：`group.com.jerry.railwaytimetable.widget`
-
-4. **建置並測試**
-
-   在 iOS 模擬器或實機上安裝 App，然後長按主畫面 → 新增小工具 → 搜尋「鐵路時刻表」。
-
-> `Secrets.xcconfig` 已加入 `.gitignore`，不會被 commit。
+- 本機開發要先在後端專案把 API 伺服器與 HTTPS 反向代理跑起來（`make run`、`make proxy`）。
+- iOS 模擬器要信任本機代理的憑證才連得上 `https://localhost:8443`，做法見後端專案 README 的「模擬器連本機的 API」（`make simulator-cert`）。
+- 桌面小工具的後端網址由 App 啟動時寫入，安裝後要先開過一次 App，小工具才能查詢。
 
 ---
 
-## Android Widget 本地設定
+## iOS 桌面小工具
 
-本專案包含兩支 Android 桌面小工具：**鐵路時刻表（台鐵 4×2）** 與 **高鐵時刻表（高鐵 4×2）**。兩支 widget 共用同一組 TDX 憑證，無需分別設定。
+本專案包含 iOS 桌面小工具（`RailwayWidget` Widget Extension），不需要額外的憑證設定。
 
-### 步驟
+1. **確認 App Group**
 
-1. **開啟 `android/local.properties`**
+   確認主 App target（`Runner`）與 Widget target（`RailwayWidget`）都在 **Signing & Capabilities** 下啟用了 App Group：`group.com.jerry.railwaytimetable.widget`
 
-   加入以下兩行（此檔案已在 `android/.gitignore`，不會入版控）：
+2. **建置並測試**
 
-   ```properties
-   TDX_CLIENT_ID=你的_Client_ID
-   TDX_CLIENT_SECRET=你的_Client_Secret
-   ```
+   在 iOS 模擬器或實機上安裝 App 並開啟一次，然後長按主畫面 → 新增小工具 → 搜尋「鐵路時刻表」。
 
-2. **建置並確認**
+---
 
-   ```bash
-   cd android && ./gradlew assembleDebug
-   ```
+## Android 桌面小工具
 
-3. **安裝並測試**
+本專案包含兩支 Android 桌面小工具：**鐵路時刻表（台鐵 4×2）** 與 **高鐵時刻表（高鐵 4×2）**，不需要額外的憑證設定。
 
-   安裝 App 後，長按 Android 主畫面 → 新增小工具 → 在 app 區段下可看到「鐵路時刻表」與「高鐵時刻表」兩個選項，皆為 4×2 尺寸，可同時釘住於桌面、各自獨立路線。點擊「查詢」按鈕取得最新班次。
+安裝 App 並開啟一次後，長按 Android 主畫面 → 新增小工具 → 在 app 區段下可看到「鐵路時刻表」與「高鐵時刻表」兩個選項，皆為 4×2 尺寸，可同時釘住於桌面、各自獨立路線。點擊「查詢」按鈕取得最新班次。
 
-> `local.properties` 已在 `android/.gitignore`，不會被 commit。兩支 widget 共用同一個 SharedPreferences file，但以不同 key prefix（TR 用 `widget_*`、HSR 用 `hsr_widget_*`）完全隔離狀態。
+> 兩支 widget 共用同一個 SharedPreferences file，但以不同 key prefix（TR 用 `widget_*`、HSR 用 `hsr_widget_*`）完全隔離狀態。
 
 ---
 
@@ -156,9 +130,9 @@ AI 程式開發助理，負責根據規格撰寫 Flutter 程式碼、修正問�
 ```
 lib/
 ├── core/
+│   ├── config/      # 後端網址（ApiConfig）
 │   ├── di/          # 依賴注入
-│   ├── env/         # 環境變數（API 金鑰）
-│   ├── network/     # Dio 設定、TDX 認證攔截器
+│   ├── network/     # Dio 設定
 │   ├── router/      # GoRouter 路由設定
 │   └── widgets/     # 共用元件（AppShell）
 └── features/

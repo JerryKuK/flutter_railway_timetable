@@ -84,7 +84,8 @@ flutter analyze --no-fatal-infos && flutter test
 ```
 
 - 既存的 info 級 lint 會讓不帶 `--no-fatal-infos` 的 `flutter analyze` 回傳非 0。
-- 動到 freezed、json_serializable、retrofit、injectable、drift、envied 的標註或 `@GenerateMocks` 之後，執行 `dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
+- 執行 App 要帶 `--dart-define-from-file=config/dev.json`（正式版用 `config/release.json`）指定後端網址，沒帶時 App 一啟動就報錯。
+- 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
 
 ### iOS 小工具（`ios/RailwayWidget/`，測試在 `ios/RailwayWidgetTests/`）
 
@@ -155,9 +156,9 @@ Single-context：根目錄的 `GLOSSARY.md` 與 `docs/adr/`，有第一筆內容
 - 建立 integration branch 後先 commit `.scratch/<feature-slug>/`，各 worktree 才讀得到 spec 與 ticket。
 - 全新 worktree 缺少被 gitignore 的檔案。Implementer 開工前依序準備，複製來源是主工作目錄（`git worktree list` 的第一列）：
   1. `flutter pub get`
-  2. 複製 `.env`，執行 `dart run build_runner build --delete-conflicting-outputs` 產生 `lib/core/env/env.g.dart`；少了它 `flutter analyze` 與兩個原生平台的建置都會失敗
+  2. `dart run build_runner build --delete-conflicting-outputs`
   3. Android ticket：複製 `android/gradlew` 與 `android/gradle/wrapper/gradle-wrapper.jar`
-  4. iOS ticket：複製 `ios/RailwayWidget/Secrets.xcconfig`，在 `ios/` 執行 `pod install`
+  4. iOS ticket：在 `ios/` 執行 `pod install`
 - 合併時產生檔衝突，以重跑 build_runner 的結果為準。
 
 ### tdd

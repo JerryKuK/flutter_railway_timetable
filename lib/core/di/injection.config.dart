@@ -47,7 +47,6 @@ extension GetItInjectableX on _i174.GetIt {
     final appModule = _$AppModule();
     gh.singleton<_i916.ApiConfig>(() => appModule.apiConfig);
     gh.lazySingleton<_i974.AppDatabase>(() => appModule.appDatabase);
-    gh.lazySingleton<_i361.Dio>(() => appModule.dio);
     gh.lazySingleton<_i433.RecentSearchRepository>(
       () => _i117.DriftRecentSearchRepository(gh<_i974.AppDatabase>()),
     );

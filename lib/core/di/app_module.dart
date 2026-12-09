@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import '../config/api_config.dart';
 import '../database/app_database.dart';
-import '../env/env.dart';
 import '../network/dio_client.dart';
 import '../../features/timetable/data/datasource/thsr_api_service.dart';
 import '../../features/timetable/data/datasource/tra_api_service.dart';
@@ -20,12 +19,6 @@ abstract class AppModule {
         isAndroid: Platform.isAndroid,
         baseUrl: const String.fromEnvironment('API_BASE_URL'),
         androidBaseUrl: const String.fromEnvironment('API_BASE_URL_ANDROID'),
-      );
-
-  @lazySingleton
-  Dio get dio => DioClient.create(
-        tdxClientId: Env.tdxClientId,
-        tdxClientSecret: Env.tdxClientSecret,
       );
 
   @Named('backend')

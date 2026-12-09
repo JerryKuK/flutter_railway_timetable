@@ -1,6 +1,5 @@
-# Environment variables (contains secrets)
+# 舊版 TDX 憑證檔（已不再使用，保留忽略以免誤 commit 殘留的檔案）
 .env
-lib/core/env/env.g.dart
 
 # Agent Device test artifacts
 .agent-device/
