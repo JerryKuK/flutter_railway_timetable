@@ -158,7 +158,7 @@ Single-context：根目錄的 `GLOSSARY.md` 與 `docs/adr/`，有第一筆內容
 - 全新 worktree 缺少被 gitignore 的檔案。Implementer 開工前依序準備，複製來源是主工作目錄（`git worktree list` 的第一列）：
   1. `fvm flutter pub get`
   2. `fvm dart run build_runner build --delete-conflicting-outputs`
-  3. Android ticket：複製 `android/gradlew` 與 `android/gradle/wrapper/gradle-wrapper.jar`
+  3. Android ticket：複製 `android/gradlew`、`android/gradle/wrapper/gradle-wrapper.jar`、`android/local.properties`（pub get 產生的版本缺 `sdk.dir`，Gradle 會報 SDK location not found）
   4. iOS ticket：在 `ios/` 執行 `pod install`
 - 合併時產生檔衝突，以重跑 build_runner 的結果為準。
 
