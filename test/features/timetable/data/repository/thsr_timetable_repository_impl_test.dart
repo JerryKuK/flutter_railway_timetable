@@ -3,130 +3,147 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_thsr_api_service.dart';
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/dto/tdx_thsr_response_dto.dart';
+import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/repository/thsr_timetable_repository_impl.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
 
-@GenerateMocks([TdxThsrApiService])
+@GenerateMocks([TdxThsrApiService, ThsrApiService])
 import 'thsr_timetable_repository_impl_test.mocks.dart';
 
+DioException _httpError(int statusCode) => DioException(
+      requestOptions: RequestOptions(path: '/api/v1/thsr/timetable'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/api/v1/thsr/timetable'),
+        statusCode: statusCode,
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
 void main() {
-  late MockTdxThsrApiService mockApiService;
+  late MockTdxThsrApiService mockTdxApiService;
+  late MockThsrApiService mockApiService;
   late ThsrTimetableRepositoryImpl repository;
 
   setUp(() {
-    mockApiService = MockTdxThsrApiService();
-    repository = ThsrTimetableRepositoryImpl(mockApiService);
+    mockTdxApiService = MockTdxThsrApiService();
+    mockApiService = MockThsrApiService();
+    repository = ThsrTimetableRepositoryImpl(mockTdxApiService, mockApiService);
   });
 
-  const origin = '1000';
-  const destination = '9900';
-  const date = '2026-04-19';
+  const origin = '0990';
+  const destination = '1070';
+  const date = '2026-12-09';
 
-  TdxThsrDailyTrainDto makeTrain({
-    String trainNo = '101',
-    String typeName = '高鐵',
-    String depTime = '06:00',
-    String arrTime = '08:36',
+  ThsrTrainDto makeTrain({
+    String trainNo = '0803',
+    String dep = '2026-12-09T08:00:00+08:00',
+    String arr = '2026-12-09T09:45:00+08:00',
+    ThsrFaresDto? fares = const ThsrFaresDto(unreserved: 1445),
   }) =>
-      TdxThsrDailyTrainDto(
-        dailyTrainInfo: TdxThsrDailyTrainInfoDto(
-          trainNo: trainNo,
-          trainTypeName: TdxThsrMultilingualName(zhTw: typeName, en: ''),
-        ),
-        originStopTime: TdxThsrStopTimeDto(departureTime: depTime),
-        destinationStopTime: TdxThsrStopTimeDto(arrivalTime: arrTime),
+      ThsrTrainDto(
+        trainNo: trainNo,
+        departureTime: DateTime.parse(dep),
+        arrivalTime: DateTime.parse(arr),
+        fares: fares,
       );
 
-  // 自由座成人票：TicketType=1, FareClass=1, CabinClass=3
-  TdxThsrODFareItemDto makeFare(int unreservedPrice, {int? reservedPrice}) =>
-      TdxThsrODFareItemDto(
-        originStationId: origin,
-        destinationStationId: destination,
-        fares: [
-          TdxThsrFareDto(
-              ticketType: 1, fareClass: 1, cabinClass: 3, price: unreservedPrice),
-          if (reservedPrice != null)
-            TdxThsrFareDto(
-                ticketType: 1, fareClass: 1, cabinClass: 1, price: reservedPrice),
-        ],
-      );
+  void stubTimetable(List<ThsrTrainDto> trains, {int total = 40}) {
+    when(mockApiService.getTimetable(any, any, any, any, any)).thenAnswer(
+        (_) async => ThsrTimetableResponseDto(total: total, trains: trains));
+  }
+
+  Future<List<Train>> query({String after = '', int page = 1}) async =>
+      (await repository.getDailyTimetable(
+        origin: origin,
+        destination: destination,
+        date: date,
+        after: after,
+        page: page,
+      ))
+          .trains;
 
   group('ThsrTimetableRepositoryImpl.getDailyTimetable', () {
-    test('成功情境：回傳正確 Train 欄位', () async {
-      when(mockApiService.getDailyTimetable(origin, destination, date))
-          .thenAnswer((_) async => [makeTrain()]);
-      when(mockApiService.getODFare(origin, destination))
-          .thenAnswer((_) async => [makeFare(320, reservedPrice: 330)]);
+    test('班次轉成 Train：車種用預設的「高鐵」，票價用自由座', () async {
+      stubTimetable([makeTrain()]);
 
-      final result = await repository.getDailyTimetable(
+      final page = await repository.getDailyTimetable(
         origin: origin,
         destination: destination,
         date: date,
+        after: '07:30',
+        page: 1,
       );
 
-      expect(result, isA<List<Train>>());
-      expect(result.length, 1);
-      expect(result.first.trainNo, '101');
-      expect(result.first.departureTime, '06:00');
-      expect(result.first.arrivalTime, '08:36');
-      expect(result.first.travelTime, '2 時 36 分');
-      expect(result.first.fare, 320);
-    });
-
-    test('Train.trainNo 正確填入來自 DailyTrainInfo 的車號', () async {
-      when(mockApiService.getDailyTimetable(origin, destination, date))
-          .thenAnswer((_) async => [makeTrain(trainNo: '0601')]);
-      when(mockApiService.getODFare(origin, destination))
-          .thenAnswer((_) async => []);
-
-      final result = await repository.getDailyTimetable(
-        origin: origin,
-        destination: destination,
-        date: date,
-      );
-
-      expect(result.first.trainNo, '0601');
-      expect(result.first.trainTypeName, '高鐵');
-    });
-
-    test('票價 API 失敗時降級：班次仍回傳，fare = 0', () async {
-      when(mockApiService.getDailyTimetable(origin, destination, date))
-          .thenAnswer((_) async => [makeTrain(trainNo: '103')]);
-      when(mockApiService.getODFare(origin, destination))
-          .thenThrow(Exception('ODFare error'));
-
-      final result = await repository.getDailyTimetable(
-        origin: origin,
-        destination: destination,
-        date: date,
-      );
-
-      expect(result.length, 1);
-      expect(result.first.trainNo, '103');
-      expect(result.first.fare, 0);
-    });
-
-    test('API 回傳 429：拋出含頻率超限訊息的例外', () async {
-      when(mockApiService.getDailyTimetable(origin, destination, date))
-          .thenThrow(DioException(
-        requestOptions: RequestOptions(path: ''),
-        response: Response(
-          requestOptions: RequestOptions(path: ''),
-          statusCode: 429,
+      expect(page.total, 40);
+      expect(page.trains, const [
+        Train(
+          trainNo: '0803',
+          trainTypeName: '高鐵',
+          departureTime: '08:00',
+          arrivalTime: '09:45',
+          travelTime: '1 時 45 分',
+          fare: 1445,
         ),
-        type: DioExceptionType.badResponse,
-      ));
-      when(mockApiService.getODFare(origin, destination))
-          .thenAnswer((_) async => []);
+      ]);
+    });
+
+    test('送出的參數含出發時間（after）與頁碼', () async {
+      stubTimetable([]);
+
+      await query(after: '07:30', page: 3);
+
+      verify(mockApiService.getTimetable(origin, destination, date, '07:30', 3))
+          .called(1);
+    });
+
+    test('fares 是 null 時 Train 沒有票價', () async {
+      stubTimetable([makeTrain(fares: null)]);
+
+      final trains = await query();
+
+      expect(trains.single.fare, isNull);
+      expect(trains.single.trainNo, '0803');
+    });
+
+    test('unreserved 是 null 時 Train 沒有票價', () async {
+      stubTimetable([makeTrain(fares: const ThsrFaresDto(unreserved: null))]);
+
+      final trains = await query();
+
+      expect(trains.single.fare, isNull);
+    });
+
+    test('跨過午夜才到達的班次，行車時間正確', () async {
+      stubTimetable([
+        makeTrain(
+          dep: '2026-12-09T23:50:00+08:00',
+          arr: '2026-12-10T00:35:00+08:00',
+        ),
+      ]);
+
+      final train = (await query()).single;
+
+      expect(train.arrivalTime, '00:35');
+      expect(train.travelTime, '45 分');
+    });
+
+    test('404 變成「這天尚未提供」的領域例外', () async {
+      when(mockApiService.getTimetable(any, any, any, any, any))
+          .thenThrow(_httpError(404));
+
+      expect(query, throwsA(isA<TimetableDateUnavailableException>()));
+    });
+
+    test('429 拋出含頻率超限訊息的例外', () async {
+      when(mockApiService.getTimetable(any, any, any, any, any))
+          .thenThrow(_httpError(429));
 
       expect(
-        () => repository.getDailyTimetable(
-          origin: origin,
-          destination: destination,
-          date: date,
-        ),
+        query,
         throwsA(isA<DioException>().having(
           (e) => e.message,
           'message',
@@ -134,56 +151,11 @@ void main() {
         )),
       );
     });
-
-    test('API 回傳 404：回傳空列表不拋出例外', () async {
-      when(mockApiService.getDailyTimetable(origin, destination, date))
-          .thenAnswer((_) async => []);
-      when(mockApiService.getODFare(origin, destination))
-          .thenAnswer((_) async => []);
-
-      final result = await repository.getDailyTimetable(
-        origin: origin,
-        destination: destination,
-        date: date,
-      );
-
-      expect(result, isEmpty);
-    });
-
-    test('只取 TicketType=1, FareClass=1, CabinClass=3 的自由座成人票', () async {
-      when(mockApiService.getDailyTimetable(origin, destination, date))
-          .thenAnswer((_) async => [makeTrain()]);
-      when(mockApiService.getODFare(origin, destination))
-          .thenAnswer((_) async => [
-                TdxThsrODFareItemDto(
-                  originStationId: origin,
-                  destinationStationId: destination,
-                  fares: [
-                    const TdxThsrFareDto(
-                        ticketType: 1, fareClass: 1, cabinClass: 1, price: 330),
-                    const TdxThsrFareDto(
-                        ticketType: 1, fareClass: 1, cabinClass: 2, price: 700),
-                    const TdxThsrFareDto(
-                        ticketType: 1, fareClass: 1, cabinClass: 3, price: 320),
-                    const TdxThsrFareDto(
-                        ticketType: 8, fareClass: 1, cabinClass: 1, price: 310),
-                  ],
-                ),
-              ]);
-
-      final result = await repository.getDailyTimetable(
-        origin: origin,
-        destination: destination,
-        date: date,
-      );
-
-      expect(result.first.fare, 320);
-    });
   });
 
   group('ThsrTimetableRepositoryImpl.getStations', () {
     test('成功時回傳 Station 列表', () async {
-      when(mockApiService.getStations()).thenAnswer((_) async => [
+      when(mockTdxApiService.getStations()).thenAnswer((_) async => [
             const TdxThsrStationDto(
               stationId: '1000',
               stationName: TdxThsrMultilingualName(zhTw: '台北', en: 'Taipei'),
@@ -200,18 +172,18 @@ void main() {
       expect(result.length, 2);
       expect(result.first.stationId, '1000');
       expect(result.first.stationName, '臺北');
-      verify(mockApiService.getStations()).called(1);
+      verify(mockTdxApiService.getStations()).called(1);
     });
 
     test('快取命中：第二次呼叫不重複打 API', () async {
-      when(mockApiService.getStations()).thenAnswer((_) async => [
+      when(mockTdxApiService.getStations()).thenAnswer((_) async => [
             const TdxThsrStationDto(stationId: '1000'),
           ]);
 
       await repository.getStations();
       await repository.getStations();
 
-      verify(mockApiService.getStations()).called(1);
+      verify(mockTdxApiService.getStations()).called(1);
     });
   });
 }

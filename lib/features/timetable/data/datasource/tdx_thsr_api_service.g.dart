@@ -20,44 +20,6 @@ class _TdxThsrApiService implements TdxThsrApiService {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<List<TdxThsrDailyTrainDto>> getDailyTimetable(
-    String origin,
-    String destination,
-    String trainDate, {
-    String format = 'JSON',
-  }) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{r'$format': format};
-    final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<List<TdxThsrDailyTrainDto>>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/api/basic/v2/Rail/THSR/DailyTimetable/OD/${origin}/to/${destination}/${trainDate}',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<List<dynamic>>(_options);
-    late List<TdxThsrDailyTrainDto> _value;
-    try {
-      _value =
-          _result.data!
-              .map(
-                (dynamic i) =>
-                    TdxThsrDailyTrainDto.fromJson(i as Map<String, dynamic>),
-              )
-              .toList();
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
   Future<List<TdxThsrStationDto>> getStations({String format = 'JSON'}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{r'$format': format};
@@ -81,43 +43,6 @@ class _TdxThsrApiService implements TdxThsrApiService {
               .map(
                 (dynamic i) =>
                     TdxThsrStationDto.fromJson(i as Map<String, dynamic>),
-              )
-              .toList();
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<List<TdxThsrODFareItemDto>> getODFare(
-    String originStationId,
-    String destinationStationId, {
-    String format = 'JSON',
-  }) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{r'$format': format};
-    final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<List<TdxThsrODFareItemDto>>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/api/basic/v2/Rail/THSR/ODFare/${originStationId}/to/${destinationStationId}',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<List<dynamic>>(_options);
-    late List<TdxThsrODFareItemDto> _value;
-    try {
-      _value =
-          _result.data!
-              .map(
-                (dynamic i) =>
-                    TdxThsrODFareItemDto.fromJson(i as Map<String, dynamic>),
               )
               .toList();
     } on Object catch (e, s) {

@@ -10,6 +10,7 @@ abstract class Train with _$Train {
     required String departureTime,
     required String arrivalTime,
     required String travelTime,
-    required int fare,
+    /// 成人票價；後端沒有票價時是 null，畫面不顯示金額。
+    int? fare,
   }) = _Train;
 }

@@ -122,7 +122,15 @@ class _TimetableView extends StatelessWidget {
                         theme: theme,
                       ),
                     ),
-                    error: (e) => SliverFillRemaining(
+                    unavailable: (_) => SliverFillRemaining(
+                      child: TimetableEmptyStateWidget(
+                        onRetry: () => context.go('/home'),
+                        theme: theme,
+                        title: '這天的時刻表尚未提供',
+                        message: '請嘗試更換比較近的日期',
+                      ),
+                    ),
+                    error: (e) =>SliverFillRemaining(
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,

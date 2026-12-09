@@ -55,14 +55,15 @@ extension TimetableStatePatterns on TimetableState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TimetableInitial value)?  initial,TResult Function( TimetableLoading value)?  loading,TResult Function( TimetableLoaded value)?  loaded,TResult Function( TimetableEmpty value)?  empty,TResult Function( TimetableError value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TimetableInitial value)?  initial,TResult Function( TimetableLoading value)?  loading,TResult Function( TimetableLoaded value)?  loaded,TResult Function( TimetableEmpty value)?  empty,TResult Function( TimetableUnavailable value)?  unavailable,TResult Function( TimetableError value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case TimetableInitial() when initial != null:
 return initial(_that);case TimetableLoading() when loading != null:
 return loading(_that);case TimetableLoaded() when loaded != null:
 return loaded(_that);case TimetableEmpty() when empty != null:
-return empty(_that);case TimetableError() when error != null:
+return empty(_that);case TimetableUnavailable() when unavailable != null:
+return unavailable(_that);case TimetableError() when error != null:
 return error(_that);case _:
   return orElse();
 
@@ -81,14 +82,15 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TimetableInitial value)  initial,required TResult Function( TimetableLoading value)  loading,required TResult Function( TimetableLoaded value)  loaded,required TResult Function( TimetableEmpty value)  empty,required TResult Function( TimetableError value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TimetableInitial value)  initial,required TResult Function( TimetableLoading value)  loading,required TResult Function( TimetableLoaded value)  loaded,required TResult Function( TimetableEmpty value)  empty,required TResult Function( TimetableUnavailable value)  unavailable,required TResult Function( TimetableError value)  error,}){
 final _that = this;
 switch (_that) {
 case TimetableInitial():
 return initial(_that);case TimetableLoading():
 return loading(_that);case TimetableLoaded():
 return loaded(_that);case TimetableEmpty():
-return empty(_that);case TimetableError():
+return empty(_that);case TimetableUnavailable():
+return unavailable(_that);case TimetableError():
 return error(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -106,14 +108,15 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TimetableInitial value)?  initial,TResult? Function( TimetableLoading value)?  loading,TResult? Function( TimetableLoaded value)?  loaded,TResult? Function( TimetableEmpty value)?  empty,TResult? Function( TimetableError value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TimetableInitial value)?  initial,TResult? Function( TimetableLoading value)?  loading,TResult? Function( TimetableLoaded value)?  loaded,TResult? Function( TimetableEmpty value)?  empty,TResult? Function( TimetableUnavailable value)?  unavailable,TResult? Function( TimetableError value)?  error,}){
 final _that = this;
 switch (_that) {
 case TimetableInitial() when initial != null:
 return initial(_that);case TimetableLoading() when loading != null:
 return loading(_that);case TimetableLoaded() when loaded != null:
 return loaded(_that);case TimetableEmpty() when empty != null:
-return empty(_that);case TimetableError() when error != null:
+return empty(_that);case TimetableUnavailable() when unavailable != null:
+return unavailable(_that);case TimetableError() when error != null:
 return error(_that);case _:
   return null;
 
@@ -131,13 +134,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Train> trains)?  loaded,TResult Function()?  empty,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Train> trains)?  loaded,TResult Function()?  empty,TResult Function()?  unavailable,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case TimetableInitial() when initial != null:
 return initial();case TimetableLoading() when loading != null:
 return loading();case TimetableLoaded() when loaded != null:
 return loaded(_that.trains);case TimetableEmpty() when empty != null:
-return empty();case TimetableError() when error != null:
+return empty();case TimetableUnavailable() when unavailable != null:
+return unavailable();case TimetableError() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -156,13 +160,14 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Train> trains)  loaded,required TResult Function()  empty,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Train> trains)  loaded,required TResult Function()  empty,required TResult Function()  unavailable,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case TimetableInitial():
 return initial();case TimetableLoading():
 return loading();case TimetableLoaded():
 return loaded(_that.trains);case TimetableEmpty():
-return empty();case TimetableError():
+return empty();case TimetableUnavailable():
+return unavailable();case TimetableError():
 return error(_that.message);case _:
   throw StateError('Unexpected subclass');
 
@@ -180,13 +185,14 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Train> trains)?  loaded,TResult? Function()?  empty,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Train> trains)?  loaded,TResult? Function()?  empty,TResult? Function()?  unavailable,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case TimetableInitial() when initial != null:
 return initial();case TimetableLoading() when loading != null:
 return loading();case TimetableLoaded() when loaded != null:
 return loaded(_that.trains);case TimetableEmpty() when empty != null:
-return empty();case TimetableError() when error != null:
+return empty();case TimetableUnavailable() when unavailable != null:
+return unavailable();case TimetableError() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -355,6 +361,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
   return 'TimetableState.empty()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class TimetableUnavailable implements TimetableState {
+  const TimetableUnavailable();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableUnavailable);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'TimetableState.unavailable()';
 }
 
 
