@@ -15,6 +15,9 @@ class TimetableBloc extends Bloc<TimetableEvent, TimetableState> {
 
   LoadTimetable? _lastQuery;
 
+  /// 每次從第一頁重新查詢就加一；下一頁的結果回來時代號已變，代表是過期的查詢。
+  int _queryId = 0;
+
   TimetableBloc(this._useCase) : super(const TimetableState.initial()) {
     on<LoadTimetable>(_onLoad);
     on<LoadNextTimetablePage>(_onLoadNextPage);
@@ -44,11 +47,14 @@ class TimetableBloc extends Bloc<TimetableEvent, TimetableState> {
 
     emit(TimetableState.loaded(paging.copyWith(isLoading: true, error: null)));
     final nextPage = paging.keys!.last + 1;
+    final queryId = _queryId;
     try {
       final page = await _fetchPage(query, nextPage);
+      if (queryId != _queryId) return;
       emit(TimetableState.loaded(_appendPage(paging, nextPage, page)));
     } catch (e) {
-      emit(TimetableState.loaded(paging.copyWith(error: e)));
+      if (queryId != _queryId) return;
+      emit(TimetableState.loaded(paging.copyWith(error: _errorMessage(e))));
     }
   }
 
@@ -79,6 +85,7 @@ class TimetableBloc extends Bloc<TimetableEvent, TimetableState> {
 
   Future<void> _fetchTimetable(
       LoadTimetable query, Emitter<TimetableState> emit) async {
+    _queryId++;
     emit(const TimetableState.loading());
     try {
       final page = await _fetchPage(query, 1);
@@ -91,16 +98,21 @@ class TimetableBloc extends Bloc<TimetableEvent, TimetableState> {
       }
     } on TimetableDateUnavailableException {
       emit(const TimetableState.unavailable());
-    } on DioException catch (e) {
+    } catch (e) {
+      emit(TimetableState.error(_errorMessage(e)));
+    }
+  }
+
+  /// 第一頁與下一頁失敗共用的錯誤字樣。
+  String _errorMessage(Object e) {
+    if (e is DioException) {
       if (e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.receiveTimeout ||
           e.type == DioExceptionType.sendTimeout) {
-        emit(const TimetableState.error('連線逾時，請檢查網路後重試'));
-      } else {
-        emit(TimetableState.error(e.message ?? '連線失敗'));
+        return '連線逾時，請檢查網路後重試';
       }
-    } catch (e) {
-      emit(TimetableState.error(e.toString()));
+      return e.message ?? '連線失敗';
     }
+    return e.toString();
   }
 }

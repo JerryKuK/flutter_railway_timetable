@@ -67,7 +67,7 @@ void main() {
             origin: 'TPE',
             destination: 'KHH',
             date: '2026-04-06',
-            after: '',
+            after: null,
             page: 1),
         throwsA(isA<Exception>()),
       );

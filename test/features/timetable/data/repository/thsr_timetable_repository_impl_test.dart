@@ -53,7 +53,7 @@ void main() {
         (_) async => ThsrTimetableResponseDto(total: total, trains: trains));
   }
 
-  Future<List<Train>> query({String after = '', int page = 1}) async =>
+  Future<List<Train>> query({String? after, int page = 1}) async =>
       (await repository.getDailyTimetable(
         origin: origin,
         destination: destination,
@@ -94,6 +94,15 @@ void main() {
       await query(after: '07:30', page: 3);
 
       verify(mockApiService.getTimetable(origin, destination, date, '07:30', 3))
+          .called(1);
+    });
+
+    test('沒有指定出發時間時不送 after', () async {
+      stubTimetable([]);
+
+      await query(page: 1);
+
+      verify(mockApiService.getTimetable(origin, destination, date, null, 1))
           .called(1);
     });
 

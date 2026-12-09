@@ -21,15 +21,14 @@ abstract class AppModule {
         androidBaseUrl: const String.fromEnvironment('API_BASE_URL_ANDROID'),
       );
 
-  @Named('backend')
   @lazySingleton
-  Dio backendDio(ApiConfig config) =>
+  Dio dio(ApiConfig config) =>
       DioClient.createBackend(baseUrl: config.baseUrl);
 
   @lazySingleton
-  TraApiService traApiService(@Named('backend') Dio dio) => TraApiService(dio);
+  TraApiService traApiService(Dio dio) => TraApiService(dio);
 
   @lazySingleton
-  ThsrApiService thsrApiService(@Named('backend') Dio dio) =>
+  ThsrApiService thsrApiService(Dio dio) =>
       ThsrApiService(dio);
 }

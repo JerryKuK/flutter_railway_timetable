@@ -19,7 +19,7 @@ class TimetableRepositoryImpl implements TimetableRepository {
     required String origin,
     required String destination,
     required String date,
-    required String after,
+    required String? after,
     required int page,
   }) async {
     try {
@@ -27,7 +27,7 @@ class TimetableRepositoryImpl implements TimetableRepository {
         origin,
         destination,
         date,
-        after.isEmpty ? null : after,
+        after,
         page,
       );
       return TrainPage(

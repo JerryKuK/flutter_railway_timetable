@@ -12,7 +12,7 @@ class GetDailyTimetableUseCase {
     required String origin,
     required String destination,
     required String date,
-    required String after,
+    required String? after,
     required int page,
   }) {
     return _repository.getDailyTimetable(

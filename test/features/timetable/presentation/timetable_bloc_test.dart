@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,6 +108,26 @@ void main() {
         const TimetableState.loading(),
         loaded([tTrains], hasNextPage: true),
       ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '沒有指定出發時間時以 null 的 after 查詢',
+      build: buildBloc,
+      setUp: () {
+        when(anyQuery())
+            .thenAnswer((_) async => const TrainPage(trains: [], total: 0));
+      },
+      act: (bloc) => bloc.add(const TimetableEvent.load(
+          origin: '1000', destination: '4400', date: '2026-12-09')),
+      verify: (_) {
+        verify(mockRepository.getDailyTimetable(
+          origin: '1000',
+          destination: '4400',
+          date: '2026-12-09',
+          after: null,
+          page: 1,
+        )).called(1);
+      },
     );
 
     blocTest<TimetableBloc, TimetableState>(
@@ -302,6 +324,32 @@ void main() {
     );
 
     blocTest<TimetableBloc, TimetableState>(
+      '下一頁頻率超限時保留已載入的班次並記下中文錯誤字樣',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        when(pageQuery(2)).thenThrow(DioException(
+          requestOptions: RequestOptions(path: ''),
+          response: Response(
+              requestOptions: RequestOptions(path: ''), statusCode: 429),
+          type: DioExceptionType.badResponse,
+          message: 'API 請求頻率超限，請稍後再試',
+        ));
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+      },
+      skip: 3,
+      expect: () => [
+        loaded([[train('1')]],
+            hasNextPage: true, error: 'API 請求頻率超限，請稍後再試'),
+      ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
       '下一頁失敗時保留已載入的班次並記下錯誤',
       build: buildBloc,
       setUp: () {
@@ -318,7 +366,8 @@ void main() {
         const TimetableState.loading(),
         loaded([[train('1')]], hasNextPage: true),
         loaded([[train('1')]], hasNextPage: true, isLoading: true),
-        loaded([[train('1')]], hasNextPage: true, error: timeout),
+        loaded([[train('1')]],
+            hasNextPage: true, error: '連線逾時，請檢查網路後重試'),
       ],
     );
 
@@ -366,6 +415,32 @@ void main() {
         bloc.add(loadEvent);
       },
       skip: 4,
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('1')]], hasNextPage: true),
+      ],
+    );
+
+    final stalePage = Completer<TrainPage>();
+    blocTest<TimetableBloc, TimetableState>(
+      '下一頁載入途中重新查詢時，舊查詢的下一頁結果不接到新查詢上',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        when(pageQuery(2)).thenAnswer((_) => stalePage.future);
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        stalePage.complete(TrainPage(trains: [train('old')], total: 2));
+        await Future<void>.delayed(Duration.zero);
+      },
+      skip: 3,
       expect: () => [
         const TimetableState.loading(),
         loaded([[train('1')]], hasNextPage: true),

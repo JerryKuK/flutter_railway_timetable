@@ -48,7 +48,7 @@ class TimetablePage extends StatelessWidget {
           origin: origin,
           destination: destination,
           date: date,
-          time: time,
+          time: time.isEmpty ? null : time,
         )),
       child: _TimetableView(
         originName: originName,
@@ -118,6 +118,24 @@ class _TimetableView extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 10),
                             child: TrainCardWidget(train: train),
                           ),
+                          newPageErrorIndicatorBuilder: (ctx) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Column(
+                              children: [
+                                Text(
+                                  '載入失敗：${s.paging.error}',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 8),
+                                ElevatedButton(
+                                  onPressed: () => context
+                                      .read<TimetableBloc>()
+                                      .add(const TimetableEvent.loadNextPage()),
+                                  child: const Text('重試'),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -135,7 +153,7 @@ class _TimetableView extends StatelessWidget {
                         message: '請嘗試更換比較近的日期',
                       ),
                     ),
-                    error: (e) =>SliverFillRemaining(
+                    error: (e) => SliverFillRemaining(
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,

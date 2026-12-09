@@ -102,7 +102,7 @@ void main() {
         origin: origin,
         destination: destination,
         date: date,
-        after: '',
+        after: null,
         page: 1,
       );
 
@@ -117,7 +117,7 @@ void main() {
         origin: origin,
         destination: destination,
         date: date,
-        after: '',
+        after: null,
         page: 1,
       );
 
@@ -137,7 +137,7 @@ void main() {
         origin: origin,
         destination: destination,
         date: date,
-        after: '',
+        after: null,
         page: 1,
       );
 
@@ -156,7 +156,7 @@ void main() {
         origin: origin,
         destination: destination,
         date: date,
-        after: '',
+        after: null,
         page: 1,
       );
 
@@ -171,7 +171,7 @@ void main() {
         origin: origin,
         destination: destination,
         date: date,
-        after: '',
+        after: null,
         page: 1,
       );
 
@@ -188,7 +188,7 @@ void main() {
           origin: origin,
           destination: destination,
           date: date,
-          after: '',
+          after: null,
           page: 1,
         ),
         throwsA(isA<TimetableDateUnavailableException>()),
@@ -204,7 +204,7 @@ void main() {
           origin: origin,
           destination: destination,
           date: date,
-          after: '',
+          after: null,
           page: 1,
         ),
         throwsA(isA<DioException>().having(

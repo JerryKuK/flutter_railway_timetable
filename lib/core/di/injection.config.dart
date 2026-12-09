@@ -50,15 +50,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i433.RecentSearchRepository>(
       () => _i117.DriftRecentSearchRepository(gh<_i974.AppDatabase>()),
     );
-    gh.lazySingleton<_i361.Dio>(
-      () => appModule.backendDio(gh<_i916.ApiConfig>()),
-      instanceName: 'backend',
-    );
+    gh.lazySingleton<_i361.Dio>(() => appModule.dio(gh<_i916.ApiConfig>()));
     gh.lazySingleton<_i525.TraApiService>(
-      () => appModule.traApiService(gh<_i361.Dio>(instanceName: 'backend')),
+      () => appModule.traApiService(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i353.ThsrApiService>(
-      () => appModule.thsrApiService(gh<_i361.Dio>(instanceName: 'backend')),
+      () => appModule.thsrApiService(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i275.TimetableRepository>(
       () => _i692.TimetableRepositoryImpl(gh<_i525.TraApiService>()),

@@ -2,12 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 class DioClient {
-  static Dio createBackend({required String baseUrl}) =>
-      _base()..options.baseUrl = baseUrl;
-
-  static Dio _base() {
+  static Dio createBackend({required String baseUrl}) {
     final dio = Dio(
       BaseOptions(
+        baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         headers: {
