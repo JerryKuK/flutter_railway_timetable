@@ -1,6 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
@@ -45,6 +46,41 @@ void main() {
         page: anyNamed('page'),
       );
 
+  // 已載入 [pages]（第 1 頁起）的分頁狀態
+  TimetableState loaded(List<List<Train>> pages,
+          {required bool hasNextPage,
+          Object? error,
+          bool isLoading = false}) =>
+      TimetableState.loaded(PagingState<int, Train>(
+        pages: pages,
+        keys: [for (var i = 1; i <= pages.length; i++) i],
+        hasNextPage: hasNextPage,
+        error: error,
+        isLoading: isLoading,
+      ));
+
+  Train train(String no) => Train(
+        trainNo: no,
+        trainTypeName: '區間',
+        departureTime: '09:00',
+        arrivalTime: '09:30',
+        travelTime: '30 分',
+      );
+
+  // 依頁碼回傳的班次查詢
+  Future<TrainPage> pageQuery(int page) => mockRepository.getDailyTimetable(
+        origin: anyNamed('origin'),
+        destination: anyNamed('destination'),
+        date: anyNamed('date'),
+        after: anyNamed('after'),
+        page: page,
+      );
+
+  final timeout = DioException(
+    requestOptions: RequestOptions(path: ''),
+    type: DioExceptionType.connectionTimeout,
+  );
+
   TimetableBloc buildBloc() =>
       TimetableBloc(GetDailyTimetableUseCase(mockRepository));
 
@@ -68,7 +104,7 @@ void main() {
       act: (bloc) => bloc.add(loadEvent),
       expect: () => [
         const TimetableState.loading(),
-        const TimetableState.loaded(tTrains),
+        loaded([tTrains], hasNextPage: true),
       ],
     );
 
@@ -98,7 +134,7 @@ void main() {
       expect: () => [
         const TimetableState.loading(),
         isA<TimetableLoaded>().having(
-            (s) => s.trains.map((t) => t.trainNo), 'trainNo', ['2', '1']),
+            (s) => s.paging.items?.map((t) => t.trainNo), 'trainNo', ['2', '1']),
       ],
     );
 
@@ -193,7 +229,7 @@ void main() {
         const TimetableState.loading(),
         const TimetableState.error('連線逾時，請檢查網路後重試'),
         const TimetableState.loading(),
-        const TimetableState.loaded(tTrains),
+        loaded([tTrains], hasNextPage: false),
       ],
       verify: (_) {
         verify(mockRepository.getDailyTimetable(
@@ -204,6 +240,143 @@ void main() {
           page: 1,
         )).called(2);
       },
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '載入下一頁時以同樣的條件查第 2 頁，班次接在後面',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 3));
+        when(pageQuery(2)).thenAnswer(
+            (_) async => TrainPage(trains: [train('2')], total: 3));
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+      },
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('1')]], hasNextPage: true),
+        loaded([[train('1')]], hasNextPage: true, isLoading: true),
+        loaded([[train('1')], [train('2')]], hasNextPage: true),
+      ],
+      verify: (_) {
+        verify(mockRepository.getDailyTimetable(
+          origin: '1000',
+          destination: '4400',
+          date: '2026-12-09',
+          after: '08:00',
+          page: 2,
+        )).called(1);
+      },
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '已載入的筆數達到 total 時沒有下一頁，載入下一頁不再查詢',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        when(pageQuery(2)).thenAnswer(
+            (_) async => TrainPage(trains: [train('2')], total: 2));
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+      },
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('1')]], hasNextPage: true),
+        loaded([[train('1')]], hasNextPage: true, isLoading: true),
+        loaded([[train('1')], [train('2')]], hasNextPage: false),
+      ],
+      verify: (_) {
+        verify(pageQuery(2)).called(1);
+        verifyNever(pageQuery(3));
+      },
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '下一頁失敗時保留已載入的班次並記下錯誤',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        when(pageQuery(2)).thenThrow(timeout);
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+      },
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('1')]], hasNextPage: true),
+        loaded([[train('1')]], hasNextPage: true, isLoading: true),
+        loaded([[train('1')]], hasNextPage: true, error: timeout),
+      ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '下一頁失敗後再載入下一頁，成功時清掉錯誤並接上班次',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        var calls = 0;
+        when(pageQuery(2)).thenAnswer((_) async {
+          calls++;
+          if (calls == 1) throw timeout;
+          return TrainPage(trains: [train('2')], total: 2);
+        });
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+      },
+      skip: 4,
+      expect: () => [
+        loaded([[train('1')]], hasNextPage: true, isLoading: true),
+        loaded([[train('1')], [train('2')]], hasNextPage: false),
+      ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '重新查詢時從第一頁開始，不殘留上一次的班次',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        when(pageQuery(2)).thenAnswer(
+            (_) async => TrainPage(trains: [train('2')], total: 2));
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(loadEvent);
+      },
+      skip: 4,
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('1')]], hasNextPage: true),
+      ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '還沒載入過時，載入下一頁不做任何事',
+      build: buildBloc,
+      act: (bloc) => bloc.add(const TimetableEvent.loadNextPage()),
+      expect: () => <TimetableState>[],
     );
 
     blocTest<TimetableBloc, TimetableState>(
