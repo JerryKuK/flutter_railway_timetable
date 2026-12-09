@@ -149,3 +149,29 @@ Status: ready-for-agent
 - 這份 spec 沒有取代任何既有 spec 記錄的行為。
 
 ## Comments
+
+### ticket 03：三個過時開關（implementer）
+
+**誰替 app 套用舊的 Kotlin Android 外掛**：Flutter 3.50.2 的 Gradle 外掛。`FlutterPluginUtils.detectApplyingKotlinGradlePlugin` 在 `android.builtInKotlin=false` 時，會替每個沒有自己套用 KGP 的 Android 子專案（含 `:app`、`:path_provider_android`）執行 `pluginManager.apply("kotlin-android")`。
+
+**各開關結果**
+
+- `android.enableJetifier=true`：已刪除。依賴樹裡沒有舊 support library。
+- `android.newDsl`、`android.builtInKotlin`：已改為新模式。因為 Flutter 3.50.2 的 `DisableNewDslMigration`、`DisableBuiltInKotlinMigration` 會在 key 不存在時，每次 `flutter build` 都補回 `=false`，所以兩個 key 明寫為 `=true`（等同 AGP 9 預設、不會觸發 AGP 警告），並加註解說明。等 Flutter 移除這兩個遷移器後，就可以整行刪掉。
+- settings 的 `id("org.jetbrains.kotlin.android") version "2.4.20" apply false`：保留。刪掉後 settings classpath 解析失敗（`org.jetbrains:annotations:{strictly 13.0}`，Pinned to the embedded Kotlin），原因是 classpath，不是 Flutter 的舊模式。它沒有套用到任何模組，不會產生警告。
+
+**原本 7 則建置設定警告**（以 `./gradlew :app:assembleDebug --warning-mode all` 對照）
+
+| 警告 | 結果 |
+| --- | --- |
+| `android.enableJetifier=true` is deprecated | 消失 |
+| `android.builtInKotlin=false` is deprecated | 消失 |
+| `android.newDsl=false` is deprecated | 消失 |
+| `applicationVariants` obsolete | 消失 |
+| `testVariants` obsolete | 消失 |
+| `unitTestVariants` obsolete | 消失 |
+| `org.jetbrains.kotlin.android` plugin usage（`:app`） | 消失 |
+
+連帶消失的還有：`:path_provider_android` 的 `libraryVariants` obsolete 與它的 `org.jetbrains.kotlin.android` plugin usage 兩則，以及 `app/build.gradle.kts:10` 的 `Project.android(...)` 棄用（Kotlin DSL script 編譯警告，script 有快取時不會印出）。
+
+仍然存在（改動前就有，與這三個開關無關）：`Configuration.setVisible(boolean)` 棄用（AGP 9.3.1 內部的 `BasePlugin`、`SourceSetManager` 等呼叫）、`Using a Project object as a dependency notation`（Flutter 的 `PluginHandler.kt:116`）、`Task.project at execution time`（Flutter 的 `BaseFlutterTaskHelper.kt:158`）。
