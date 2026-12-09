@@ -9,7 +9,7 @@ class WidgetStations extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   TextColumn get stationId => text()();
-  TextColumn get system => text()();   // 'TR' or 'HSR'
+  TextColumn get system => text()();   // 'TR'（台鐵）或 'HSR'（高鐵）
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 
   @override

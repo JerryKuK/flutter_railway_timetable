@@ -46,8 +46,8 @@ class BackendApiClient(baseUrl: String) {
     private companion object {
         const val HSR_DEFAULT_TYPE = "標準"
 
-        // 後端給 RFC 3339（例如 2026-05-09T08:30:00+08:00）。minSdk 21 沒有 java.time，
-        // 而 SimpleDateFormat 的 X 要 API 24，所以把時區的冒號拿掉後用 RFC 822 的 Z 解析。
+        // 後端給 RFC 3339（例如 2026-05-09T08:30:00+08:00）。minSdk 24 沒有 java.time（要 API 26），
+        // 所以把時區的冒號拿掉後用 SimpleDateFormat 的 RFC 822 Z 解析。
         fun toTaipeiHourMinute(rfc3339: String): String? {
             val normalized = rfc3339
                 .replace(Regex("Z$"), "+0000")
