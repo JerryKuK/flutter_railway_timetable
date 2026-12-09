@@ -1,5 +1,7 @@
 # 舊版 TDX 憑證檔（已不再使用，保留忽略以免誤 commit 殘留的檔案）
 .env
+# 舊版 envied 產生檔（含 TDX 憑證，已不再產生，保留忽略以免誤 commit 殘留的檔案）
+lib/core/env/env.g.dart
 
 # Agent Device test artifacts
 .agent-device/
