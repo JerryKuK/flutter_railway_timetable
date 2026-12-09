@@ -57,7 +57,7 @@ class BackendApiClient(baseUrl: String) {
             } catch (_: Exception) {
                 null
             } ?: return null
-            return TaipeiClock.nowTime(parsed)
+            return TaipeiClock.trainTime(parsed)
         }
     }
 }

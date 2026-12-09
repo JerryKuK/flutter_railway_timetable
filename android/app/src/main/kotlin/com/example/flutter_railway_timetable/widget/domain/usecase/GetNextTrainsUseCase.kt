@@ -8,15 +8,15 @@ import java.util.Date
 // 篩選與排序交給後端：今天只取現在之後的班次，不足再用隔天最早的補足。
 class GetNextTrainsUseCase(private val repository: ITrainScheduleRepository) {
 
+    // 今天的日期、after 與隔天的日期都由同一個 [now] 推出，跨午夜時不會一個是今天、一個是明天。
     suspend fun execute(
         fromId: String,
         toId: String,
-        date: String,
         system: String,
         now: Date = Date(),
     ): List<WidgetSchedule> {
         val today = repository.getSchedules(
-            fromId, toId, date, system,
+            fromId, toId, TaipeiClock.todayDate(now), system,
             after = TaipeiClock.nowTime(now),
             limit = MAX_RESULTS,
         ).take(MAX_RESULTS)

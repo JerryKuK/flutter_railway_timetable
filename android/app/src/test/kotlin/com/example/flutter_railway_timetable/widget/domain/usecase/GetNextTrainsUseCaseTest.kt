@@ -31,7 +31,7 @@ class GetNextTrainsUseCaseTest {
         val today = listOf(train("10:00", "#1"), train("10:30", "#2"), train("11:00", "#3"))
         coEvery { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "09:41", 3) } returns today
 
-        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 09:41"))
+        val result = useCase.execute("1000", "4400", "TR", atTaipei("2026-05-08 09:41"))
 
         assertEquals(today, result)
         coVerify(exactly = 0) { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) }
@@ -44,7 +44,7 @@ class GetNextTrainsUseCaseTest {
         coEvery { repository.getSchedules(any(), any(), "2026-05-09", "HSR", null, 2) } returns
             listOf(train("06:00", "#200"), train("06:30", "#201"))
 
-        val result = useCase.execute("1000", "1070", "2026-05-08", "HSR", atTaipei("2026-05-08 22:00"))
+        val result = useCase.execute("1000", "1070", "HSR", atTaipei("2026-05-08 22:00"))
 
         assertEquals(listOf("#100", "#200", "#201"), result.map { it.num })
     }
@@ -55,7 +55,7 @@ class GetNextTrainsUseCaseTest {
         coEvery { repository.getSchedules(any(), any(), "2026-05-09", "TR", null, 3) } returns
             listOf(train("05:00", "#200"))
 
-        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 23:59"))
+        val result = useCase.execute("1000", "4400", "TR", atTaipei("2026-05-08 23:59"))
 
         assertEquals(listOf("#200"), result.map { it.num })
     }
@@ -67,7 +67,7 @@ class GetNextTrainsUseCaseTest {
         coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } throws
             RuntimeException("network")
 
-        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 22:00"))
+        val result = useCase.execute("1000", "4400", "TR", atTaipei("2026-05-08 22:00"))
 
         assertEquals(listOf("#100"), result.map { it.num })
     }
@@ -78,7 +78,7 @@ class GetNextTrainsUseCaseTest {
         coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } throws
             DateUnavailableException("2026-05-09")
 
-        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 12:00"))
+        val result = useCase.execute("1000", "4400", "TR", atTaipei("2026-05-08 12:00"))
 
         assertEquals(emptyList<WidgetSchedule>(), result)
     }
@@ -89,7 +89,7 @@ class GetNextTrainsUseCaseTest {
             DateUnavailableException("2026-05-08")
 
         try {
-            useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 12:00"))
+            useCase.execute("1000", "4400", "TR", atTaipei("2026-05-08 12:00"))
             fail("expected DateUnavailableException")
         } catch (_: DateUnavailableException) {
         }

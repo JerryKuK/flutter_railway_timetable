@@ -15,8 +15,13 @@ object TaipeiClock {
     fun todayDate(now: Date = Date()): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = taipeiTz }.format(now)
 
-    fun nowTime(now: Date = Date()): String =
-        SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = taipeiTz }.format(now)
+    fun nowTime(now: Date = Date()): String = hourMinute(now)
+
+    // 班次的出發／到達時刻，以台北時間的 HH:mm 顯示。
+    fun trainTime(time: Date): String = hourMinute(time)
+
+    private fun hourMinute(time: Date): String =
+        SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = taipeiTz }.format(time)
 
     fun tomorrowDate(now: Date = Date()): String {
         val cal = Calendar.getInstance(taipeiTz).apply {

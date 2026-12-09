@@ -7,7 +7,8 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsHSR
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
-import com.example.flutter_railway_timetable.widget.domain.usecase.GetNextTrainsUseCase
+import com.example.flutter_railway_timetable.widget.domain.repository.ITrainScheduleRepository
+import java.util.Date
 
 class HSRRefreshWidgetAction : ActionCallback {
 
@@ -17,7 +18,7 @@ class HSRRefreshWidgetAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val route = resolveRoute(context)
-        executeWith(context, route, ::backendUseCase)
+        executeWith(context, route, ::backendRepository)
 
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[HSRRailwayGlanceWidget.VERSION_KEY] = System.currentTimeMillis()
@@ -37,7 +38,8 @@ class HSRRefreshWidgetAction : ActionCallback {
         suspend fun executeWith(
             context: Context,
             route: WidgetRoute,
-            createUseCase: (baseUrl: String) -> GetNextTrainsUseCase,
-        ) = refreshSchedules(context, WidgetPrefsHSR, route, "HSR", createUseCase)
+            createRepository: (baseUrl: String) -> ITrainScheduleRepository,
+            now: Date = Date(),
+        ) = refreshSchedules(context, WidgetPrefsHSR, route, "HSR", createRepository, now)
     }
 }

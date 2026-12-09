@@ -8,8 +8,9 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
 import com.example.flutter_railway_timetable.widget.data.repository.WidgetStationRepositoryImpl
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
-import com.example.flutter_railway_timetable.widget.domain.usecase.GetNextTrainsUseCase
+import com.example.flutter_railway_timetable.widget.domain.repository.ITrainScheduleRepository
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetPickerStationsUseCase
+import java.util.Date
 
 class RefreshWidgetAction : ActionCallback {
 
@@ -19,7 +20,7 @@ class RefreshWidgetAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val route = resolveRoute(context)
-        executeWith(context, route, ::backendUseCase)
+        executeWith(context, route, ::backendRepository)
 
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[RailwayGlanceWidget.VERSION_KEY] = System.currentTimeMillis()
@@ -45,7 +46,8 @@ class RefreshWidgetAction : ActionCallback {
         suspend fun executeWith(
             context: Context,
             route: WidgetRoute,
-            createUseCase: (baseUrl: String) -> GetNextTrainsUseCase,
-        ) = refreshSchedules(context, WidgetPrefsTR, route, route.system, createUseCase)
+            createRepository: (baseUrl: String) -> ITrainScheduleRepository,
+            now: Date = Date(),
+        ) = refreshSchedules(context, WidgetPrefsTR, route, route.system, createRepository, now)
     }
 }

@@ -16,7 +16,13 @@ class WidgetErrorTextTest {
     }
 
     @Test
-    fun `查詢失敗字樣原樣顯示`() {
+    fun `ERR_QUERY_FAILED 顯示查詢失敗字樣`() {
+        assertEquals("查詢失敗，請稍後再試", WidgetErrorText.display("ERR_QUERY_FAILED"))
+    }
+
+    @Test
+    fun `不認得的值（含舊版直接存的字樣）一律顯示查詢失敗，與 iOS 一致`() {
         assertEquals("查詢失敗，請稍後再試", WidgetErrorText.display("查詢失敗，請稍後再試"))
+        assertEquals("查詢失敗，請稍後再試", WidgetErrorText.display("ERR_SOMETHING_NEW"))
     }
 }
