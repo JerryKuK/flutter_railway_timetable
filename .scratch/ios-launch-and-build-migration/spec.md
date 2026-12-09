@@ -165,3 +165,11 @@ Status: ready-for-agent
 - 建置時的兩則 `note:`（Runner 的兩個 script phase 每次建置都會執行）不是警告，由 Flutter 的範本決定，不處理。
 
 ## Comments
+
+### 2026-12-09 implementer（ios-05）：遷移後的警告重掃
+
+`xcodebuild clean build-for-testing -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=iPhone 17'`（含 Runner、RailwayWidgetExtension、RunnerTests、RailwayWidgetTests 與 GRDB、Flutter 的 package），剩下 1 則 `warning:`，符合預期：
+
+- `appintentsmetadataprocessor … warning: Metadata extraction skipped, no AppIntents.framework dependency found`，來源：`ExtractAppIntentsMetadata (in target 'RunnerTests' from project 'Runner')`。
+
+GRDB 內部的 3 則編譯警告與 `pod install` 的 4 則警告都已消失。04 套用的建議設定裡，`CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES` 會讓 Runner 多出 55 則 Flutter 引擎標頭的 `-Wquoted-include-in-framework-header` 警告，已還原（詳見 05 的 Comments）。
