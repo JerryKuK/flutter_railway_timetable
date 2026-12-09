@@ -1,9 +1,10 @@
 package com.example.flutter_railway_timetable.widget.presentation
 
 import android.content.Context
-import com.example.flutter_railway_timetable.widget.data.auth.WidgetAuthException
+import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsHSR
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
+import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetNextTrainsUseCase
@@ -31,6 +32,8 @@ class HSRRefreshWidgetActionTest {
     fun setup() {
         mockkObject(WidgetPrefsHSR)
         mockkObject(WidgetPrefsTR)
+        mockkObject(ApiBaseUrlPrefs)
+        every { ApiBaseUrlPrefs.load(any()) } returns "http://10.0.2.2:8080"
         every { WidgetPrefsHSR.saveRefreshResult(any(), any(), any(), any()) } just Runs
         every { WidgetPrefsHSR.saveRefreshError(any(), any()) } just Runs
     }
@@ -45,7 +48,7 @@ class HSRRefreshWidgetActionTest {
         val schedules = listOf(WidgetSchedule("10:00", "11:30", "標準", "#617"))
         coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } returns schedules
 
-        HSRRefreshWidgetAction.executeWith(context, hsrRoute, useCase)
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
 
         coVerify(exactly = 1) { useCase.execute(eq("1000"), eq("1070"), any(), eq("HSR"), any()) }
         // Critical: HSR refresh must NOT trigger TR system path.
@@ -57,36 +60,83 @@ class HSRRefreshWidgetActionTest {
         val schedules = listOf(WidgetSchedule("10:00", "11:30", "標準", "#617"))
         coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } returns schedules
 
-        HSRRefreshWidgetAction.executeWith(context, hsrRoute, useCase)
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
 
         verify { WidgetPrefsHSR.saveRefreshResult(context, hsrRoute, schedules, any()) }
     }
 
     @Test
-    fun `WidgetAuthException writes refresh error so empty-state error renders`() = runBlocking {
-        coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } throws WidgetAuthException("ERR_NO_CREDENTIALS")
+    fun `用 SharedPreferences 的後端網址建立查詢`() = runBlocking {
+        coEvery { useCase.execute(any(), any(), any(), any(), any()) } returns emptyList()
+        var receivedBaseUrl: String? = null
 
-        HSRRefreshWidgetAction.executeWith(context, hsrRoute, useCase)
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { baseUrl ->
+            receivedBaseUrl = baseUrl
+            useCase
+        }
 
-        // saveRefreshError batches "clear schedules" + "set lastError" in a single
-        // SharedPreferences edit() — verifies both side effects via one verify.
-        verify { WidgetPrefsHSR.saveRefreshError(context, "ERR_NO_CREDENTIALS") }
+        assert(receivedBaseUrl == "http://10.0.2.2:8080") { "got $receivedBaseUrl" }
+    }
+
+    @Test
+    fun `沒有後端網址時寫入 ERR_NO_BASE_URL 且不發出請求`() = runBlocking {
+        every { ApiBaseUrlPrefs.load(any()) } returns null
+        var created = false
+
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { created = true; useCase }
+
+        verify { WidgetPrefsHSR.saveRefreshError(context, "ERR_NO_BASE_URL") }
+        assert(!created) { "must not build a use case without base URL" }
+        coVerify(exactly = 0) { useCase.execute(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `後端網址是空字串時寫入 ERR_NO_BASE_URL`() = runBlocking {
+        every { ApiBaseUrlPrefs.load(any()) } returns ""
+
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
+
+        verify { WidgetPrefsHSR.saveRefreshError(context, "ERR_NO_BASE_URL") }
+        coVerify(exactly = 0) { useCase.execute(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `今天尚未提供時寫入 ERR_DATE_UNAVAILABLE 且不寫入更新時間`() = runBlocking {
+        coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } throws
+            DateUnavailableException("2026-05-09")
+
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
+
+        verify { WidgetPrefsHSR.saveRefreshError(context, "ERR_DATE_UNAVAILABLE") }
+        verify(exactly = 0) { WidgetPrefsHSR.saveRefreshResult(any(), any(), any(), any()) }
+        verify(exactly = 0) { WidgetPrefsHSR.saveLastUpdate(any(), any()) }
+    }
+
+    @Test
+    fun `今天與隔天都沒有班次時寫入成功結果而不是錯誤`() = runBlocking {
+        coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } returns emptyList()
+
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
+
+        verify { WidgetPrefsHSR.saveRefreshResult(context, hsrRoute, emptyList(), any()) }
+        verify(exactly = 0) { WidgetPrefsHSR.saveRefreshError(any(), any()) }
     }
 
     @Test
     fun `generic Exception writes refresh error`() = runBlocking {
         coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } throws RuntimeException("network down")
 
-        HSRRefreshWidgetAction.executeWith(context, hsrRoute, useCase)
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
 
         verify { WidgetPrefsHSR.saveRefreshError(context, "查詢失敗，請稍後再試") }
+        verify(exactly = 0) { WidgetPrefsHSR.saveLastUpdate(any(), any()) }
     }
 
     @Test
     fun `never writes through TR namespace regardless of outcome`() = runBlocking {
         coEvery { useCase.execute(any(), any(), any(), eq("HSR"), any()) } returns emptyList()
 
-        HSRRefreshWidgetAction.executeWith(context, hsrRoute, useCase)
+        HSRRefreshWidgetAction.executeWith(context, hsrRoute) { useCase }
 
         verify(exactly = 0) { WidgetPrefsTR.saveRefreshResult(any(), any(), any(), any()) }
         verify(exactly = 0) { WidgetPrefsTR.saveRefreshError(any(), any()) }

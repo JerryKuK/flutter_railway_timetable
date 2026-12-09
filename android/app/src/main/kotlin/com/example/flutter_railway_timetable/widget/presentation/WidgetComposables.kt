@@ -151,7 +151,7 @@ internal fun WidgetContent(
 
         if (schedules.isEmpty()) {
             Text(
-                text = lastError ?: "點站名選路線，再按查詢",
+                text = lastError?.let(WidgetErrorText::display) ?: "點站名選路線，再按查詢",
                 style = TextStyle(fontSize = 13.sp, color = ColorProvider(textTertiary))
             )
         } else {
