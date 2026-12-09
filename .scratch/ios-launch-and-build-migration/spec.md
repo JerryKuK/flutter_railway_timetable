@@ -1,6 +1,6 @@
 # [iOS] 版本號、UIScene 與 Swift Package Manager 遷移
 
-Status: ready-for-agent
+Status: done
 
 升級 Flutter 3.50.2 之後的收尾，共三份 spec，這是 iOS 那一份。另外兩份是 `flutter-analyze-cleanup` 與 `android-build-warning-cleanup`。這次沒有新增領域用語，也沒有新的 ADR。
 
