@@ -1,6 +1,6 @@
 # [Flutter] 清掉升級後的靜態分析提示
 
-Status: ready-for-agent
+Status: done
 
 升級 Flutter 3.50.2 之後的收尾，共三份 spec，這是 Flutter 那一份。另外兩份是 `ios-launch-and-build-migration` 與 `android-build-warning-cleanup`。這次沒有新增領域用語，也沒有新的 ADR。
 
@@ -95,3 +95,13 @@ Status: ready-for-agent
 - 這份 spec 沒有取代任何既有 spec 記錄的行為。
 
 ## Comments
+
+### path_provider 升版後的 Android 警告重掃（ticket 02）
+
+`path_provider_android` 2.2.19 → 2.3.1，`cd android && ./gradlew assembleDebug --warning-mode all --rerun-tasks`，BUILD SUCCESSFUL。2.3.1 改用 JNI，套件裡已經沒有 `android/` 原生專案，所以建置輸出完全沒有 `path_provider` 的字樣。不過它新帶進來的 `jni` 1.2.1 與 `jni_flutter` 1.1.0 是 Android 外掛，印出同類型的警告：
+
+1. 過時的 `libraryVariants` API：`path_provider_android` 那則消失了，改由 `:jni` 印出一則。
+2. 過時的 Kotlin Android 外掛寫法（`org.jetbrains.kotlin.android`）：`path_provider_android` 那則消失了，改由 `:jni` 與 `:jni_flutter` 各印一則（`:app` 那則屬於 `android-build-warning-cleanup` 的範圍）。
+3. manifest 的 `package` 屬性：`path_provider_android` 那則消失了，改由 `jni`、`jni_flutter` 的 `AndroidManifest.xml` 各印一則。
+
+結論：這三類警告是上游 `jni`／`jni_flutter` 的問題，要等上游修，記錄到此不再追。
