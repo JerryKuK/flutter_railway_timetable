@@ -82,10 +82,9 @@ Flutter 版本由 fvm 綁在 `.fvmrc`（目前 3.50.2），`flutter` 與 `dart` 
 ### Flutter App（`lib/`，測試在 `test/`）
 
 ```bash
-fvm flutter analyze --no-fatal-infos && fvm flutter test
+fvm flutter analyze && fvm flutter test
 ```
 
-- 既存的 info 級 lint 會讓不帶 `--no-fatal-infos` 的 `fvm flutter analyze` 回傳非 0。
 - 執行 App 要帶 `--dart-define-from-file=config/dev.json`（正式版用 `config/release.json`）指定後端網址，沒帶時 App 一啟動就報錯。
 - 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `fvm dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
 

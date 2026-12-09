@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entity/recent_search.dart';
 
 class RecentSearchListWidget extends StatelessWidget {
