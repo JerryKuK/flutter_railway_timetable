@@ -158,7 +158,6 @@ Single-context：根目錄的 `GLOSSARY.md` 與 `docs/adr/`，有第一筆內容
   1. `fvm flutter pub get`
   2. `fvm dart run build_runner build --delete-conflicting-outputs`
   3. Android ticket：複製 `android/gradlew`、`android/gradle/wrapper/gradle-wrapper.jar`、`android/local.properties`（pub get 產生的版本缺 `sdk.dir`，Gradle 會報 SDK location not found）
-  4. iOS ticket：在 `ios/` 執行 `pod install`
 - 合併時產生檔衝突，以重跑 build_runner 的結果為準。
 
 ### tdd
