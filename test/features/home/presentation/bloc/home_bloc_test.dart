@@ -220,6 +220,23 @@ void main() {
       await bloc.close();
     });
 
+    test('LoadStations 後台鐵車站帶著縣市', () async {
+      final bloc = HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+      );
+      await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
+      expect(
+        bloc.state.traStations.map((s) => s.city),
+        ['臺北市', '高雄市'],
+      );
+      await bloc.close();
+    });
+
     test('LoadStations 失敗時設定 stationsError', () async {
       when(mockTraRepo.getStations()).thenThrow(Exception('Network error'));
       final bloc = HomeBloc(

@@ -2,16 +2,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_thsr_api_service.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart';
-import 'package:flutter_railway_timetable/features/timetable/data/dto/tdx_thsr_response_dto.dart';
+import 'package:flutter_railway_timetable/features/timetable/data/dto/station_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/repository/thsr_timetable_repository_impl.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
 
-@GenerateMocks([TdxThsrApiService, ThsrApiService])
+@GenerateMocks([ThsrApiService])
 import 'thsr_timetable_repository_impl_test.mocks.dart';
 
 DioException _httpError(int statusCode) => DioException(
@@ -24,14 +23,12 @@ DioException _httpError(int statusCode) => DioException(
     );
 
 void main() {
-  late MockTdxThsrApiService mockTdxApiService;
   late MockThsrApiService mockApiService;
   late ThsrTimetableRepositoryImpl repository;
 
   setUp(() {
-    mockTdxApiService = MockTdxThsrApiService();
     mockApiService = MockThsrApiService();
-    repository = ThsrTimetableRepositoryImpl(mockTdxApiService, mockApiService);
+    repository = ThsrTimetableRepositoryImpl(mockApiService);
   });
 
   const origin = '0990';
@@ -154,36 +151,34 @@ void main() {
   });
 
   group('ThsrTimetableRepositoryImpl.getStations', () {
-    test('成功時回傳 Station 列表', () async {
-      when(mockTdxApiService.getStations()).thenAnswer((_) async => [
-            const TdxThsrStationDto(
-              stationId: '1000',
-              stationName: TdxThsrMultilingualName(zhTw: '台北', en: 'Taipei'),
-            ),
-            const TdxThsrStationDto(
-              stationId: '9900',
-              stationName: TdxThsrMultilingualName(zhTw: '左營', en: 'Zuoying'),
-            ),
-          ]);
+    test('車站的代碼與中文站名來自後端，站名的「台」換成「臺」，沒有縣市', () async {
+      when(mockApiService.getStations()).thenAnswer(
+        (_) async => const ThsrStationsResponseDto(stations: [
+          ThsrStationDto(stationId: '1000', nameZh: '台北'),
+          ThsrStationDto(stationId: '1070', nameZh: '左營'),
+        ]),
+      );
 
       final result = await repository.getStations();
 
-      expect(result, isA<List<Station>>());
-      expect(result.length, 2);
-      expect(result.first.stationId, '1000');
-      expect(result.first.stationName, '臺北');
-      verify(mockTdxApiService.getStations()).called(1);
+      expect(result, const [
+        Station(stationId: '1000', stationName: '臺北'),
+        Station(stationId: '1070', stationName: '左營'),
+      ]);
+      expect(result.every((s) => s.city.isEmpty), isTrue);
     });
 
-    test('快取命中：第二次呼叫不重複打 API', () async {
-      when(mockTdxApiService.getStations()).thenAnswer((_) async => [
-            const TdxThsrStationDto(stationId: '1000'),
-          ]);
+    test('第二次呼叫用記憶體快取，不再打後端', () async {
+      when(mockApiService.getStations()).thenAnswer(
+        (_) async => const ThsrStationsResponseDto(stations: [
+          ThsrStationDto(stationId: '1000', nameZh: '台北'),
+        ]),
+      );
 
       await repository.getStations();
       await repository.getStations();
 
-      verify(mockTdxApiService.getStations()).called(1);
+      verify(mockApiService.getStations()).called(1);
     });
   });
 }

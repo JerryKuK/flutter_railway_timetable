@@ -4,18 +4,15 @@ import '../../domain/entity/station.dart';
 import '../../domain/entity/train.dart';
 import '../../domain/entity/train_page.dart';
 import '../../domain/repository/thsr_timetable_repository.dart';
-import '../datasource/tdx_thsr_api_service.dart';
 import '../datasource/thsr_api_service.dart';
 import 'timetable_response_mapping.dart';
 
 @LazySingleton(as: ThsrTimetableRepository)
 class ThsrTimetableRepositoryImpl implements ThsrTimetableRepository {
-  final TdxThsrApiService _tdxApiService;
   final ThsrApiService _apiService;
   List<Station>? _cachedStations;
 
-  ThsrTimetableRepositoryImpl(
-      @Named('thsr') this._tdxApiService, this._apiService);
+  ThsrTimetableRepositoryImpl(this._apiService);
 
   @override
   Future<TrainPage> getDailyTimetable({
@@ -55,11 +52,11 @@ class ThsrTimetableRepositoryImpl implements ThsrTimetableRepository {
   @override
   Future<List<Station>> getStations() async {
     if (_cachedStations != null) return _cachedStations!;
-    final dtos = await _tdxApiService.getStations();
-    _cachedStations = dtos
+    final response = await _apiService.getStations();
+    _cachedStations = response.stations
         .map((dto) => Station(
               stationId: dto.stationId,
-              stationName: (dto.stationName?.zhTw ?? dto.stationId).replaceAll('台', '臺'),
+              stationName: dto.nameZh.replaceAll('台', '臺'),
             ))
         .toList();
     return _cachedStations!;

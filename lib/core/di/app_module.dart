@@ -6,8 +6,6 @@ import '../config/api_config.dart';
 import '../database/app_database.dart';
 import '../env/env.dart';
 import '../network/dio_client.dart';
-import '../../features/timetable/data/datasource/tdx_tra_api_service.dart';
-import '../../features/timetable/data/datasource/tdx_thsr_api_service.dart';
 import '../../features/timetable/data/datasource/thsr_api_service.dart';
 import '../../features/timetable/data/datasource/tra_api_service.dart';
 
@@ -34,13 +32,6 @@ abstract class AppModule {
   @lazySingleton
   Dio backendDio(ApiConfig config) =>
       DioClient.createBackend(baseUrl: config.baseUrl);
-
-  @lazySingleton
-  TdxTraApiService tdxTraApiService(Dio dio) => TdxTraApiService(dio);
-
-  @Named('thsr')
-  @lazySingleton
-  TdxThsrApiService tdxThsrApiService(Dio dio) => TdxThsrApiService(dio);
 
   @lazySingleton
   TraApiService traApiService(@Named('backend') Dio dio) => TraApiService(dio);

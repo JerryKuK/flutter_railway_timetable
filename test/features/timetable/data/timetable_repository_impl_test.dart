@@ -2,16 +2,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_tra_api_service.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/tra_api_service.dart';
-import 'package:flutter_railway_timetable/features/timetable/data/dto/tdx_response_dto.dart';
+import 'package:flutter_railway_timetable/features/timetable/data/dto/station_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/repository/timetable_repository_impl.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
 
-@GenerateMocks([TdxTraApiService, TraApiService])
+@GenerateMocks([TraApiService])
 import 'timetable_repository_impl_test.mocks.dart';
 
 DioException _httpError(int statusCode) => DioException(
@@ -24,14 +23,12 @@ DioException _httpError(int statusCode) => DioException(
     );
 
 void main() {
-  late MockTdxTraApiService mockTdxApiService;
   late MockTraApiService mockApiService;
   late TimetableRepositoryImpl repository;
 
   setUp(() {
-    mockTdxApiService = MockTdxTraApiService();
     mockApiService = MockTraApiService();
-    repository = TimetableRepositoryImpl(mockTdxApiService, mockApiService);
+    repository = TimetableRepositoryImpl(mockApiService);
   });
 
   group('TimetableRepositoryImpl.getDailyTimetable', () {
@@ -220,42 +217,45 @@ void main() {
   });
 
   group('TimetableRepositoryImpl.getStations', () {
-    test('getStations fetches from API on first call', () async {
-      when(mockTdxApiService.getStations()).thenAnswer((_) async => [
-            const TdxStationDto(
-              stationId: '1020',
-              stationName: MultilingualName(zhTw: '台北', en: 'Taipei'),
-              city: '臺北市',
-            ),
-            const TdxStationDto(
-              stationId: '3300',
-              stationName: MultilingualName(zhTw: '高雄', en: 'Kaohsiung'),
-              city: '高雄市',
-            ),
-          ]);
+    test('車站的代碼、中文站名、縣市來自後端', () async {
+      when(mockApiService.getStations()).thenAnswer(
+        (_) async => const TraStationsResponseDto(stations: [
+          TraStationDto(stationId: '1000', nameZh: '臺北', city: '臺北市'),
+          TraStationDto(stationId: '4400', nameZh: '高雄', city: '高雄市'),
+        ]),
+      );
 
       final result = await repository.getStations();
 
-      expect(result, isA<List<Station>>());
-      expect(result.length, 2);
-      expect(result.first.stationName, '台北');
-      expect(result.first.city, '臺北市');
-      verify(mockTdxApiService.getStations()).called(1);
+      expect(result, const [
+        Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
+        Station(stationId: '4400', stationName: '高雄', city: '高雄市'),
+      ]);
     });
 
-    test('getStations returns cached result on second call without hitting API again',
-        () async {
-      when(mockTdxApiService.getStations()).thenAnswer((_) async => [
-            const TdxStationDto(
-              stationId: '1020',
-              stationName: MultilingualName(zhTw: '台北', en: 'Taipei'),
-            ),
-          ]);
+    test('縣市是空字串的車站保留空字串', () async {
+      when(mockApiService.getStations()).thenAnswer(
+        (_) async => const TraStationsResponseDto(stations: [
+          TraStationDto(stationId: '9999', nameZh: '某站', city: ''),
+        ]),
+      );
+
+      final result = await repository.getStations();
+
+      expect(result.single.city, '');
+    });
+
+    test('第二次呼叫用記憶體快取，不再打後端', () async {
+      when(mockApiService.getStations()).thenAnswer(
+        (_) async => const TraStationsResponseDto(stations: [
+          TraStationDto(stationId: '1000', nameZh: '臺北', city: '臺北市'),
+        ]),
+      );
 
       await repository.getStations();
       await repository.getStations();
 
-      verify(mockTdxApiService.getStations()).called(1);
+      verify(mockApiService.getStations()).called(1);
     });
   });
 }

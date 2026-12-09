@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import '../dto/station_response_dto.dart';
 import '../dto/timetable_response_dto.dart';
 
 part 'thsr_api_service.g.dart';
@@ -8,6 +9,9 @@ part 'thsr_api_service.g.dart';
 @RestApi()
 abstract class ThsrApiService {
   factory ThsrApiService(Dio dio, {String baseUrl}) = _ThsrApiService;
+
+  @GET('/api/v1/thsr/stations')
+  Future<ThsrStationsResponseDto> getStations();
 
   @GET('/api/v1/thsr/timetable')
   Future<ThsrTimetableResponseDto> getTimetable(

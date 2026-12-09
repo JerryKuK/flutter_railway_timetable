@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import '../dto/station_response_dto.dart';
 import '../dto/timetable_response_dto.dart';
 
 part 'tra_api_service.g.dart';
@@ -8,6 +9,9 @@ part 'tra_api_service.g.dart';
 @RestApi()
 abstract class TraApiService {
   factory TraApiService(Dio dio, {String baseUrl}) = _TraApiService;
+
+  @GET('/api/v1/tra/stations')
+  Future<TraStationsResponseDto> getStations();
 
   @GET('/api/v1/tra/timetable')
   Future<TraTimetableResponseDto> getTimetable(
