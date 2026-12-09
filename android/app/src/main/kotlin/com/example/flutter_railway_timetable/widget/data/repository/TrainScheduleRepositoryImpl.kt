@@ -1,11 +1,11 @@
 package com.example.flutter_railway_timetable.widget.data.repository
 
-import com.example.flutter_railway_timetable.widget.data.network.TdxApiClient
+import com.example.flutter_railway_timetable.widget.data.network.BackendApiClient
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.repository.ITrainScheduleRepository
 
 class TrainScheduleRepositoryImpl(
-    private val apiClient: TdxApiClient
+    private val apiClient: BackendApiClient
 ) : ITrainScheduleRepository {
 
     override suspend fun getSchedules(
@@ -13,8 +13,8 @@ class TrainScheduleRepositoryImpl(
         toId: String,
         date: String,
         system: String,
-    ): List<WidgetSchedule> = when (system) {
-        "HSR" -> apiClient.fetchHSRSchedule(fromId, toId, date)
-        else -> apiClient.fetchTRASchedule(fromId, toId, date)
-    }
+        after: String?,
+        limit: Int,
+    ): List<WidgetSchedule> =
+        apiClient.fetchSchedules(system, fromId, toId, date, after, perPage = limit)
 }

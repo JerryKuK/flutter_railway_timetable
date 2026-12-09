@@ -3,7 +3,7 @@ package com.example.flutter_railway_timetable.widget.presentation
 import android.content.Context
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import com.example.flutter_railway_timetable.widget.data.network.TdxApiClient
+import com.example.flutter_railway_timetable.widget.data.network.BackendApiClient
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsHSR
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
@@ -118,8 +118,8 @@ class HSRSelectStationActionTest {
     }
 
     @Test
-    fun `selecting station does NOT call TdxApiClient`() = runBlocking {
-        val apiClient = mockk<TdxApiClient>(relaxed = true)
+    fun `selecting station does NOT call BackendApiClient`() = runBlocking {
+        val apiClient = mockk<BackendApiClient>(relaxed = true)
         val params = actionParametersOf(
             ActionKeys.stationName to "板橋",
             ActionKeys.stationId to "1010",
@@ -131,8 +131,7 @@ class HSRSelectStationActionTest {
         // The action MUST NOT hit the network when only the route changes.
         // User must press 查詢 button to actually fetch — matches TR widget UX
         // and the design.jsx interaction model.
-        coVerify(exactly = 0) { apiClient.fetchHSRSchedule(any(), any(), any()) }
-        coVerify(exactly = 0) { apiClient.fetchTRASchedule(any(), any(), any()) }
+        coVerify(exactly = 0) { apiClient.fetchSchedules(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test

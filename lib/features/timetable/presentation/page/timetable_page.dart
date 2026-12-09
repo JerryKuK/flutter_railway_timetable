@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import '../bloc/timetable_bloc.dart';
 import '../bloc/timetable_event.dart';
 import '../bloc/timetable_state.dart';
+import '../../domain/entity/train.dart';
 import '../widget/train_card_widget.dart';
 import '../widget/timetable_empty_state_widget.dart';
 import '../../../../core/cubit/railway_type_cubit.dart';
@@ -106,13 +108,16 @@ class _TimetableView extends StatelessWidget {
                     ),
                     loaded: (s) => SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (ctx, i) => Padding(
+                      sliver: PagedSliverList<int, Train>(
+                        state: s.paging,
+                        fetchNextPage: () => context
+                            .read<TimetableBloc>()
+                            .add(const TimetableEvent.loadNextPage()),
+                        builderDelegate: PagedChildBuilderDelegate<Train>(
+                          itemBuilder: (ctx, train, i) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: TrainCardWidget(train: s.trains[i]),
+                            child: TrainCardWidget(train: train),
                           ),
-                          childCount: s.trains.length,
                         ),
                       ),
                     ),
