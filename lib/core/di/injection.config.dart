@@ -18,10 +18,10 @@ import 'package:flutter_railway_timetable/features/home/data/repository/drift_re
     as _i117;
 import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart'
     as _i433;
-import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_thsr_api_service.dart'
-    as _i628;
-import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_tra_api_service.dart'
-    as _i317;
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart'
+    as _i353;
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/tra_api_service.dart'
+    as _i525;
 import 'package:flutter_railway_timetable/features/timetable/data/repository/thsr_timetable_repository_impl.dart'
     as _i778;
 import 'package:flutter_railway_timetable/features/timetable/data/repository/timetable_repository_impl.dart'
@@ -48,23 +48,24 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i916.ApiConfig>(() => appModule.apiConfig);
     gh.lazySingleton<_i974.AppDatabase>(() => appModule.appDatabase);
     gh.lazySingleton<_i361.Dio>(() => appModule.dio);
-    gh.lazySingleton<_i628.TdxThsrApiService>(
-      () => appModule.tdxThsrApiService(gh<_i361.Dio>()),
-      instanceName: 'thsr',
-    );
     gh.lazySingleton<_i433.RecentSearchRepository>(
       () => _i117.DriftRecentSearchRepository(gh<_i974.AppDatabase>()),
     );
-    gh.lazySingleton<_i317.TdxTraApiService>(
-      () => appModule.tdxTraApiService(gh<_i361.Dio>()),
+    gh.lazySingleton<_i361.Dio>(
+      () => appModule.backendDio(gh<_i916.ApiConfig>()),
+      instanceName: 'backend',
+    );
+    gh.lazySingleton<_i525.TraApiService>(
+      () => appModule.traApiService(gh<_i361.Dio>(instanceName: 'backend')),
+    );
+    gh.lazySingleton<_i353.ThsrApiService>(
+      () => appModule.thsrApiService(gh<_i361.Dio>(instanceName: 'backend')),
     );
     gh.lazySingleton<_i275.TimetableRepository>(
-      () => _i692.TimetableRepositoryImpl(gh<_i317.TdxTraApiService>()),
+      () => _i692.TimetableRepositoryImpl(gh<_i525.TraApiService>()),
     );
     gh.lazySingleton<_i1003.ThsrTimetableRepository>(
-      () => _i778.ThsrTimetableRepositoryImpl(
-        gh<_i628.TdxThsrApiService>(instanceName: 'thsr'),
-      ),
+      () => _i778.ThsrTimetableRepositoryImpl(gh<_i353.ThsrApiService>()),
     );
     gh.factory<_i520.GetDailyTimetableUseCase>(
       () => _i520.GetDailyTimetableUseCase(gh<_i275.TimetableRepository>()),

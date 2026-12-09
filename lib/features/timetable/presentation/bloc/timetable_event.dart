@@ -10,5 +10,6 @@ abstract class TimetableEvent with _$TimetableEvent {
     required String date,
     @Default('') String time,
   }) = LoadTimetable;
+  const factory TimetableEvent.loadNextPage() = LoadNextTimetablePage;
   const factory TimetableEvent.retry() = RetryTimetable;
 }

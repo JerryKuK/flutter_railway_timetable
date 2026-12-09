@@ -54,14 +54,15 @@ class TrainCardWidget extends StatelessWidget {
                   color: Color(0xFF2C3E50),
                 ),
               ),
-              Text(
-                'NT\$ ${train.fare}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF4A90D9),
+              if (train.fare != null)
+                Text(
+                  'NT\$ ${train.fare}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF4A90D9),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 10),

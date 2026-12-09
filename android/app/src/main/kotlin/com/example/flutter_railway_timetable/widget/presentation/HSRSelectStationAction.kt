@@ -23,7 +23,7 @@ class HSRSelectStationAction : ActionCallback {
     }
 
     companion object {
-        // MUST NOT call TdxApiClient — station selection is a UI-only state
+        // MUST NOT call BackendApiClient — station selection is a UI-only state
         // change; data refresh is HSRRefreshWidgetAction's job.
         suspend fun applyStationSelection(context: Context, parameters: ActionParameters) {
             val stationName = parameters[ActionKeys.stationName] ?: return

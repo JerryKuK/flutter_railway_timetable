@@ -1,6 +1,6 @@
 # 02: [Flutter] 時刻表改向後端取，顯示前 20 個班次
 
-Status: ready-for-agent
+Status: done
 
 **What to build:** 旅客查台鐵或高鐵的時刻表時，班次與票價都來自後端。畫面顯示選定出發時間之後、最早的 20 個班次（後端的第一頁）；載入更多在 03 做。當天沒有班次與這天後端還沒有資料，是兩種不同的畫面。API 契約與狀態碼的意義見 `../spec.md` 的「後端的 API 契約」與「Flutter App」。
 
@@ -10,18 +10,18 @@ Status: ready-for-agent
 
 **Blocked by:** 01
 
-- [ ] 台鐵與高鐵的班次查詢都打後端的時刻表端點，後端網址來自 01；這兩支請求不帶 TDX 的 token
-- [ ] 選定的出發時間以 `after` 交給後端；`TimetableBloc` 裡原本的時間篩選與排序移除
-- [ ] repository 的班次查詢回傳一頁：這一頁的班次與全部的班次總數；參數包含出發時間與頁碼
-- [ ] 每個班次顯示車次、車種、出發時間、到達時間（台北時區的 `HH:mm`）與行車時間；跨過午夜才到達的班次行車時間正確
-- [ ] 台鐵票價用 `fares.adult`，高鐵用 `fares.unreserved`；`fares` 或該欄位是 null 時，那個班次不顯示金額，其餘照常
-- [ ] 高鐵的車種沿用現有的預設字樣「高鐵」
-- [ ] 不再另外查票價；兩支 TDX 票價端點的呼叫、從車種名稱推算票種代碼的邏輯，以及因此變成孤兒的 DTO 一併移除
-- [ ] 後端回 200 且沒有班次時顯示無班次
-- [ ] 後端回 404 時顯示「這天的時刻表尚未提供」，不當成無班次
-- [ ] 429 顯示「API 請求頻率超限，請稍後再試」；逾時顯示「連線逾時，請檢查網路後重試」；兩者都能重試
-- [ ] `TimetableBloc` 的測試改成 mock repository 介面（不再 mock use case），涵蓋：第一頁、無班次、這天尚未提供、逾時、頻率超限、重試
-- [ ] 兩個 repository 的測試 mock Retrofit 介面，涵蓋：班次與票價的轉換、`fares` 是 null、高鐵 `unreserved` 是 null、404 變成領域例外、跨午夜的行車時間、送出的 `after`
-- [ ] 回應解析的測試用後端真實形狀的 JSON
-- [ ] 產生檔重新產生並一起 commit
-- [ ] `flutter analyze --no-fatal-infos && flutter test` 通過
+- [x] 台鐵與高鐵的班次查詢都打後端的時刻表端點，後端網址來自 01；這兩支請求不帶 TDX 的 token
+- [x] 選定的出發時間以 `after` 交給後端；`TimetableBloc` 裡原本的時間篩選與排序移除
+- [x] repository 的班次查詢回傳一頁：這一頁的班次與全部的班次總數；參數包含出發時間與頁碼
+- [x] 每個班次顯示車次、車種、出發時間、到達時間（台北時區的 `HH:mm`）與行車時間；跨過午夜才到達的班次行車時間正確
+- [x] 台鐵票價用 `fares.adult`，高鐵用 `fares.unreserved`；`fares` 或該欄位是 null 時，那個班次不顯示金額，其餘照常
+- [x] 高鐵的車種沿用現有的預設字樣「高鐵」
+- [x] 不再另外查票價；兩支 TDX 票價端點的呼叫、從車種名稱推算票種代碼的邏輯，以及因此變成孤兒的 DTO 一併移除
+- [x] 後端回 200 且沒有班次時顯示無班次
+- [x] 後端回 404 時顯示「這天的時刻表尚未提供」，不當成無班次
+- [x] 429 顯示「API 請求頻率超限，請稍後再試」；逾時顯示「連線逾時，請檢查網路後重試」；兩者都能重試
+- [x] `TimetableBloc` 的測試改成 mock repository 介面（不再 mock use case），涵蓋：第一頁、無班次、這天尚未提供、逾時、頻率超限、重試
+- [x] 兩個 repository 的測試 mock Retrofit 介面，涵蓋：班次與票價的轉換、`fares` 是 null、高鐵 `unreserved` 是 null、404 變成領域例外、跨午夜的行車時間、送出的 `after`
+- [x] 回應解析的測試用後端真實形狀的 JSON
+- [x] 產生檔重新產生並一起 commit
+- [x] `flutter analyze --no-fatal-infos && flutter test` 通過

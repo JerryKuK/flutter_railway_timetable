@@ -1,11 +1,14 @@
 package com.example.flutter_railway_timetable.widget.domain.usecase
 
+import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.repository.ITrainScheduleRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -21,96 +24,74 @@ class GetNextTrainsUseCaseTest {
             .apply { timeZone = TimeZone.getTimeZone("Asia/Taipei") }
             .parse(yyyyMMddHHmm)!!
 
+    private fun train(dep: String, num: String) = WidgetSchedule(dep, "23:59", "自強", num)
+
     @Test
-    fun `filters out trains that have already departed`() = runBlocking {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any()) } returns listOf(
-            WidgetSchedule("08:00", "10:00", "自強", "#100"),
-            WidgetSchedule("09:59", "11:59", "區間", "#101"),
-            WidgetSchedule("10:00", "12:00", "自強", "#102"),
-            WidgetSchedule("11:00", "13:00", "自強", "#103"),
-        )
+    fun `查今天時帶現在的台北時間與 3 班，滿 3 班就不查隔天`() = runBlocking {
+        val today = listOf(train("10:00", "#1"), train("10:30", "#2"), train("11:00", "#3"))
+        coEvery { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "09:41", 3) } returns today
 
-        val result = useCase.execute("1000", "3300", "2026-05-08", "TR", atTaipei("2026-05-08 10:00"))
+        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 09:41"))
 
-        assertEquals(2, result.size)
-        assertEquals("10:00", result[0].dep)
-        assertEquals("11:00", result[1].dep)
+        assertEquals(today, result)
+        coVerify(exactly = 0) { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) }
     }
 
     @Test
-    fun `caps at 3 results`() = runBlocking {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any()) } returns listOf(
-            WidgetSchedule("10:00", "12:00", "自強", "#100"),
-            WidgetSchedule("10:30", "12:30", "區間", "#101"),
-            WidgetSchedule("11:00", "13:00", "自強", "#102"),
-            WidgetSchedule("11:30", "13:30", "莒光", "#103"),
-        )
+    fun `今天不足 3 班時查隔天，不帶 after，數量是還缺的班數`() = runBlocking {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", "HSR", "22:00", 3) } returns
+            listOf(train("23:30", "#100"))
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", "HSR", null, 2) } returns
+            listOf(train("06:00", "#200"), train("06:30", "#201"))
 
-        val result = useCase.execute("1000", "3300", "2026-05-08", "TR", atTaipei("2026-05-08 09:00"))
+        val result = useCase.execute("1000", "1070", "2026-05-08", "HSR", atTaipei("2026-05-08 22:00"))
 
-        assertEquals(3, result.size)
+        assertEquals(listOf("#100", "#200", "#201"), result.map { it.num })
     }
 
     @Test
-    fun `sorts by departure time before filtering`() = runBlocking {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any()) } returns listOf(
-            WidgetSchedule("12:00", "14:00", "自強", "#100"),
-            WidgetSchedule("10:00", "12:00", "自強", "#101"),
-            WidgetSchedule("11:00", "13:00", "自強", "#102"),
-        )
+    fun `今天沒有班次時隔天查 3 班`() = runBlocking {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns emptyList()
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", "TR", null, 3) } returns
+            listOf(train("05:00", "#200"))
 
-        val result = useCase.execute("1000", "3300", "2026-05-08", "TR", atTaipei("2026-05-08 09:00"))
+        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 23:59"))
 
-        assertEquals("10:00", result[0].dep)
-        assertEquals("11:00", result[1].dep)
-        assertEquals("12:00", result[2].dep)
+        assertEquals(listOf("#200"), result.map { it.num })
     }
 
     @Test
-    fun `falls back to tomorrow when today is exhausted`() = runBlocking {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any()) } returns listOf(
-            WidgetSchedule("06:00", "08:00", "自強", "#100"),
-            WidgetSchedule("07:00", "09:00", "自強", "#101"),
-        )
-        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any()) } returns listOf(
-            WidgetSchedule("05:00", "07:00", "自強", "#200"),
-            WidgetSchedule("06:00", "08:00", "自強", "#201"),
-            WidgetSchedule("07:00", "09:00", "自強", "#202"),
-        )
+    fun `隔天查詢失敗就忽略，只回今天的`() = runBlocking {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns
+            listOf(train("23:30", "#100"))
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } throws
+            RuntimeException("network")
 
-        val result = useCase.execute("1000", "3300", "2026-05-08", "TR", atTaipei("2026-05-08 23:59"))
+        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 22:00"))
 
-        assertEquals(3, result.size)
-        assertEquals("05:00", result[0].dep)
-        assertEquals("06:00", result[1].dep)
-        assertEquals("07:00", result[2].dep)
+        assertEquals(listOf("#100"), result.map { it.num })
     }
 
     @Test
-    fun `mixes remaining today with tomorrow when today has fewer than 3`() = runBlocking {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any()) } returns listOf(
-            WidgetSchedule("23:30", "01:00", "自強", "#100"),
-        )
-        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any()) } returns listOf(
-            WidgetSchedule("05:00", "07:00", "自強", "#200"),
-            WidgetSchedule("06:00", "08:00", "自強", "#201"),
-        )
+    fun `隔天尚未提供也忽略，今天與隔天都沒有就回空清單`() = runBlocking {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns emptyList()
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } throws
+            DateUnavailableException("2026-05-09")
 
-        val result = useCase.execute("1000", "3300", "2026-05-08", "TR", atTaipei("2026-05-08 22:00"))
+        val result = useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 12:00"))
 
-        assertEquals(3, result.size)
-        assertEquals("23:30", result[0].dep)
-        assertEquals("05:00", result[1].dep)
-        assertEquals("06:00", result[2].dep)
+        assertEquals(emptyList<WidgetSchedule>(), result)
     }
 
     @Test
-    fun `returns empty when no trains today and tomorrow throws`() = runBlocking {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any()) } returns emptyList()
-        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any()) } throws RuntimeException("network")
+    fun `今天尚未提供時往外丟`() = runBlocking {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } throws
+            DateUnavailableException("2026-05-08")
 
-        val result = useCase.execute("1000", "3300", "2026-05-08", "TR", atTaipei("2026-05-08 12:00"))
-
-        assertEquals(0, result.size)
+        try {
+            useCase.execute("1000", "4400", "2026-05-08", "TR", atTaipei("2026-05-08 12:00"))
+            fail("expected DateUnavailableException")
+        } catch (_: DateUnavailableException) {
+        }
     }
 }

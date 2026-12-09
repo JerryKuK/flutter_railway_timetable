@@ -3,14 +3,14 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
+import 'dart:async' as _i4;
 
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart'
     as _i5;
-import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart'
-    as _i4;
-import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
+import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart'
     as _i2;
+import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
+    as _i3;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -27,36 +27,56 @@ import 'package:mockito/mockito.dart' as _i1;
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
 
+class _FakeTrainPage_0 extends _i1.SmartFake implements _i2.TrainPage {
+  _FakeTrainPage_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [TimetableRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockTimetableRepository extends _i1.Mock
-    implements _i2.TimetableRepository {
+    implements _i3.TimetableRepository {
   MockTimetableRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i4.Train>> getDailyTimetable({
+  _i4.Future<_i2.TrainPage> getDailyTimetable({
     required String? origin,
     required String? destination,
     required String? date,
+    required String? after,
+    required int? page,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getDailyTimetable, [], {
               #origin: origin,
               #destination: destination,
               #date: date,
+              #after: after,
+              #page: page,
             }),
-            returnValue: _i3.Future<List<_i4.Train>>.value(<_i4.Train>[]),
+            returnValue: _i4.Future<_i2.TrainPage>.value(
+              _FakeTrainPage_0(
+                this,
+                Invocation.method(#getDailyTimetable, [], {
+                  #origin: origin,
+                  #destination: destination,
+                  #date: date,
+                  #after: after,
+                  #page: page,
+                }),
+              ),
+            ),
           )
-          as _i3.Future<List<_i4.Train>>);
+          as _i4.Future<_i2.TrainPage>);
 
   @override
-  _i3.Future<List<_i5.Station>> getStations() =>
+  _i4.Future<List<_i5.Station>> getStations() =>
       (super.noSuchMethod(
             Invocation.method(#getStations, []),
-            returnValue: _i3.Future<List<_i5.Station>>.value(<_i5.Station>[]),
+            returnValue: _i4.Future<List<_i5.Station>>.value(<_i5.Station>[]),
           )
-          as _i3.Future<List<_i5.Station>>);
+          as _i4.Future<List<_i5.Station>>);
 }

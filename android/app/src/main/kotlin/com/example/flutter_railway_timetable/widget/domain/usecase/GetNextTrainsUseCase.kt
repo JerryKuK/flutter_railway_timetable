@@ -5,6 +5,7 @@ import com.example.flutter_railway_timetable.widget.domain.repository.ITrainSche
 import com.example.flutter_railway_timetable.widget.util.TaipeiClock
 import java.util.Date
 
+// 篩選與排序交給後端：今天只取現在之後的班次，不足再用隔天最早的補足。
 class GetNextTrainsUseCase(private val repository: ITrainScheduleRepository) {
 
     suspend fun execute(
@@ -14,18 +15,20 @@ class GetNextTrainsUseCase(private val repository: ITrainScheduleRepository) {
         system: String,
         now: Date = Date(),
     ): List<WidgetSchedule> {
-        val nowStr = TaipeiClock.nowTime(now)
+        val today = repository.getSchedules(
+            fromId, toId, date, system,
+            after = TaipeiClock.nowTime(now),
+            limit = MAX_RESULTS,
+        ).take(MAX_RESULTS)
 
-        val today = repository.getSchedules(fromId, toId, date, system)
-            .filter { it.dep >= nowStr }
-            .sortedBy { it.dep }
-
-        if (today.size >= MAX_RESULTS) return today.take(MAX_RESULTS)
-
-        val tomorrowStr = TaipeiClock.tomorrowDate(now)
+        if (today.size >= MAX_RESULTS) return today
 
         val tomorrow = try {
-            repository.getSchedules(fromId, toId, tomorrowStr, system).sortedBy { it.dep }
+            repository.getSchedules(
+                fromId, toId, TaipeiClock.tomorrowDate(now), system,
+                after = null,
+                limit = MAX_RESULTS - today.size,
+            )
         } catch (_: Exception) {
             emptyList()
         }

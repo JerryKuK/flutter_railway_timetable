@@ -3,18 +3,18 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
+import 'dart:async' as _i4;
 
 import 'package:flutter_railway_timetable/features/home/domain/entity/recent_search.dart'
-    as _i4;
+    as _i5;
 import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart'
-    as _i2;
+    as _i3;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart'
     as _i7;
-import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart'
-    as _i6;
+import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart'
+    as _i2;
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
-    as _i5;
+    as _i6;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -31,55 +31,60 @@ import 'package:mockito/mockito.dart' as _i1;
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
 
+class _FakeTrainPage_0 extends _i1.SmartFake implements _i2.TrainPage {
+  _FakeTrainPage_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [RecentSearchRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockRecentSearchRepository extends _i1.Mock
-    implements _i2.RecentSearchRepository {
+    implements _i3.RecentSearchRepository {
   MockRecentSearchRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i4.RecentSearch>> getRecentSearches() =>
+  _i4.Future<List<_i5.RecentSearch>> getRecentSearches() =>
       (super.noSuchMethod(
             Invocation.method(#getRecentSearches, []),
-            returnValue: _i3.Future<List<_i4.RecentSearch>>.value(
-              <_i4.RecentSearch>[],
+            returnValue: _i4.Future<List<_i5.RecentSearch>>.value(
+              <_i5.RecentSearch>[],
             ),
           )
-          as _i3.Future<List<_i4.RecentSearch>>);
+          as _i4.Future<List<_i5.RecentSearch>>);
 
   @override
-  _i3.Future<void> saveSearch(_i4.RecentSearch? search) =>
+  _i4.Future<void> saveSearch(_i5.RecentSearch? search) =>
       (super.noSuchMethod(
             Invocation.method(#saveSearch, [search]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<void> clearByRailwayType(String? railwayType) =>
+  _i4.Future<void> clearByRailwayType(String? railwayType) =>
       (super.noSuchMethod(
             Invocation.method(#clearByRailwayType, [railwayType]),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 
   @override
-  _i3.Future<Map<String, String>?> getLastStationSelection(
+  _i4.Future<Map<String, String>?> getLastStationSelection(
     String? railwayType,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getLastStationSelection, [railwayType]),
-            returnValue: _i3.Future<Map<String, String>?>.value(),
+            returnValue: _i4.Future<Map<String, String>?>.value(),
           )
-          as _i3.Future<Map<String, String>?>);
+          as _i4.Future<Map<String, String>?>);
 
   @override
-  _i3.Future<void> saveLastStationSelection({
+  _i4.Future<void> saveLastStationSelection({
     required String? railwayType,
     required String? departureStation,
     required String? departureStationId,
@@ -94,42 +99,57 @@ class MockRecentSearchRepository extends _i1.Mock
               #arrivalStation: arrivalStation,
               #arrivalStationId: arrivalStationId,
             }),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
           )
-          as _i3.Future<void>);
+          as _i4.Future<void>);
 }
 
 /// A class which mocks [TimetableRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockTimetableRepository extends _i1.Mock
-    implements _i5.TimetableRepository {
+    implements _i6.TimetableRepository {
   MockTimetableRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i6.Train>> getDailyTimetable({
+  _i4.Future<_i2.TrainPage> getDailyTimetable({
     required String? origin,
     required String? destination,
     required String? date,
+    required String? after,
+    required int? page,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getDailyTimetable, [], {
               #origin: origin,
               #destination: destination,
               #date: date,
+              #after: after,
+              #page: page,
             }),
-            returnValue: _i3.Future<List<_i6.Train>>.value(<_i6.Train>[]),
+            returnValue: _i4.Future<_i2.TrainPage>.value(
+              _FakeTrainPage_0(
+                this,
+                Invocation.method(#getDailyTimetable, [], {
+                  #origin: origin,
+                  #destination: destination,
+                  #date: date,
+                  #after: after,
+                  #page: page,
+                }),
+              ),
+            ),
           )
-          as _i3.Future<List<_i6.Train>>);
+          as _i4.Future<_i2.TrainPage>);
 
   @override
-  _i3.Future<List<_i7.Station>> getStations() =>
+  _i4.Future<List<_i7.Station>> getStations() =>
       (super.noSuchMethod(
             Invocation.method(#getStations, []),
-            returnValue: _i3.Future<List<_i7.Station>>.value(<_i7.Station>[]),
+            returnValue: _i4.Future<List<_i7.Station>>.value(<_i7.Station>[]),
           )
-          as _i3.Future<List<_i7.Station>>);
+          as _i4.Future<List<_i7.Station>>);
 }

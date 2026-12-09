@@ -5,17 +5,11 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
-import com.example.flutter_railway_timetable.BuildConfig
-import com.example.flutter_railway_timetable.widget.data.auth.KotlinTdxAuthManager
-import com.example.flutter_railway_timetable.widget.data.auth.WidgetAuthException
-import com.example.flutter_railway_timetable.widget.data.network.TdxApiClient
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
-import com.example.flutter_railway_timetable.widget.data.repository.TrainScheduleRepositoryImpl
 import com.example.flutter_railway_timetable.widget.data.repository.WidgetStationRepositoryImpl
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetNextTrainsUseCase
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetPickerStationsUseCase
-import com.example.flutter_railway_timetable.widget.util.TaipeiClock
 
 class RefreshWidgetAction : ActionCallback {
 
@@ -24,22 +18,13 @@ class RefreshWidgetAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
-        val useCase = defaultUseCase()
         val route = resolveRoute(context)
-        executeWith(context, route, useCase)
+        executeWith(context, route, ::backendUseCase)
 
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[RailwayGlanceWidget.VERSION_KEY] = System.currentTimeMillis()
         }
         RailwayGlanceWidget().update(context, glanceId)
-    }
-
-    private fun defaultUseCase(): GetNextTrainsUseCase {
-        val authManager = KotlinTdxAuthManager(
-            clientId = BuildConfig.TDX_CLIENT_ID,
-            clientSecret = BuildConfig.TDX_CLIENT_SECRET
-        )
-        return GetNextTrainsUseCase(TrainScheduleRepositoryImpl(TdxApiClient(authManager)))
     }
 
     companion object {
@@ -60,17 +45,7 @@ class RefreshWidgetAction : ActionCallback {
         suspend fun executeWith(
             context: Context,
             route: WidgetRoute,
-            useCase: GetNextTrainsUseCase,
-        ) {
-            val today = TaipeiClock.todayDate()
-            try {
-                val schedules = useCase.execute(route.fromId, route.toId, today, route.system)
-                WidgetPrefsTR.saveRefreshResult(context, route, schedules, TaipeiClock.nowTime())
-            } catch (e: WidgetAuthException) {
-                WidgetPrefsTR.saveRefreshError(context, e.message ?: "ERR_AUTH")
-            } catch (_: Exception) {
-                WidgetPrefsTR.saveRefreshError(context, "查詢失敗，請稍後再試")
-            }
-        }
+            createUseCase: (baseUrl: String) -> GetNextTrainsUseCase,
+        ) = refreshSchedules(context, WidgetPrefsTR, route, route.system, createUseCase)
     }
 }

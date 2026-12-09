@@ -3,12 +3,14 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i4;
+import 'dart:async' as _i5;
 
-import 'package:flutter_railway_timetable/features/timetable/data/datasource/tdx_tra_api_service.dart'
-    as _i3;
-import 'package:flutter_railway_timetable/features/timetable/data/dto/tdx_response_dto.dart'
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/tra_api_service.dart'
+    as _i4;
+import 'package:flutter_railway_timetable/features/timetable/data/dto/station_response_dto.dart'
     as _i2;
+import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart'
+    as _i3;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -25,74 +27,55 @@ import 'package:mockito/mockito.dart' as _i1;
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
 
-class _FakeTdxTimetableResponseDto_0 extends _i1.SmartFake
-    implements _i2.TdxTimetableResponseDto {
-  _FakeTdxTimetableResponseDto_0(Object parent, Invocation parentInvocation)
+class _FakeTraStationsResponseDto_0 extends _i1.SmartFake
+    implements _i2.TraStationsResponseDto {
+  _FakeTraStationsResponseDto_0(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-/// A class which mocks [TdxTraApiService].
+class _FakeTraTimetableResponseDto_1 extends _i1.SmartFake
+    implements _i3.TraTimetableResponseDto {
+  _FakeTraTimetableResponseDto_1(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+/// A class which mocks [TraApiService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockTdxTraApiService extends _i1.Mock implements _i3.TdxTraApiService {
-  MockTdxTraApiService() {
+class MockTraApiService extends _i1.Mock implements _i4.TraApiService {
+  MockTraApiService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<_i2.TdxTimetableResponseDto> getDailyTimetable(
-    String? origin,
-    String? destination,
-    String? trainDate, {
-    String? format = 'JSON',
-  }) =>
+  _i5.Future<_i2.TraStationsResponseDto> getStations() =>
       (super.noSuchMethod(
-            Invocation.method(
-              #getDailyTimetable,
-              [origin, destination, trainDate],
-              {#format: format},
-            ),
-            returnValue: _i4.Future<_i2.TdxTimetableResponseDto>.value(
-              _FakeTdxTimetableResponseDto_0(
+            Invocation.method(#getStations, []),
+            returnValue: _i5.Future<_i2.TraStationsResponseDto>.value(
+              _FakeTraStationsResponseDto_0(
                 this,
-                Invocation.method(
-                  #getDailyTimetable,
-                  [origin, destination, trainDate],
-                  {#format: format},
-                ),
+                Invocation.method(#getStations, []),
               ),
             ),
           )
-          as _i4.Future<_i2.TdxTimetableResponseDto>);
+          as _i5.Future<_i2.TraStationsResponseDto>);
 
   @override
-  _i4.Future<List<_i2.TdxStationDto>> getStations({
-    String? format = 'JSON',
-    int? top = 500,
-  }) =>
+  _i5.Future<_i3.TraTimetableResponseDto> getTimetable(
+    String? from,
+    String? to,
+    String? date,
+    String? after,
+    int? page,
+  ) =>
       (super.noSuchMethod(
-            Invocation.method(#getStations, [], {#format: format, #top: top}),
-            returnValue: _i4.Future<List<_i2.TdxStationDto>>.value(
-              <_i2.TdxStationDto>[],
+            Invocation.method(#getTimetable, [from, to, date, after, page]),
+            returnValue: _i5.Future<_i3.TraTimetableResponseDto>.value(
+              _FakeTraTimetableResponseDto_1(
+                this,
+                Invocation.method(#getTimetable, [from, to, date, after, page]),
+              ),
             ),
           )
-          as _i4.Future<List<_i2.TdxStationDto>>);
-
-  @override
-  _i4.Future<List<_i2.TdxODFareItemDto>> getODFare(
-    String? originStationId,
-    String? destinationStationId, {
-    String? format = 'JSON',
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #getODFare,
-              [originStationId, destinationStationId],
-              {#format: format},
-            ),
-            returnValue: _i4.Future<List<_i2.TdxODFareItemDto>>.value(
-              <_i2.TdxODFareItemDto>[],
-            ),
-          )
-          as _i4.Future<List<_i2.TdxODFareItemDto>>);
+          as _i5.Future<_i3.TraTimetableResponseDto>);
 }

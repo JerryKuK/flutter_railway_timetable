@@ -1,4 +1,3 @@
-import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,12 +5,6 @@ plugins {
     id("kotlin-android")
     id("com.google.devtools.ksp")
     id("dev.flutter.flutter-gradle-plugin")
-}
-
-val localProps = Properties()
-val localPropsFile = rootProject.file("local.properties")
-if (localPropsFile.exists()) {
-    localPropsFile.inputStream().use { localProps.load(it) }
 }
 
 android {
@@ -46,11 +39,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-
-        buildConfigField("String", "TDX_CLIENT_ID",
-            "\"${localProps.getProperty("TDX_CLIENT_ID", "")}\"")
-        buildConfigField("String", "TDX_CLIENT_SECRET",
-            "\"${localProps.getProperty("TDX_CLIENT_SECRET", "")}\"")
     }
 
     buildTypes {
