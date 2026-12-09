@@ -1,5 +1,5 @@
-// dart format width=80
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
 
 // **************************************************************************
 // InjectableConfigGenerator
@@ -57,11 +57,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i353.ThsrApiService>(
       () => appModule.thsrApiService(gh<_i361.Dio>()),
     );
-    gh.lazySingleton<_i275.TimetableRepository>(
-      () => _i692.TimetableRepositoryImpl(gh<_i525.TraApiService>()),
-    );
     gh.lazySingleton<_i1003.ThsrTimetableRepository>(
       () => _i778.ThsrTimetableRepositoryImpl(gh<_i353.ThsrApiService>()),
+    );
+    gh.lazySingleton<_i275.TimetableRepository>(
+      () => _i692.TimetableRepositoryImpl(gh<_i525.TraApiService>()),
     );
     gh.factory<_i520.GetDailyTimetableUseCase>(
       () => _i520.GetDailyTimetableUseCase(gh<_i275.TimetableRepository>()),

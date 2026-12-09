@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'my_tickets_state.dart';
@@ -9,6 +9,7 @@ part of 'my_tickets_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $MyTicketsStateCopyWith<MyTicketsState> get copyWith => _$MyTicketsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyTicketsState&&const DeepCollectionEquality().equals(other.tickets, tickets));
+  final _this = this as MyTicketsState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyTicketsState&&const DeepCollectionEquality().equals(other.tickets, _this.tickets));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(tickets));
+int get hashCode {
+  final _this = this as MyTicketsState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.tickets));
+}
 
 @override
 String toString() {
-  return 'MyTicketsState(tickets: $tickets)';
+  final _this = this as MyTicketsState;
+  return 'MyTicketsState(tickets: ${_this.tickets})';
 }
 
 
@@ -63,7 +69,7 @@ class _$MyTicketsStateCopyWithImpl<$Res>
 /// Create a copy of MyTicketsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? tickets = null,}) {
-  return _then(_self.copyWith(
+  return _then(MyTicketsState(
 tickets: null == tickets ? _self.tickets : tickets // ignore: cast_nullable_to_non_nullable
 as List<Ticket>,
   ));
@@ -206,7 +212,7 @@ return $default(_that.tickets);case _:
 
 
 class _MyTicketsState implements MyTicketsState {
-  const _MyTicketsState({required final  List<Ticket> tickets}): _tickets = tickets;
+  const _MyTicketsState({required  List<Ticket> tickets}): _tickets = tickets;
   
 
  final  List<Ticket> _tickets;
@@ -227,16 +233,18 @@ _$MyTicketsStateCopyWith<_MyTicketsState> get copyWith => __$MyTicketsStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyTicketsState&&const DeepCollectionEquality().equals(other._tickets, _tickets));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyTicketsState&&const DeepCollectionEquality().equals(other.tickets, _tickets));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_tickets));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_tickets));
+}
 
 @override
 String toString() {
-  return 'MyTicketsState(tickets: $tickets)';
+    return 'MyTicketsState(tickets: $tickets)';
 }
 
 

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'timetable_event.dart';
@@ -9,6 +9,7 @@ part of 'timetable_event.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -20,7 +21,7 @@ mixin _$TimetableEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableEvent);
 }
 
 
@@ -29,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableEvent()';
+    return 'TimetableEvent()';
 }
 
 
@@ -205,16 +206,18 @@ $LoadTimetableCopyWith<LoadTimetable> get copyWith => _$LoadTimetableCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadTimetable&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.destination, destination) || other.destination == destination)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadTimetable&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.destination, destination) || other.destination == destination)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,origin,destination,date,time);
+int get hashCode {
+    return Object.hash(runtimeType,origin,destination,date,time);
+}
 
 @override
 String toString() {
-  return 'TimetableEvent.load(origin: $origin, destination: $destination, date: $date, time: $time)';
+    return 'TimetableEvent.load(origin: $origin, destination: $destination, date: $date, time: $time)';
 }
 
 
@@ -269,7 +272,7 @@ class LoadNextTimetablePage implements TimetableEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadNextTimetablePage);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadNextTimetablePage);
 }
 
 
@@ -278,7 +281,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableEvent.loadNextPage()';
+    return 'TimetableEvent.loadNextPage()';
 }
 
 
@@ -301,7 +304,7 @@ class RetryTimetable implements TimetableEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RetryTimetable);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RetryTimetable);
 }
 
 
@@ -310,7 +313,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableEvent.retry()';
+    return 'TimetableEvent.retry()';
 }
 
 

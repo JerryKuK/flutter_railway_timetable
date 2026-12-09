@@ -555,8 +555,14 @@ class $$WidgetStationsTableTableManager
                   p0
                       .map(
                         (e) => (
-                          e.readTable(table),
-                          BaseReferences(db, table, e),
+                          e.readTable<$WidgetStationsTable, WidgetStationRow>(
+                            table,
+                          ),
+                          BaseReferences<
+                            _$WidgetStationDatabase,
+                            $WidgetStationsTable,
+                            WidgetStationRow
+                          >(db, table, e),
                         ),
                       )
                       .toList(),

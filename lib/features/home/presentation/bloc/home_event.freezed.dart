@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'home_event.dart';
@@ -9,6 +9,7 @@ part of 'home_event.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -20,7 +21,7 @@ mixin _$HomeEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeEvent);
 }
 
 
@@ -29,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'HomeEvent()';
+    return 'HomeEvent()';
 }
 
 
@@ -250,16 +251,18 @@ $SwitchRailwayTypeCopyWith<SwitchRailwayType> get copyWith => _$SwitchRailwayTyp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SwitchRailwayType&&(identical(other.type, type) || other.type == type));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SwitchRailwayType&&(identical(other.type, type) || other.type == type));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,type);
+int get hashCode {
+    return Object.hash(runtimeType,type);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.switchRailwayType(type: $type)';
+    return 'HomeEvent.switchRailwayType(type: $type)';
 }
 
 
@@ -311,7 +314,7 @@ class SwapStations implements HomeEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SwapStations);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SwapStations);
 }
 
 
@@ -320,7 +323,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'HomeEvent.swapStations()';
+    return 'HomeEvent.swapStations()';
 }
 
 
@@ -348,16 +351,18 @@ $UpdateDateCopyWith<UpdateDate> get copyWith => _$UpdateDateCopyWithImpl<UpdateD
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateDate&&(identical(other.date, date) || other.date == date));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateDate&&(identical(other.date, date) || other.date == date));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,date);
+int get hashCode {
+    return Object.hash(runtimeType,date);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.updateDate(date: $date)';
+    return 'HomeEvent.updateDate(date: $date)';
 }
 
 
@@ -414,16 +419,18 @@ $UpdateTimeCopyWith<UpdateTime> get copyWith => _$UpdateTimeCopyWithImpl<UpdateT
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateTime&&(identical(other.time, time) || other.time == time));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateTime&&(identical(other.time, time) || other.time == time));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,time);
+int get hashCode {
+    return Object.hash(runtimeType,time);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.updateTime(time: $time)';
+    return 'HomeEvent.updateTime(time: $time)';
 }
 
 
@@ -475,7 +482,7 @@ class Search implements HomeEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Search);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Search);
 }
 
 
@@ -484,7 +491,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'HomeEvent.search()';
+    return 'HomeEvent.search()';
 }
 
 
@@ -512,16 +519,18 @@ $ClearHistoryCopyWith<ClearHistory> get copyWith => _$ClearHistoryCopyWithImpl<C
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClearHistory&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ClearHistory&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,railwayType);
+int get hashCode {
+    return Object.hash(runtimeType,railwayType);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.clearHistory(railwayType: $railwayType)';
+    return 'HomeEvent.clearHistory(railwayType: $railwayType)';
 }
 
 
@@ -578,16 +587,18 @@ $SelectRecentSearchCopyWith<SelectRecentSearch> get copyWith => _$SelectRecentSe
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectRecentSearch&&(identical(other.search, search) || other.search == search));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectRecentSearch&&(identical(other.search, search) || other.search == search));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,search);
+int get hashCode {
+    return Object.hash(runtimeType,search);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.selectRecentSearch(search: $search)';
+    return 'HomeEvent.selectRecentSearch(search: $search)';
 }
 
 
@@ -648,7 +659,7 @@ class LoadRecentSearches implements HomeEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadRecentSearches);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadRecentSearches);
 }
 
 
@@ -657,7 +668,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'HomeEvent.loadRecentSearches()';
+    return 'HomeEvent.loadRecentSearches()';
 }
 
 
@@ -680,7 +691,7 @@ class LoadStations implements HomeEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadStations);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadStations);
 }
 
 
@@ -689,7 +700,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'HomeEvent.loadStations()';
+    return 'HomeEvent.loadStations()';
 }
 
 
@@ -717,16 +728,18 @@ $SelectDepartureStationCopyWith<SelectDepartureStation> get copyWith => _$Select
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectDepartureStation&&(identical(other.station, station) || other.station == station));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectDepartureStation&&(identical(other.station, station) || other.station == station));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,station);
+int get hashCode {
+    return Object.hash(runtimeType,station);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.selectDepartureStation(station: $station)';
+    return 'HomeEvent.selectDepartureStation(station: $station)';
 }
 
 
@@ -792,16 +805,18 @@ $SelectArrivalStationCopyWith<SelectArrivalStation> get copyWith => _$SelectArri
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectArrivalStation&&(identical(other.station, station) || other.station == station));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectArrivalStation&&(identical(other.station, station) || other.station == station));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,station);
+int get hashCode {
+    return Object.hash(runtimeType,station);
+}
 
 @override
 String toString() {
-  return 'HomeEvent.selectArrivalStation(station: $station)';
+    return 'HomeEvent.selectArrivalStation(station: $station)';
 }
 
 

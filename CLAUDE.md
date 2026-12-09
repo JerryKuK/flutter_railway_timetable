@@ -77,26 +77,27 @@ trufflehog git file://. --since-commit HEAD --results=verified,unknown --fail --
 
 同一套領域有三份各自建置、各自測試的實作。**平台範圍**指一項變更涉及其中哪幾個。以下指令都在 repo 根目錄執行。
 
+Flutter 版本由 fvm 綁在 `.fvmrc`（目前 3.50.2），`flutter` 與 `dart` 一律加 `fvm` 前綴執行；機器上還沒裝這個版本時先跑 `fvm install`。
+
 ### Flutter App（`lib/`，測試在 `test/`）
 
 ```bash
-flutter analyze --no-fatal-infos && flutter test
+fvm flutter analyze --no-fatal-infos && fvm flutter test
 ```
 
-- 既存的 info 級 lint 會讓不帶 `--no-fatal-infos` 的 `flutter analyze` 回傳非 0。
+- 既存的 info 級 lint 會讓不帶 `--no-fatal-infos` 的 `fvm flutter analyze` 回傳非 0。
 - 執行 App 要帶 `--dart-define-from-file=config/dev.json`（正式版用 `config/release.json`）指定後端網址，沒帶時 App 一啟動就報錯。
-- 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
+- 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `fvm dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
 
 ### iOS 小工具（`ios/RailwayWidget/`，測試在 `ios/RailwayWidgetTests/`）
 
 ```bash
 xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -only-testing:RailwayWidgetTests IPHONEOS_DEPLOYMENT_TARGET=17.0
+  -only-testing:RailwayWidgetTests
 ```
 
 - 測試掛在 `Runner` scheme，任一 iOS 17 以上的模擬器皆可。通過的依據是 Swift Testing 的 `Test run with N tests … passed`；XCTest 那行固定顯示 `Executed 0 tests`。
-- `IPHONEOS_DEPLOYMENT_TARGET=17.0` 是因為 `Runner` 專案（12.0）與部分 Pods（11.0、12.0）的部署目標低於目前 Xcode 支援的下限，覆寫後才建得起來；專案部署目標調高後即可拿掉。
 - 新增 Swift 檔直接放進對應資料夾（Xcode 同步群組會自動納入 target）。需要改 `.xcscheme` 或新增 target 時，請使用者在 Xcode 操作。
 
 ### Android 小工具（`android/app/src/main/kotlin/`，測試在 `android/app/src/test/`）
@@ -155,8 +156,8 @@ Single-context：根目錄的 `GLOSSARY.md` 與 `docs/adr/`，有第一筆內容
 
 - 建立 integration branch 後先 commit `.scratch/<feature-slug>/`，各 worktree 才讀得到 spec 與 ticket。
 - 全新 worktree 缺少被 gitignore 的檔案。Implementer 開工前依序準備，複製來源是主工作目錄（`git worktree list` 的第一列）：
-  1. `flutter pub get`
-  2. `dart run build_runner build --delete-conflicting-outputs`
+  1. `fvm flutter pub get`
+  2. `fvm dart run build_runner build --delete-conflicting-outputs`
   3. Android ticket：複製 `android/gradlew` 與 `android/gradle/wrapper/gradle-wrapper.jar`
   4. iOS ticket：在 `ios/` 執行 `pod install`
 - 合併時產生檔衝突，以重跑 build_runner 的結果為準。

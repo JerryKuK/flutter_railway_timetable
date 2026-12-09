@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'station.dart';
@@ -9,6 +9,7 @@ part of 'station.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $StationCopyWith<Station> get copyWith => _$StationCopyWithImpl<Station>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Station&&(identical(other.stationId, stationId) || other.stationId == stationId)&&(identical(other.stationName, stationName) || other.stationName == stationName)&&(identical(other.city, city) || other.city == city));
+  final _this = this as Station;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Station&&(identical(other.stationId, _this.stationId) || other.stationId == _this.stationId)&&(identical(other.stationName, _this.stationName) || other.stationName == _this.stationName)&&(identical(other.city, _this.city) || other.city == _this.city));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,stationId,stationName,city);
+int get hashCode {
+  final _this = this as Station;
+  return Object.hash(runtimeType,_this.stationId,_this.stationName,_this.city);
+}
 
 @override
 String toString() {
-  return 'Station(stationId: $stationId, stationName: $stationName, city: $city)';
+  final _this = this as Station;
+  return 'Station(stationId: ${_this.stationId}, stationName: ${_this.stationName}, city: ${_this.city})';
 }
 
 
@@ -63,7 +69,7 @@ class _$StationCopyWithImpl<$Res>
 /// Create a copy of Station
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? stationId = null,Object? stationName = null,Object? city = null,}) {
-  return _then(_self.copyWith(
+  return _then(Station(
 stationId: null == stationId ? _self.stationId : stationId // ignore: cast_nullable_to_non_nullable
 as String,stationName: null == stationName ? _self.stationName : stationName // ignore: cast_nullable_to_non_nullable
 as String,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
@@ -225,16 +231,18 @@ _$StationCopyWith<_Station> get copyWith => __$StationCopyWithImpl<_Station>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Station&&(identical(other.stationId, stationId) || other.stationId == stationId)&&(identical(other.stationName, stationName) || other.stationName == stationName)&&(identical(other.city, city) || other.city == city));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Station&&(identical(other.stationId, stationId) || other.stationId == stationId)&&(identical(other.stationName, stationName) || other.stationName == stationName)&&(identical(other.city, city) || other.city == city));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,stationId,stationName,city);
+int get hashCode {
+    return Object.hash(runtimeType,stationId,stationName,city);
+}
 
 @override
 String toString() {
-  return 'Station(stationId: $stationId, stationName: $stationName, city: $city)';
+    return 'Station(stationId: $stationId, stationName: $stationName, city: $city)';
 }
 
 

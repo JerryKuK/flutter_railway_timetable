@@ -1153,8 +1153,14 @@ class $$RecentSearchesTableTableManager
                   p0
                       .map(
                         (e) => (
-                          e.readTable(table),
-                          BaseReferences(db, table, e),
+                          e.readTable<$RecentSearchesTable, RecentSearchRow>(
+                            table,
+                          ),
+                          BaseReferences<
+                            _$AppDatabase,
+                            $RecentSearchesTable,
+                            RecentSearchRow
+                          >(db, table, e),
                         ),
                       )
                       .toList(),
@@ -1385,8 +1391,15 @@ class $$LastStationSelectionsTableTableManager
                   p0
                       .map(
                         (e) => (
-                          e.readTable(table),
-                          BaseReferences(db, table, e),
+                          e.readTable<
+                            $LastStationSelectionsTable,
+                            LastStationRow
+                          >(table),
+                          BaseReferences<
+                            _$AppDatabase,
+                            $LastStationSelectionsTable,
+                            LastStationRow
+                          >(db, table, e),
                         ),
                       )
                       .toList(),

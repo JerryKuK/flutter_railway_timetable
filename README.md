@@ -90,9 +90,11 @@ AI 程式開發助理，負責根據規格撰寫 Flutter 程式碼、修正問�
 | `config/dev.json` | 本機開發，連本機的後端 | `API_BASE_URL`：`https://localhost:8443`（iOS 模擬器）；`API_BASE_URL_ANDROID`：`http://10.0.2.2:8080`（Android 模擬器，只在 Android 上覆寫） |
 | `config/release.json` | 正式版，連部署後的後端 | `API_BASE_URL` |
 
+Flutter 版本由 [fvm](https://fvm.app) 綁在 `.fvmrc`，指令前面加 `fvm`；第一次使用先跑 `fvm install`。
+
 ```bash
-flutter run --dart-define-from-file=config/dev.json
-flutter build ios --dart-define-from-file=config/release.json
+fvm flutter run --dart-define-from-file=config/dev.json
+fvm flutter build ios --dart-define-from-file=config/release.json
 ```
 
 - 本機開發要先在後端專案把 API 伺服器與 HTTPS 反向代理跑起來（`make run`、`make proxy`）。

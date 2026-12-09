@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'home_state.dart';
@@ -9,6 +9,7 @@ part of 'home_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $HomeStateCopyWith<HomeState> get copyWith => _$HomeStateCopyWithImpl<HomeState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType)&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time)&&const DeepCollectionEquality().equals(other.recentSearches, recentSearches)&&(identical(other.navigateToTimetable, navigateToTimetable) || other.navigateToTimetable == navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, traStations)&&const DeepCollectionEquality().equals(other.hsrStations, hsrStations)&&(identical(other.isLoadingStations, isLoadingStations) || other.isLoadingStations == isLoadingStations)&&(identical(other.stationsError, stationsError) || other.stationsError == stationsError));
+  final _this = this as HomeState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&(identical(other.railwayType, _this.railwayType) || other.railwayType == _this.railwayType)&&(identical(other.departureStation, _this.departureStation) || other.departureStation == _this.departureStation)&&(identical(other.departureStationId, _this.departureStationId) || other.departureStationId == _this.departureStationId)&&(identical(other.arrivalStation, _this.arrivalStation) || other.arrivalStation == _this.arrivalStation)&&(identical(other.arrivalStationId, _this.arrivalStationId) || other.arrivalStationId == _this.arrivalStationId)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.time, _this.time) || other.time == _this.time)&&const DeepCollectionEquality().equals(other.recentSearches, _this.recentSearches)&&(identical(other.navigateToTimetable, _this.navigateToTimetable) || other.navigateToTimetable == _this.navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, _this.traStations)&&const DeepCollectionEquality().equals(other.hsrStations, _this.hsrStations)&&(identical(other.isLoadingStations, _this.isLoadingStations) || other.isLoadingStations == _this.isLoadingStations)&&(identical(other.stationsError, _this.stationsError) || other.stationsError == _this.stationsError));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,railwayType,departureStation,departureStationId,arrivalStation,arrivalStationId,date,time,const DeepCollectionEquality().hash(recentSearches),navigateToTimetable,const DeepCollectionEquality().hash(traStations),const DeepCollectionEquality().hash(hsrStations),isLoadingStations,stationsError);
+int get hashCode {
+  final _this = this as HomeState;
+  return Object.hash(runtimeType,_this.railwayType,_this.departureStation,_this.departureStationId,_this.arrivalStation,_this.arrivalStationId,_this.date,_this.time,const DeepCollectionEquality().hash(_this.recentSearches),_this.navigateToTimetable,const DeepCollectionEquality().hash(_this.traStations),const DeepCollectionEquality().hash(_this.hsrStations),_this.isLoadingStations,_this.stationsError);
+}
 
 @override
 String toString() {
-  return 'HomeState(railwayType: $railwayType, departureStation: $departureStation, departureStationId: $departureStationId, arrivalStation: $arrivalStation, arrivalStationId: $arrivalStationId, date: $date, time: $time, recentSearches: $recentSearches, navigateToTimetable: $navigateToTimetable, traStations: $traStations, hsrStations: $hsrStations, isLoadingStations: $isLoadingStations, stationsError: $stationsError)';
+  final _this = this as HomeState;
+  return 'HomeState(railwayType: ${_this.railwayType}, departureStation: ${_this.departureStation}, departureStationId: ${_this.departureStationId}, arrivalStation: ${_this.arrivalStation}, arrivalStationId: ${_this.arrivalStationId}, date: ${_this.date}, time: ${_this.time}, recentSearches: ${_this.recentSearches}, navigateToTimetable: ${_this.navigateToTimetable}, traStations: ${_this.traStations}, hsrStations: ${_this.hsrStations}, isLoadingStations: ${_this.isLoadingStations}, stationsError: ${_this.stationsError})';
 }
 
 
@@ -63,7 +69,7 @@ class _$HomeStateCopyWithImpl<$Res>
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? railwayType = null,Object? departureStation = null,Object? departureStationId = null,Object? arrivalStation = null,Object? arrivalStationId = null,Object? date = null,Object? time = null,Object? recentSearches = null,Object? navigateToTimetable = null,Object? traStations = null,Object? hsrStations = null,Object? isLoadingStations = null,Object? stationsError = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(HomeState(
 railwayType: null == railwayType ? _self.railwayType : railwayType // ignore: cast_nullable_to_non_nullable
 as RailwayType,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
 as String,departureStationId: null == departureStationId ? _self.departureStationId : departureStationId // ignore: cast_nullable_to_non_nullable
@@ -218,7 +224,7 @@ return $default(_that.railwayType,_that.departureStation,_that.departureStationI
 
 
 class _HomeState implements HomeState {
-  const _HomeState({this.railwayType = RailwayType.tra, this.departureStation = '台北', this.departureStationId = '1020', this.arrivalStation = '高雄', this.arrivalStationId = '3300', required this.date, required this.time, final  List<RecentSearch> recentSearches = const [], this.navigateToTimetable = false, final  List<Station> traStations = const [], final  List<Station> hsrStations = const [], this.isLoadingStations = false, this.stationsError}): _recentSearches = recentSearches,_traStations = traStations,_hsrStations = hsrStations;
+  const _HomeState({this.railwayType = RailwayType.tra, this.departureStation = '台北', this.departureStationId = '1020', this.arrivalStation = '高雄', this.arrivalStationId = '3300', required this.date, required this.time,  List<RecentSearch> recentSearches = const [], this.navigateToTimetable = false,  List<Station> traStations = const [],  List<Station> hsrStations = const [], this.isLoadingStations = false, this.stationsError}): _recentSearches = recentSearches,_traStations = traStations,_hsrStations = hsrStations;
   
 
 @override@JsonKey() final  RailwayType railwayType;
@@ -263,16 +269,18 @@ _$HomeStateCopyWith<_HomeState> get copyWith => __$HomeStateCopyWithImpl<_HomeSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType)&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time)&&const DeepCollectionEquality().equals(other._recentSearches, _recentSearches)&&(identical(other.navigateToTimetable, navigateToTimetable) || other.navigateToTimetable == navigateToTimetable)&&const DeepCollectionEquality().equals(other._traStations, _traStations)&&const DeepCollectionEquality().equals(other._hsrStations, _hsrStations)&&(identical(other.isLoadingStations, isLoadingStations) || other.isLoadingStations == isLoadingStations)&&(identical(other.stationsError, stationsError) || other.stationsError == stationsError));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType)&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time)&&const DeepCollectionEquality().equals(other.recentSearches, _recentSearches)&&(identical(other.navigateToTimetable, navigateToTimetable) || other.navigateToTimetable == navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, _traStations)&&const DeepCollectionEquality().equals(other.hsrStations, _hsrStations)&&(identical(other.isLoadingStations, isLoadingStations) || other.isLoadingStations == isLoadingStations)&&(identical(other.stationsError, stationsError) || other.stationsError == stationsError));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,railwayType,departureStation,departureStationId,arrivalStation,arrivalStationId,date,time,const DeepCollectionEquality().hash(_recentSearches),navigateToTimetable,const DeepCollectionEquality().hash(_traStations),const DeepCollectionEquality().hash(_hsrStations),isLoadingStations,stationsError);
+int get hashCode {
+    return Object.hash(runtimeType,railwayType,departureStation,departureStationId,arrivalStation,arrivalStationId,date,time,const DeepCollectionEquality().hash(_recentSearches),navigateToTimetable,const DeepCollectionEquality().hash(_traStations),const DeepCollectionEquality().hash(_hsrStations),isLoadingStations,stationsError);
+}
 
 @override
 String toString() {
-  return 'HomeState(railwayType: $railwayType, departureStation: $departureStation, departureStationId: $departureStationId, arrivalStation: $arrivalStation, arrivalStationId: $arrivalStationId, date: $date, time: $time, recentSearches: $recentSearches, navigateToTimetable: $navigateToTimetable, traStations: $traStations, hsrStations: $hsrStations, isLoadingStations: $isLoadingStations, stationsError: $stationsError)';
+    return 'HomeState(railwayType: $railwayType, departureStation: $departureStation, departureStationId: $departureStationId, arrivalStation: $arrivalStation, arrivalStationId: $arrivalStationId, date: $date, time: $time, recentSearches: $recentSearches, navigateToTimetable: $navigateToTimetable, traStations: $traStations, hsrStations: $hsrStations, isLoadingStations: $isLoadingStations, stationsError: $stationsError)';
 }
 
 

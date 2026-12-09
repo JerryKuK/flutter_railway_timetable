@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'timetable_state.dart';
@@ -9,6 +9,7 @@ part of 'timetable_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -20,7 +21,7 @@ mixin _$TimetableState {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableState);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableState);
 }
 
 
@@ -29,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableState()';
+    return 'TimetableState()';
 }
 
 
@@ -215,7 +216,7 @@ class TimetableInitial implements TimetableState {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableInitial);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableInitial);
 }
 
 
@@ -224,7 +225,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableState.initial()';
+    return 'TimetableState.initial()';
 }
 
 
@@ -247,7 +248,7 @@ class TimetableLoading implements TimetableState {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableLoading);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableLoading);
 }
 
 
@@ -256,7 +257,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableState.loading()';
+    return 'TimetableState.loading()';
 }
 
 
@@ -284,16 +285,18 @@ $TimetableLoadedCopyWith<TimetableLoaded> get copyWith => _$TimetableLoadedCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableLoaded&&(identical(other.paging, paging) || other.paging == paging));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableLoaded&&(identical(other.paging, paging) || other.paging == paging));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,paging);
+int get hashCode {
+    return Object.hash(runtimeType,paging);
+}
 
 @override
 String toString() {
-  return 'TimetableState.loaded(paging: $paging)';
+    return 'TimetableState.loaded(paging: $paging)';
 }
 
 
@@ -345,7 +348,7 @@ class TimetableEmpty implements TimetableState {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableEmpty);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableEmpty);
 }
 
 
@@ -354,7 +357,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableState.empty()';
+    return 'TimetableState.empty()';
 }
 
 
@@ -377,7 +380,7 @@ class TimetableUnavailable implements TimetableState {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableUnavailable);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableUnavailable);
 }
 
 
@@ -386,7 +389,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TimetableState.unavailable()';
+    return 'TimetableState.unavailable()';
 }
 
 
@@ -414,16 +417,18 @@ $TimetableErrorCopyWith<TimetableError> get copyWith => _$TimetableErrorCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableError&&(identical(other.message, message) || other.message == message));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TimetableError&&(identical(other.message, message) || other.message == message));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,message);
+int get hashCode {
+    return Object.hash(runtimeType,message);
+}
 
 @override
 String toString() {
-  return 'TimetableState.error(message: $message)';
+    return 'TimetableState.error(message: $message)';
 }
 
 

@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -10,26 +10,16 @@ plugins {
 android {
     namespace = "com.example.flutter_railway_timetable"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "27.0.12077973"
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
-    }
-
 
     buildFeatures {
         compose = true
-    }
-
-    composeOptions {
-        // Pinned to Kotlin 1.8.22 — bump together when Flutter upgrades Kotlin
-        // (mapping: https://developer.android.com/jetpack/androidx/releases/compose-kotlin).
-        kotlinCompilerExtensionVersion = "1.4.8"
     }
 
     defaultConfig {
@@ -51,9 +41,10 @@ flutter {
     source = "../.."
 }
 
-// KSP 1.8.22 + Gradle 8.10 requires explicit jvmTarget via compilerOptions API
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_11)
+    }
 }
 
 
@@ -61,10 +52,10 @@ dependencies {
     // Glance Widget
     implementation("androidx.glance:glance-appwidget:1.0.0")
 
-    // Room (2.5.x is the last version compatible with KSP 1.8.22-1.0.11)
-    implementation("androidx.room:room-runtime:2.5.2")
-    implementation("androidx.room:room-ktx:2.5.2")
-    ksp("androidx.room:room-compiler:2.5.2")
+    // Room
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
 
     // Retrofit + OkHttp
     implementation("com.squareup.retrofit2:retrofit:2.9.0")

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'recent_search.dart';
@@ -9,6 +9,7 @@ part of 'recent_search.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $RecentSearchCopyWith<RecentSearch> get copyWith => _$RecentSearchCopyWithImpl<R
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecentSearch&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType));
+  final _this = this as RecentSearch;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecentSearch&&(identical(other.departureStation, _this.departureStation) || other.departureStation == _this.departureStation)&&(identical(other.arrivalStation, _this.arrivalStation) || other.arrivalStation == _this.arrivalStation)&&(identical(other.departureStationId, _this.departureStationId) || other.departureStationId == _this.departureStationId)&&(identical(other.arrivalStationId, _this.arrivalStationId) || other.arrivalStationId == _this.arrivalStationId)&&(identical(other.railwayType, _this.railwayType) || other.railwayType == _this.railwayType));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,departureStation,arrivalStation,departureStationId,arrivalStationId,railwayType);
+int get hashCode {
+  final _this = this as RecentSearch;
+  return Object.hash(runtimeType,_this.departureStation,_this.arrivalStation,_this.departureStationId,_this.arrivalStationId,_this.railwayType);
+}
 
 @override
 String toString() {
-  return 'RecentSearch(departureStation: $departureStation, arrivalStation: $arrivalStation, departureStationId: $departureStationId, arrivalStationId: $arrivalStationId, railwayType: $railwayType)';
+  final _this = this as RecentSearch;
+  return 'RecentSearch(departureStation: ${_this.departureStation}, arrivalStation: ${_this.arrivalStation}, departureStationId: ${_this.departureStationId}, arrivalStationId: ${_this.arrivalStationId}, railwayType: ${_this.railwayType})';
 }
 
 
@@ -63,7 +69,7 @@ class _$RecentSearchCopyWithImpl<$Res>
 /// Create a copy of RecentSearch
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? departureStation = null,Object? arrivalStation = null,Object? departureStationId = null,Object? arrivalStationId = null,Object? railwayType = null,}) {
-  return _then(_self.copyWith(
+  return _then(RecentSearch(
 departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
 as String,arrivalStation: null == arrivalStation ? _self.arrivalStation : arrivalStation // ignore: cast_nullable_to_non_nullable
 as String,departureStationId: null == departureStationId ? _self.departureStationId : departureStationId // ignore: cast_nullable_to_non_nullable
@@ -229,16 +235,18 @@ _$RecentSearchCopyWith<_RecentSearch> get copyWith => __$RecentSearchCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecentSearch&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecentSearch&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,departureStation,arrivalStation,departureStationId,arrivalStationId,railwayType);
+int get hashCode {
+    return Object.hash(runtimeType,departureStation,arrivalStation,departureStationId,arrivalStationId,railwayType);
+}
 
 @override
 String toString() {
-  return 'RecentSearch(departureStation: $departureStation, arrivalStation: $arrivalStation, departureStationId: $departureStationId, arrivalStationId: $arrivalStationId, railwayType: $railwayType)';
+    return 'RecentSearch(departureStation: $departureStation, arrivalStation: $arrivalStation, departureStationId: $departureStationId, arrivalStationId: $arrivalStationId, railwayType: $railwayType)';
 }
 
 

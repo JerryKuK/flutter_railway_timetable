@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'train_page.dart';
@@ -9,6 +9,7 @@ part of 'train_page.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $TrainPageCopyWith<TrainPage> get copyWith => _$TrainPageCopyWithImpl<TrainPage>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrainPage&&const DeepCollectionEquality().equals(other.trains, trains)&&(identical(other.total, total) || other.total == total));
+  final _this = this as TrainPage;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TrainPage&&const DeepCollectionEquality().equals(other.trains, _this.trains)&&(identical(other.total, _this.total) || other.total == _this.total));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(trains),total);
+int get hashCode {
+  final _this = this as TrainPage;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.trains),_this.total);
+}
 
 @override
 String toString() {
-  return 'TrainPage(trains: $trains, total: $total)';
+  final _this = this as TrainPage;
+  return 'TrainPage(trains: ${_this.trains}, total: ${_this.total})';
 }
 
 
@@ -63,7 +69,7 @@ class _$TrainPageCopyWithImpl<$Res>
 /// Create a copy of TrainPage
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? trains = null,Object? total = null,}) {
-  return _then(_self.copyWith(
+  return _then(TrainPage(
 trains: null == trains ? _self.trains : trains // ignore: cast_nullable_to_non_nullable
 as List<Train>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as int,
@@ -207,7 +213,7 @@ return $default(_that.trains,_that.total);case _:
 
 
 class _TrainPage implements TrainPage {
-  const _TrainPage({required final  List<Train> trains, required this.total}): _trains = trains;
+  const _TrainPage({required  List<Train> trains, required this.total}): _trains = trains;
   
 
  final  List<Train> _trains;
@@ -229,16 +235,18 @@ _$TrainPageCopyWith<_TrainPage> get copyWith => __$TrainPageCopyWithImpl<_TrainP
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrainPage&&const DeepCollectionEquality().equals(other._trains, _trains)&&(identical(other.total, total) || other.total == total));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TrainPage&&const DeepCollectionEquality().equals(other.trains, _trains)&&(identical(other.total, total) || other.total == total));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_trains),total);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_trains),total);
+}
 
 @override
 String toString() {
-  return 'TrainPage(trains: $trains, total: $total)';
+    return 'TrainPage(trains: $trains, total: $total)';
 }
 
 

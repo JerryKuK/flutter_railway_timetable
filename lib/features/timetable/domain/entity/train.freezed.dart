@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'train.dart';
@@ -9,6 +9,7 @@ part of 'train.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -26,16 +27,21 @@ $TrainCopyWith<Train> get copyWith => _$TrainCopyWithImpl<Train>(this as Train, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Train&&(identical(other.trainNo, trainNo) || other.trainNo == trainNo)&&(identical(other.trainTypeName, trainTypeName) || other.trainTypeName == trainTypeName)&&(identical(other.departureTime, departureTime) || other.departureTime == departureTime)&&(identical(other.arrivalTime, arrivalTime) || other.arrivalTime == arrivalTime)&&(identical(other.travelTime, travelTime) || other.travelTime == travelTime)&&(identical(other.fare, fare) || other.fare == fare));
+  final _this = this as Train;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Train&&(identical(other.trainNo, _this.trainNo) || other.trainNo == _this.trainNo)&&(identical(other.trainTypeName, _this.trainTypeName) || other.trainTypeName == _this.trainTypeName)&&(identical(other.departureTime, _this.departureTime) || other.departureTime == _this.departureTime)&&(identical(other.arrivalTime, _this.arrivalTime) || other.arrivalTime == _this.arrivalTime)&&(identical(other.travelTime, _this.travelTime) || other.travelTime == _this.travelTime)&&(identical(other.fare, _this.fare) || other.fare == _this.fare));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,trainNo,trainTypeName,departureTime,arrivalTime,travelTime,fare);
+int get hashCode {
+  final _this = this as Train;
+  return Object.hash(runtimeType,_this.trainNo,_this.trainTypeName,_this.departureTime,_this.arrivalTime,_this.travelTime,_this.fare);
+}
 
 @override
 String toString() {
-  return 'Train(trainNo: $trainNo, trainTypeName: $trainTypeName, departureTime: $departureTime, arrivalTime: $arrivalTime, travelTime: $travelTime, fare: $fare)';
+  final _this = this as Train;
+  return 'Train(trainNo: ${_this.trainNo}, trainTypeName: ${_this.trainTypeName}, departureTime: ${_this.departureTime}, arrivalTime: ${_this.arrivalTime}, travelTime: ${_this.travelTime}, fare: ${_this.fare})';
 }
 
 
@@ -64,7 +70,7 @@ class _$TrainCopyWithImpl<$Res>
 /// Create a copy of Train
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? trainNo = null,Object? trainTypeName = null,Object? departureTime = null,Object? arrivalTime = null,Object? travelTime = null,Object? fare = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Train(
 trainNo: null == trainNo ? _self.trainNo : trainNo // ignore: cast_nullable_to_non_nullable
 as String,trainTypeName: null == trainTypeName ? _self.trainTypeName : trainTypeName // ignore: cast_nullable_to_non_nullable
 as String,departureTime: null == departureTime ? _self.departureTime : departureTime // ignore: cast_nullable_to_non_nullable
@@ -233,16 +239,18 @@ _$TrainCopyWith<_Train> get copyWith => __$TrainCopyWithImpl<_Train>(this, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Train&&(identical(other.trainNo, trainNo) || other.trainNo == trainNo)&&(identical(other.trainTypeName, trainTypeName) || other.trainTypeName == trainTypeName)&&(identical(other.departureTime, departureTime) || other.departureTime == departureTime)&&(identical(other.arrivalTime, arrivalTime) || other.arrivalTime == arrivalTime)&&(identical(other.travelTime, travelTime) || other.travelTime == travelTime)&&(identical(other.fare, fare) || other.fare == fare));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Train&&(identical(other.trainNo, trainNo) || other.trainNo == trainNo)&&(identical(other.trainTypeName, trainTypeName) || other.trainTypeName == trainTypeName)&&(identical(other.departureTime, departureTime) || other.departureTime == departureTime)&&(identical(other.arrivalTime, arrivalTime) || other.arrivalTime == arrivalTime)&&(identical(other.travelTime, travelTime) || other.travelTime == travelTime)&&(identical(other.fare, fare) || other.fare == fare));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,trainNo,trainTypeName,departureTime,arrivalTime,travelTime,fare);
+int get hashCode {
+    return Object.hash(runtimeType,trainNo,trainTypeName,departureTime,arrivalTime,travelTime,fare);
+}
 
 @override
 String toString() {
-  return 'Train(trainNo: $trainNo, trainTypeName: $trainTypeName, departureTime: $departureTime, arrivalTime: $arrivalTime, travelTime: $travelTime, fare: $fare)';
+    return 'Train(trainNo: $trainNo, trainTypeName: $trainTypeName, departureTime: $departureTime, arrivalTime: $arrivalTime, travelTime: $travelTime, fare: $fare)';
 }
 
 
