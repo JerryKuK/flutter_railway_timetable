@@ -28,7 +28,7 @@ class WidgetStationDatabase extends _$WidgetStationDatabase {
           ),
         );
 
-  WidgetStationDatabase.forTesting(QueryExecutor executor) : super(executor);
+  WidgetStationDatabase.forTesting(super.executor);
 
   @override
   int get schemaVersion => 1;

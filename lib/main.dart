@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/config/api_config.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';

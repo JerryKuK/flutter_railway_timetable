@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 
 class StationPickerModal extends StatefulWidget {
