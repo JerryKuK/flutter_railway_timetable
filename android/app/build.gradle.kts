@@ -50,6 +50,9 @@ kotlin {
 
 
 dependencies {
+    // WidgetPrefs 用 SharedPreferences.edit { }；原本只靠 Flutter embedding 間接帶入 1.2.0
+    implementation("androidx.core:core-ktx:1.19.1")
+
     // Glance Widget
     implementation("androidx.glance:glance-appwidget:1.2.0")
 

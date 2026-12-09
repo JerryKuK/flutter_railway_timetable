@@ -42,3 +42,6 @@ Status: done
 **結果**：`lintDebug` 為 `No issues found.`（18 則全部消失，「有新版可用」0 則）。Android 驗證指令 `BUILD SUCCESSFUL`，15 個 `TEST-*.xml`、88 個測試（原 79 + 新增 9）全部通過；`fvm flutter build apk --debug --dart-define-from-file=config/dev.json` 成功。重掃清單寫在 spec 的 Comments。
 
 **驗證時遇到的建置快取問題**：刪除 `drawable-v21` 後，增量建置的 `processDebugResources` 報 `drawable/launch_background not found`，`./gradlew :app:clean` 之後正常。是 AGP 資源合併的增量狀態沒跟上資料夾刪除，不是程式問題；主工作目錄合併後若遇到同樣錯誤，先 clean。
+
+- 2026-12-09 review 修正：刪除 `WidgetPrefsWriteModeTest.kt`（9 個測試）。它 mock 了 `SharedPreferences`，違反「Mock 只放在系統邊界」，spec 也寫不新增 seam；`edit { }` 預設 `commit = false` 就是 `apply()`，不需要測試守著。測試數回到 79。
+- 2026-12-09 review 修正：`WidgetPrefs.kt` 用到 `androidx.core.content.edit`，但 `build.gradle.kts` 沒宣告 core-ktx。`dependencyInsight --configuration debugCompileClasspath --dependency androidx.core:core-ktx` 顯示原本解析到 1.2.0，來源是 Flutter embedding（`io.flutter:flutter_embedding_debug` → `androidx.fragment:fragment:1.7.1`，以及 `lifecycle-viewmodel-savedstate:2.7.0`）的間接依賴。改為明確宣告 `androidx.core:core-ktx:1.19.1`：Google Maven 上最新穩定版，AAR metadata 要求 `minCompileSdk=37`、`minAndroidGradlePluginVersion=9.1.0`，與本專案 compileSdk 37、AGP 9.3.1 相容。`lintDebug` 仍為 `No issues found.`（沒有「有新版可用」）。
