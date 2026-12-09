@@ -39,7 +39,11 @@ fvm flutter run --dart-define-from-file=config/dev.json
 - [ ] App 開著時回主畫面，再點 App 圖示回來，畫面停在原本的頁面，內容正常
 - [ ] 從 App 切換器把 App 滑掉後重新開啟，看得到首頁
 
-## 五、收尾
+## 五、Xcode 建議設定
+
+- [ ] 用 Xcode 開 `ios/Runner.xcworkspace`，Issue navigator（左側欄的三角形驚嘆號圖示）不再有「Update to recommended settings」
+
+## 六、收尾
 
 - [ ] 全部通過：把這張與 `../spec.md` 的狀態改為 `done`
 - [ ] 有任何一項不過：不用排查，把看到的畫面或終端機訊息記在 Comments，交給 agent

@@ -172,4 +172,4 @@ Status: ready-for-agent
 
 - `appintentsmetadataprocessor … warning: Metadata extraction skipped, no AppIntents.framework dependency found`，來源：`ExtractAppIntentsMetadata (in target 'RunnerTests' from project 'Runner')`。
 
-GRDB 內部的 3 則編譯警告與 `pod install` 的 4 則警告都已消失。04 套用的建議設定裡，`CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES` 會讓 Runner 多出 55 則 Flutter 引擎標頭的 `-Wquoted-include-in-framework-header` 警告，已還原（詳見 05 的 Comments）。
+GRDB 內部的 3 則編譯警告與 `pod install` 的 4 則警告都已消失。04 套用建議設定時，Xcode 把 `RailwayWidgetExtension` 與 `RailwayWidgetTests` 的 `CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES`（6 行）搬到專案層級，Runner 因此繼承到，多出 55 則 Flutter 引擎標頭的 `-Wquoted-include-in-framework-header` 警告。05 刪掉專案層級那三行，review 修正再把 6 行補回兩個 target 原處，Runner 不再繼承、警告仍只有上面 1 則（詳見 05 的 Comments）。
