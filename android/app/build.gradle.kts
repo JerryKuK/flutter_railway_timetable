@@ -9,7 +9,8 @@ plugins {
 
 android {
     namespace = "com.example.flutter_railway_timetable"
-    compileSdk = flutter.compileSdkVersion
+    // OkHttp 5.5.1 的 okhttp-android 要求至少以 API 37 編譯；Flutter 預設值趕上之前固定在 37。
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -58,9 +59,9 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
 
     // Retrofit + OkHttp
-    implementation("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
@@ -69,7 +70,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
     // Real org.json for JVM unit tests (Android stubs throw "not mocked")
     testImplementation("org.json:json:20260814")
 }

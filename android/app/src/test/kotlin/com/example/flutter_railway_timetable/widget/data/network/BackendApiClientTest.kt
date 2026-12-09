@@ -3,8 +3,8 @@ package com.example.flutter_railway_timetable.widget.data.network
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -27,11 +27,11 @@ class BackendApiClientTest {
 
     @After
     fun tearDown() {
-        server.shutdown()
+        server.close()
     }
 
     private fun enqueueJson(body: String, code: Int = 200) {
-        server.enqueue(MockResponse().setResponseCode(code).setBody(body))
+        server.enqueue(MockResponse(code = code, body = body))
     }
 
     @Test
@@ -41,14 +41,14 @@ class BackendApiClientTest {
         client.fetchSchedules("TR", "1000", "4400", "2026-05-09", after = "08:15", perPage = 3)
 
         val request = server.takeRequest()
-        val url = request.requestUrl!!
+        val url = request.url
         assertEquals("/api/v1/tra/timetable", url.encodedPath)
         assertEquals("1000", url.queryParameter("from"))
         assertEquals("4400", url.queryParameter("to"))
         assertEquals("2026-05-09", url.queryParameter("date"))
         assertEquals("08:15", url.queryParameter("after"))
         assertEquals("3", url.queryParameter("per_page"))
-        assertNull(request.getHeader("Authorization"))
+        assertNull(request.headers["Authorization"])
     }
 
     @Test
@@ -57,7 +57,7 @@ class BackendApiClientTest {
 
         client.fetchSchedules("HSR", "1000", "1070", "2026-05-10", after = null, perPage = 2)
 
-        val url = server.takeRequest().requestUrl!!
+        val url = server.takeRequest().url
         assertEquals("/api/v1/thsr/timetable", url.encodedPath)
         assertEquals("2026-05-10", url.queryParameter("date"))
         assertNull(url.queryParameter("after"))
