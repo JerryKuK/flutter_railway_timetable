@@ -102,6 +102,7 @@
 		C407A3FD2FB45C2500C9644F /* Exceptions for "RailwayWidget" folder in "RailwayWidgetTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Data/AppGroup/ApiBaseUrlStore.swift,
 				Data/AppGroup/AppGroupDataSource.swift,
 				Data/Auth/TDXAuthManager.swift,
 				Data/Network/TDXAPIClient.swift,
@@ -126,6 +127,13 @@
 			);
 			target = C4FA47D42FA4728D004A915F /* RailwayWidgetExtension */;
 		};
+		C4A9B0012FC0000000A1B2C3 /* Exceptions for "RailwayWidget" folder in "Runner" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Data/AppGroup/ApiBaseUrlStore.swift,
+			);
+			target = 97C146ED1CF9000F007C117D /* Runner */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -145,6 +153,7 @@
 			exceptions = (
 				C4FA47E92FA4728E004A915F /* Exceptions for "RailwayWidget" folder in "RailwayWidgetExtension" target */,
 				C407A3FD2FB45C2500C9644F /* Exceptions for "RailwayWidget" folder in "RailwayWidgetTests" target */,
+				C4A9B0012FC0000000A1B2C3 /* Exceptions for "RailwayWidget" folder in "Runner" target */,
 			);
 			explicitFileTypes = {
 			};

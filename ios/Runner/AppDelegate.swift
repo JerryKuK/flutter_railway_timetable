@@ -28,6 +28,13 @@ import WidgetKit
             WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
           }
           result(nil)
+        case "setApiBaseUrl":
+          guard let url = call.arguments as? String else {
+            result(FlutterError(code: "INVALID_ARGUMENT", message: "setApiBaseUrl 需要一個字串", details: nil))
+            return
+          }
+          ApiBaseUrlStore().save(url)
+          result(nil)
         default:
           result(FlutterMethodNotImplemented)
         }

@@ -6,6 +6,8 @@ import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import org.json.JSONArray
 import org.json.JSONObject
 
+private const val PREFS_NAME = "com.example.flutter_railway_timetable.widget_prefs"
+
 // TR and HSR widgets share one SharedPreferences file but namespace their keys
 // via prefix. The two singletons below give each widget a typed accessor — no
 // per-call keyPrefix argument to remember or get wrong.
@@ -142,11 +144,22 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
             .putString(keyLastError(), errorMessage)
             .apply()
     }
-
-    private companion object {
-        const val PREFS_NAME = "com.example.flutter_railway_timetable.widget_prefs"
-    }
 }
 
 object WidgetPrefsTR : WidgetPrefsBase("")
 object WidgetPrefsHSR : WidgetPrefsBase("hsr_")
+
+// 後端網址由 App 啟動時經 MethodChannel 寫入，台鐵與高鐵小工具共用，
+// 所以 key 不加 tr_/hsr_ 前綴，也不屬於 WidgetPrefsBase 的各小工具狀態。
+object ApiBaseUrlPrefs {
+    private const val KEY = "api_base_url"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun save(context: Context, url: String) {
+        prefs(context).edit().putString(KEY, url).apply()
+    }
+
+    fun load(context: Context): String? = prefs(context).getString(KEY, null)
+}
