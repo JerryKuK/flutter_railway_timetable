@@ -1,12 +1,10 @@
 import Foundation
 
 struct AppGroupDataSource {
-    static let appGroupID = "group.com.jerry.railwaytimetable.widget"
-
     private let suiteName: String
     private let system: RailwaySystem
 
-    init(system: RailwaySystem, suiteName: String = Self.appGroupID) {
+    init(system: RailwaySystem, suiteName: String = AppGroup.id) {
         self.system = system
         self.suiteName = suiteName
     }

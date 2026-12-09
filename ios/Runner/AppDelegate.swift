@@ -46,7 +46,7 @@ import WidgetKit
 
   static var appGroupContainerURL: URL? {
     FileManager.default.containerURL(
-      forSecurityApplicationGroupIdentifier: "group.com.jerry.railwaytimetable.widget"
+      forSecurityApplicationGroupIdentifier: AppGroup.id
     )
   }
 }

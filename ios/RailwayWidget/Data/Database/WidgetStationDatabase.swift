@@ -9,7 +9,7 @@ final class WidgetStationDatabase {
     // conflict with the write connection held open by the main app process.
     static func make() -> WidgetStationDatabase? {
         guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: AppGroupDataSource.appGroupID
+            forSecurityApplicationGroupIdentifier: AppGroup.id
         ) else { return nil }
         let dbPath = containerURL.appendingPathComponent("widget_stations.db").path
         var config = Configuration()

@@ -9,15 +9,15 @@ struct TrainScheduleRepositoryMakeTests {
 
     @Test("沒有後端網址（還沒開過 App）：丟出錯誤碼 ERR_NO_BASE_URL")
     func missingBaseUrl_throwsNoBaseUrl() throws {
-        #expect(throws: BackendAPIError.noBaseUrl) { try TrainScheduleRepositoryImpl.make(store: freshStore()) }
-        #expect(BackendAPIError.noBaseUrl.code == "ERR_NO_BASE_URL")
+        #expect(throws: MissingBaseURLError.self) { try TrainScheduleRepositoryImpl.make(store: freshStore()) }
+        #expect(WidgetErrorCode.of(MissingBaseURLError()) == "ERR_NO_BASE_URL")
     }
 
-    @Test("後端網址是空字串：同樣丟出 noBaseUrl")
+    @Test("後端網址是空字串：同樣丟出 MissingBaseURLError")
     func emptyBaseUrl_throwsNoBaseUrl() throws {
         let store = freshStore()
         store.save("")
-        #expect(throws: BackendAPIError.noBaseUrl) { try TrainScheduleRepositoryImpl.make(store: store) }
+        #expect(throws: MissingBaseURLError.self) { try TrainScheduleRepositoryImpl.make(store: store) }
     }
 
     @Test("有後端網址：建立成功")
@@ -29,6 +29,11 @@ struct TrainScheduleRepositoryMakeTests {
 
     @Test("404 的錯誤碼是 ERR_DATE_UNAVAILABLE")
     func dateUnavailable_code() {
-        #expect(BackendAPIError.dateUnavailable.code == "ERR_DATE_UNAVAILABLE")
+        #expect(WidgetErrorCode.of(BackendAPIError.dateUnavailable) == "ERR_DATE_UNAVAILABLE")
+    }
+
+    @Test("非 2xx 的錯誤碼帶狀態碼")
+    func httpError_code() {
+        #expect(WidgetErrorCode.of(BackendAPIError.httpError(503)) == "ERR_HTTP_503")
     }
 }

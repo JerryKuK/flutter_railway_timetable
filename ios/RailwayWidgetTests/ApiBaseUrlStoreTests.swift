@@ -33,6 +33,6 @@ struct ApiBaseUrlStoreTests {
 
     @Test("預設 suite 是小工具的 App Group")
     func defaultSuite_isAppGroup() throws {
-        #expect(ApiBaseUrlStore.appGroupID == "group.com.jerry.railwaytimetable.widget")
+        #expect(AppGroup.id == "group.com.jerry.railwaytimetable.widget")
     }
 }

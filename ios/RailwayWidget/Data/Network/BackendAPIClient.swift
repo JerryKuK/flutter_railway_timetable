@@ -1,18 +1,8 @@
 import Foundation
 
 enum BackendAPIError: Error, Equatable {
-    case noBaseUrl
     case dateUnavailable
     case httpError(Int)
-
-    /// 寫進 App Group `*_widget_last_error` 的錯誤碼。
-    var code: String {
-        switch self {
-        case .noBaseUrl:            return "ERR_NO_BASE_URL"
-        case .dateUnavailable:      return "ERR_DATE_UNAVAILABLE"
-        case .httpError(let code):  return "ERR_HTTP_\(code)"
-        }
-    }
 }
 
 /// 向後端（go_railway_timetable）查班次的用戶端。
@@ -53,8 +43,8 @@ struct BackendAPIClient {
                   let arr = Self.rfc3339.date(from: train.arrivalTime)
             else { return nil }
             return TrainSchedule(
-                departureTime: TaipeiClock.nowTime(dep),
-                arrivalTime: TaipeiClock.nowTime(arr),
+                departureTime: TaipeiClock.trainTime(dep),
+                arrivalTime: TaipeiClock.trainTime(arr),
                 trainType: system == .tr ? (train.trainTypeNameZh ?? "") : "標準",
                 trainNumber: "#\(train.trainNo)",
                 fare: 0

@@ -48,4 +48,11 @@ struct TaipeiClockTests {
         let date = Date(timeIntervalSince1970: 1768496400)
         #expect(TaipeiClock.todayDate(date) == "2026-01-16")
     }
+
+    @Test("trainTime 把班次時刻以台北時間的 HH:mm 顯示，跨日照樣換算")
+    func trainTime_formatsTaipeiHourMinute() {
+        // 2026-01-15T16:30:00Z = 2026-01-16T00:30:00+08:00
+        let date = Date(timeIntervalSince1970: 1768494600)
+        #expect(TaipeiClock.trainTime(date) == "00:30")
+    }
 }

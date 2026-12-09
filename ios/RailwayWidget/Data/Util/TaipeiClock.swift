@@ -23,6 +23,11 @@ enum TaipeiClock {
         timeFormatter.string(from: date)
     }
 
+    /// 班次的出發／到達時刻，以台北時間的 HH:mm 顯示。
+    static func trainTime(_ date: Date) -> String {
+        timeFormatter.string(from: date)
+    }
+
     static func todayDate(_ date: Date = Date()) -> String {
         dateFormatter.string(from: date)
     }
