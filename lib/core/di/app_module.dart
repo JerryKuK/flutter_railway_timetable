@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import '../config/api_config.dart';
 import '../database/app_database.dart';
 import '../env/env.dart';
 import '../network/dio_client.dart';
@@ -10,6 +13,14 @@ import '../../features/timetable/data/datasource/tdx_thsr_api_service.dart';
 abstract class AppModule {
   @lazySingleton
   AppDatabase get appDatabase => AppDatabase();
+
+  /// 用 @singleton 讓 DI 初始化時就解析，缺 config 檔時 App 一啟動就報錯。
+  @singleton
+  ApiConfig get apiConfig => ApiConfig.resolve(
+        isAndroid: Platform.isAndroid,
+        baseUrl: const String.fromEnvironment('API_BASE_URL'),
+        androidBaseUrl: const String.fromEnvironment('API_BASE_URL_ANDROID'),
+      );
 
   @lazySingleton
   Dio get dio => DioClient.create(

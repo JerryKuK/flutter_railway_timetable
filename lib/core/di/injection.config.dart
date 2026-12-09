@@ -10,6 +10,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:dio/dio.dart' as _i361;
+import 'package:flutter_railway_timetable/core/config/api_config.dart' as _i916;
 import 'package:flutter_railway_timetable/core/database/app_database.dart'
     as _i974;
 import 'package:flutter_railway_timetable/core/di/app_module.dart' as _i580;
@@ -44,6 +45,7 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final appModule = _$AppModule();
+    gh.singleton<_i916.ApiConfig>(() => appModule.apiConfig);
     gh.lazySingleton<_i974.AppDatabase>(() => appModule.appDatabase);
     gh.lazySingleton<_i361.Dio>(() => appModule.dio);
     gh.lazySingleton<_i628.TdxThsrApiService>(
