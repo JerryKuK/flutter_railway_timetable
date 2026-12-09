@@ -1,6 +1,6 @@
 # 三個平台改向自家後端取資料
 
-Status: ready-for-agent
+Status: done
 
 用語依 `GLOSSARY.md`（這次新增「後端」「營運日」）。決策見 ADR-0007。
 
