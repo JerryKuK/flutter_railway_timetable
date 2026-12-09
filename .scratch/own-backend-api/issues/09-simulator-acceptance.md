@@ -1,6 +1,6 @@
 # 09: 兩個模擬器實測
 
-Status: ready-for-human
+Status: done
 
 **What to build:** 不寫程式的人工驗收。自動測試把後端換成假的，這張確認三個平台真的連得到在本機執行的後端。要啟動後端、開模擬器、操作桌面小工具，所以由使用者執行。
 
@@ -44,20 +44,30 @@ for i in $(seq 0 30); do d=$(date -v+${i}d +%F); printf "%s " $d; curl -s -o /de
 
 檢查：
 
-- [ ] 選站畫面列得出台鐵車站，縣市篩選可用；列得出高鐵車站
-- [ ] 查一條台鐵路線（例如臺北 → 高雄）：看得到班次與票價，滑到底會載入下一批，載完後停止
-- [ ] 查一條高鐵路線（例如臺北 → 左營）：看得到班次與自由座票價
-- [ ] 查第二段找到的日期：顯示「這天的時刻表尚未提供」
-- [ ] 台鐵與高鐵的桌面小工具各按一次「查詢」：顯示現在之後的 2 班
+- [x] 選站畫面列得出台鐵車站，縣市篩選可用；列得出高鐵車站
+- [x] 查一條台鐵路線（例如臺北 → 高雄）：看得到班次與票價，滑到底會載入下一批，載完後停止
+- [x] 查一條高鐵路線（例如臺北 → 左營）：看得到班次與自由座票價
+- [x] 用高鐵查第二段找到的日期（台鐵在這段日期都有資料）：顯示「這天的時刻表尚未提供」
+- [x] 台鐵與高鐵的桌面小工具各按一次「查詢」：顯示現在之後的 2 班
   - 加小工具：回主畫面，長按空白處 → 左上「+」→ 搜尋 App 名稱，加入台鐵與高鐵各一個
-- [ ] 刪除 App 後重裝，不開 App 直接加桌面小工具並按「查詢」：顯示「請先開啟 App」
+- [x] 刪除 App 後重裝，不開 App 直接加桌面小工具並按「查詢」：顯示「請先開啟 App」
   - 刪 App 時小工具會一起消失
   - 不要用 `flutter run`（會自動開 App），改成只安裝：
     ```bash
     flutter build ios --simulator --debug --dart-define-from-file=config/dev.json
     xcrun simctl install booted build/ios/iphonesimulator/Runner.app
     ```
-- [ ] 在 Xcode 打開 `ios/Runner.xcworkspace`，點 `ApiBaseUrlStore.swift` 與 `WidgetErrorCode.swift`，右側的 Target Membership 顯示正常（這兩個檔的 target 歸屬是手改 `project.pbxproj` 加的）
+- [x] 在 Xcode 打開 `ios/Runner.xcworkspace`，點 `ApiBaseUrlStore.swift` 與 `WidgetErrorCode.swift`，右側的 Target Membership 顯示正常（這兩個檔的 target 歸屬是手改 `project.pbxproj` 加的）
+  - 正常的勾選：
+
+    | 檔案 | 要勾 | 不勾 |
+    | --- | --- | --- |
+    | `ApiBaseUrlStore.swift` | Runner、RailwayWidgetExtension、RailwayWidgetTests | RunnerTests |
+    | `WidgetErrorCode.swift` | RailwayWidgetExtension、RailwayWidgetTests | Runner、RunnerTests |
+
+    App 要把後端網址寫給小工具讀，所以 `ApiBaseUrlStore.swift` 也勾 Runner；錯誤碼只有小工具用，所以 `WidgetErrorCode.swift` 不勾 Runner。
+  - 不正常：勾選與上表不同；Target Membership 區塊是空的；檔名在左側變紅色；開專案時 Xcode 警告專案檔損毀或無法讀取。
+  - 只看不改：在 Xcode 點勾選框會重寫專案檔，可能與手改的內容衝突。看到不一樣就在 `## Comments` 記下哪個檔、哪個 target。
 
 ## 四、Android 模擬器
 
@@ -67,13 +77,13 @@ Android 不經代理，直接連 `http://10.0.2.2:8080`，只要 `make run` 開�
 
 檢查：
 
-- [ ] 選站畫面列得出台鐵車站，縣市篩選可用；列得出高鐵車站
-- [ ] 查一條台鐵路線：看得到班次與票價，滑到底會載入下一批，載完後停止
-- [ ] 查一條高鐵路線：看得到班次與自由座票價
-- [ ] 查第二段找到的日期：顯示「這天的時刻表尚未提供」
-- [ ] 台鐵與高鐵的桌面小工具各按一次「查詢」：顯示現在之後的 3 班
+- [x] 選站畫面列得出台鐵車站，縣市篩選可用；列得出高鐵車站
+- [x] 查一條台鐵路線：看得到班次與票價，滑到底會載入下一批，載完後停止
+- [x] 查一條高鐵路線：看得到班次與自由座票價
+- [x] 用高鐵查第二段找到的日期（台鐵在這段日期都有資料）：顯示「這天的時刻表尚未提供」
+- [x] 台鐵與高鐵的桌面小工具各按一次「查詢」：顯示現在之後的 3 班
   - 加小工具：長按主畫面 → 小工具 → 找到 App，加入台鐵與高鐵各一個；點站名選路線後再按「查詢」
-- [ ] 清除 App 資料後，不開 App 直接按桌面小工具的「查詢」：顯示「請先開啟 App」
+- [x] 清除 App 資料後，不開 App 直接按桌面小工具的「查詢」：顯示「請先開啟 App」
   - 清資料：`adb shell pm clear com.example.flutter_railway_timetable`
   - 這也會清掉小工具存的路線；路線是空的時先點站名選好，再按「查詢」
 
@@ -82,8 +92,8 @@ Android 不經代理，直接連 `http://10.0.2.2:8080`，只要 `make run` 開�
 1. 兩個模擬器的小工具各成功查詢一次，記下小工具上的更新時間。
 2. 在終端機 B 按 `Ctrl-C` 停掉 `make run`（iOS 走的代理也會跟著連不到）。
 3. 檢查：
-   - [ ] App 重新查詢：顯示連線錯誤與重試按鈕
-   - [ ] 桌面小工具按「查詢」：顯示「查詢失敗，請稍後再試」，更新時間與第 1 步記的相同
+   - [x] App 重新查詢：顯示連線錯誤與重試按鈕
+   - [x] 桌面小工具按「查詢」：顯示「查詢失敗，請稍後再試」，更新時間與第 1 步記的相同
 4. 重新 `make run`，按 App 的重試，確認恢復正常。
 
 ## 做完之後
@@ -92,3 +102,5 @@ Android 不經代理，直接連 `http://10.0.2.2:8080`，只要 `make run` 開�
 - 全部通過就把 `Status:` 改成 `done`。
 
 ## Comments
+
+- 2026-12-09：使用者在 iOS 與 Android 模擬器完成全部檢查，皆通過。高鐵 404 日期使用 2027-01-07。
