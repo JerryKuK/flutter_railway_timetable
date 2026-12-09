@@ -23,6 +23,7 @@ fvm flutter run --dart-define-from-file=config/dev.json
 - [ ] 選站、選日期時間、切換台鐵／高鐵都照常運作，查得到班次
 - [ ] 關掉 App 再開，上次的選擇或存下的資料還在（確認資料庫寫在固定位置）
 - [ ] 桌面小工具選得到車站、顯示得出班次
+- [ ] Release 版：刪掉 App 後改跑 `fvm flutter run --release --dart-define-from-file=config/release.json`，App 能開到首頁、查得到班次。R8 會刪掉它認為沒用到的類別，JNI 從原生端反射呼叫的類別可能被誤刪；release APK 已確認建置得出來，但只有實際執行才看得出問題
 
 ## 三、iOS 模擬器
 
