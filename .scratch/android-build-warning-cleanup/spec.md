@@ -1,6 +1,6 @@
 # [Android] 清掉升級後的建置與 lint 警告
 
-Status: ready-for-agent
+Status: done
 
 升級 Flutter 3.50.2 之後的收尾，共三份 spec，這是 Android 那一份。另外兩份是 `flutter-analyze-cleanup` 與 `ios-launch-and-build-migration`。這次沒有新增領域用語，也沒有新的 ADR。
 
@@ -175,3 +175,26 @@ Status: ready-for-agent
 連帶消失的還有：`:path_provider_android` 的 `libraryVariants` obsolete 與它的 `org.jetbrains.kotlin.android` plugin usage 兩則，以及 `app/build.gradle.kts:10` 的 `Project.android(...)` 棄用（Kotlin DSL script 編譯警告，script 有快取時不會印出）。
 
 仍然存在（改動前就有，與這三個開關無關）：`Configuration.setVisible(boolean)` 棄用（AGP 9.3.1 內部的 `BasePlugin`、`SourceSetManager` 等呼叫）、`Using a Project object as a dependency notation`（Flutter 的 `PluginHandler.kt:116`）、`Task.project at execution time`（Flutter 的 `BaseFlutterTaskHelper.kt:158`）。
+
+### ticket 04：清理後的重掃（implementer）
+
+指令：`./gradlew :app:clean` 後跑 `./gradlew :app:assembleDebug --warning-mode all --rerun-tasks`（`--rerun-tasks` 讓 Flutter 的 Gradle 外掛重新編譯，才看得到它的 Kotlin 警告）與 `./gradlew :app:lintDebug`。
+
+**lintDebug**：`No issues found.`，0 則。
+
+**debug 建置剩下 13 則，沒有一則來自我們的程式**：
+
+| # | 警告 | 來源 |
+| --- | --- | --- |
+| 1–4 | `ANNOTATION_WILL_BE_APPLIED_ALSO_TO_PROPERTY_OR_FIELD`，`Deeplink.kt:13/15/17/19` | Flutter SDK（Gradle 外掛原始碼） |
+| 5–8 | `DEPRECATION` `val properties` is deprecated，`FlutterPlugin.kt:57/228/236`、`VersionFetcher.kt:60` | Flutter SDK（Gradle 外掛原始碼） |
+| 9 | `SENSELESS_COMPARISON`，`FlutterPluginUtils.kt:777` | Flutter SDK（Gradle 外掛原始碼） |
+| 10 | `Invocation of Task.project at execution time`（依 ticket 03 查證，`BaseFlutterTaskHelper.kt:158`） | Flutter SDK |
+| 11 | `Using a Project object as a dependency notation`（依 ticket 03 查證，`PluginHandler.kt:116`） | Flutter SDK |
+| 12 | `Configuration.setVisible(boolean)` deprecated | 第三方：AGP 9.3.1 內部。堆疊最上層顯示 `build.gradle.kts:16`，那是我們的 `evaluationDependsOn(":app")` 觸發 `:app` 的設定階段，實際呼叫者是 AGP |
+| 13 | `path_provider_android` 2.2.19 的 AndroidManifest 仍寫 `package=` | 第三方套件（這條分支沒有 Flutter 端的升版，照實記錄） |
+
+**與 spec 預期的差異**：
+- spec 預期 Flutter SDK 6 則（Kotlin 5 則 + `Task.project`）。這次 Flutter 外掛的 Kotlin 警告數到 9 則，加上 `Task.project` 與 `Project` 當依賴寫法，共 11 則都屬「預期一定會剩下的」Flutter SDK 警告。Kotlin 的則數差異推測是先前的掃描沒有強制重新編譯外掛、只看到部分輸出。
+- `Configuration.setVisible`（AGP）不在 spec 原本的清單中，ticket 03 已記錄它在改動前就存在，同樣歸為修不掉、要等上游。
+- `path_provider_android` 這次只看到 1 則（manifest 的 `package=`），不是 spec 寫的 3 則；等 `flutter-analyze-cleanup` 升版後應該消失。

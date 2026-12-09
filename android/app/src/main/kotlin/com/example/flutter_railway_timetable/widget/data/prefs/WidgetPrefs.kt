@@ -1,6 +1,7 @@
 package com.example.flutter_railway_timetable.widget.data.prefs
 
 import android.content.Context
+import androidx.core.content.edit
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import org.json.JSONArray
@@ -46,7 +47,7 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
             put("toId", route.toId)
             put("system", route.system)
         }
-        prefs(context).edit().putString(keyRoute(), obj.toString()).apply()
+        prefs(context).edit { putString(keyRoute(), obj.toString()) }
     }
 
     fun loadSchedules(context: Context): List<WidgetSchedule> {
@@ -75,31 +76,31 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
                 put("num", s.num)
             })
         }
-        prefs(context).edit().putString(keySchedules(), arr.toString()).apply()
+        prefs(context).edit { putString(keySchedules(), arr.toString()) }
     }
 
     fun loadLastError(context: Context): String? =
         prefs(context).getString(keyLastError(), null)
 
     fun saveLastError(context: Context, error: String?) {
-        prefs(context).edit().apply {
+        prefs(context).edit {
             if (error != null) putString(keyLastError(), error)
             else remove(keyLastError())
-        }.apply()
+        }
     }
 
     fun loadLastUpdate(context: Context): String =
         prefs(context).getString(keyLastUpdate(), "") ?: ""
 
     fun saveLastUpdate(context: Context, time: String) {
-        prefs(context).edit().putString(keyLastUpdate(), time).apply()
+        prefs(context).edit { putString(keyLastUpdate(), time) }
     }
 
     fun loadPickerMode(context: Context): String =
         prefs(context).getString(keyPickerMode(), "home") ?: "home"
 
     fun savePickerMode(context: Context, mode: String) {
-        prefs(context).edit().putString(keyPickerMode(), mode).apply()
+        prefs(context).edit { putString(keyPickerMode(), mode) }
     }
 
     // One-edit batch for a successful refresh: route + schedules + lastUpdate +
@@ -129,20 +130,20 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
             }
         }.toString()
 
-        prefs(context).edit()
-            .putString(keyRoute(), routeJson)
-            .putString(keySchedules(), schedulesJson)
-            .putString(keyLastUpdate(), lastUpdate)
-            .remove(keyLastError())
-            .apply()
+        prefs(context).edit {
+            putString(keyRoute(), routeJson)
+            putString(keySchedules(), schedulesJson)
+            putString(keyLastUpdate(), lastUpdate)
+            remove(keyLastError())
+        }
     }
 
     // One-edit batch for a failed refresh: clear schedules + write error.
     fun saveRefreshError(context: Context, errorMessage: String) {
-        prefs(context).edit()
-            .putString(keySchedules(), "[]")
-            .putString(keyLastError(), errorMessage)
-            .apply()
+        prefs(context).edit {
+            putString(keySchedules(), "[]")
+            putString(keyLastError(), errorMessage)
+        }
     }
 }
 
@@ -158,7 +159,7 @@ object ApiBaseUrlPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun save(context: Context, url: String) {
-        prefs(context).edit().putString(KEY, url).apply()
+        prefs(context).edit { putString(KEY, url) }
     }
 
     fun load(context: Context): String? = prefs(context).getString(KEY, null)
