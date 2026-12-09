@@ -1,0 +1,34 @@
+import Testing
+import Foundation
+
+@Suite("TrainScheduleRepositoryImpl.make — 後端網址從 App Group 讀")
+struct TrainScheduleRepositoryMakeTests {
+
+    // 每個測試用獨立的 suite，避免互相污染。
+    private func freshStore() -> ApiBaseUrlStore { ApiBaseUrlStore(suiteName: "test.\(UUID().uuidString)") }
+
+    @Test("沒有後端網址（還沒開過 App）：丟出錯誤碼 ERR_NO_BASE_URL")
+    func missingBaseUrl_throwsNoBaseUrl() throws {
+        #expect(throws: BackendAPIError.noBaseUrl) { try TrainScheduleRepositoryImpl.make(store: freshStore()) }
+        #expect(BackendAPIError.noBaseUrl.code == "ERR_NO_BASE_URL")
+    }
+
+    @Test("後端網址是空字串：同樣丟出 noBaseUrl")
+    func emptyBaseUrl_throwsNoBaseUrl() throws {
+        let store = freshStore()
+        store.save("")
+        #expect(throws: BackendAPIError.noBaseUrl) { try TrainScheduleRepositoryImpl.make(store: store) }
+    }
+
+    @Test("有後端網址：建立成功")
+    func baseUrlPresent_makesRepository() throws {
+        let store = freshStore()
+        store.save("https://localhost:8443")
+        _ = try TrainScheduleRepositoryImpl.make(store: store)
+    }
+
+    @Test("404 的錯誤碼是 ERR_DATE_UNAVAILABLE")
+    func dateUnavailable_code() {
+        #expect(BackendAPIError.dateUnavailable.code == "ERR_DATE_UNAVAILABLE")
+    }
+}

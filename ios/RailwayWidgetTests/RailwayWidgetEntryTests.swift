@@ -30,4 +30,34 @@ struct RailwayWidgetEntryTests {
         #expect(entry.pickerMode == "none")
         #expect(entry.lastError == nil)
     }
+
+    // MARK: - 錯誤碼對應的顯示字樣
+
+    private func entry(lastError: String?) -> RailwayWidgetEntry {
+        let p = RailwayWidgetEntry.trPlaceholder
+        return RailwayWidgetEntry(
+            date: p.date, route: p.route, schedules: [], pickerMode: "none",
+            lastError: lastError, pickerStations: [], lastUpdate: nil
+        )
+    }
+
+    @Test("ERR_NO_BASE_URL 顯示「請先開啟 App」")
+    func noBaseUrl_message() {
+        #expect(entry(lastError: "ERR_NO_BASE_URL").errorMessage == "請先開啟 App")
+    }
+
+    @Test("ERR_DATE_UNAVAILABLE 顯示「這天的時刻表尚未提供」")
+    func dateUnavailable_message() {
+        #expect(entry(lastError: "ERR_DATE_UNAVAILABLE").errorMessage == "這天的時刻表尚未提供")
+    }
+
+    @Test("其他錯誤碼沿用現有顯示（原樣顯示錯誤碼）")
+    func otherError_showsCodeAsIs() {
+        #expect(entry(lastError: "ERR_HTTP_503").errorMessage == "ERR_HTTP_503")
+    }
+
+    @Test("沒有錯誤時 errorMessage 是 nil")
+    func noError_nil() {
+        #expect(entry(lastError: nil).errorMessage == nil)
+    }
 }

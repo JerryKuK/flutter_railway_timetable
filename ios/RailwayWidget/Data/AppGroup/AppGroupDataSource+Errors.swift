@@ -5,13 +5,8 @@ extension AppGroupDataSource {
     /// while clearing schedules so the widget shows the error state.
     func recordFetchError(_ error: Error) {
         let message: String
-        if let auth = error as? TDXAuthError {
-            message = "ERR_AUTH: \(auth)"
-        } else if let api = error as? TDXAPIError {
-            switch api {
-            case .httpError(let code): message = "ERR_HTTP_\(code)"
-            case .invalidURL:          message = "ERR_INVALID_URL"
-            }
+        if let api = error as? BackendAPIError {
+            message = api.code
         } else {
             message = "ERR: \(error.localizedDescription)"
         }

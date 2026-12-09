@@ -45,16 +45,4 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
-
-  # Re-inject Secrets.xcconfig into widget extension pod xcconfigs.
-  # CocoaPods replaces the base config with its own xcconfig, so we add
-  # an explicit #include so TDX_CLIENT_ID / TDX_CLIENT_SECRET are expanded.
-  secrets_include = '#include "../../../RailwayWidget/Secrets.xcconfig"'
-  %w[debug release profile].each do |config|
-    path = "#{installer.sandbox.root}/Target Support Files/Pods-RailwayWidgetExtension/Pods-RailwayWidgetExtension.#{config}.xcconfig"
-    next unless File.exist?(path)
-    content = File.read(path)
-    next if content.include?(secrets_include)
-    File.write(path, "#{secrets_include}\n#{content}")
-  end
 end

@@ -107,7 +107,7 @@ struct MediumWidgetView: View {
 
             // Train rows
             if entry.schedules.isEmpty {
-                if let err = entry.lastError {
+                if let err = entry.errorMessage {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 11))

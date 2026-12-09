@@ -7,9 +7,5 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
-	<key>TDX_CLIENT_ID</key>
-	<string>$(TDX_CLIENT_ID)</string>
-	<key>TDX_CLIENT_SECRET</key>
-	<string>$(TDX_CLIENT_SECRET)</string>
 </dict>
 </plist>

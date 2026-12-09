@@ -1,108 +1,85 @@
 import Foundation
 
-enum TDXAPIError: Error {
-    case invalidURL
+enum BackendAPIError: Error, Equatable {
+    case noBaseUrl
+    case dateUnavailable
     case httpError(Int)
+
+    /// 寫進 App Group `*_widget_last_error` 的錯誤碼。
+    var code: String {
+        switch self {
+        case .noBaseUrl:            return "ERR_NO_BASE_URL"
+        case .dateUnavailable:      return "ERR_DATE_UNAVAILABLE"
+        case .httpError(let code):  return "ERR_HTTP_\(code)"
+        }
+    }
 }
 
-struct TDXAPIClient {
-    private static let base = "https://tdx.transportdata.tw"
+/// 向後端（go_railway_timetable）查班次的用戶端。
+struct BackendAPIClient {
+    /// 網路層：測試時傳入假的實作，預設是共用的 URLSession。
+    typealias Transport = (URLRequest) async throws -> (Data, URLResponse)
 
-    // MARK: - TRA
-    // Flutter: GET /api/basic/v3/Rail/TRA/DailyTrainTimetable/OD/{origin}/to/{destination}/{trainDate}?$format=JSON
-    // Response: { "TrainTimetables": [ { "TrainInfo": {...}, "StopTimes": [origin, dest] } ] }
-    // StopTimes[0] = origin stop, StopTimes[last] = destination stop (OD endpoint)
-    func fetchTRASchedule(from: String, to: String, date: String, token: String) async throws -> [TrainSchedule] {
-        let path = "/api/basic/v3/Rail/TRA/DailyTrainTimetable/OD/\(from)/to/\(to)/\(date)"
-        let data = try await get(path: path, token: token)
+    private let baseURL: String
+    private let transport: Transport
 
-        struct MultiName: Decodable { let Zh_tw: String? }
-        struct StopTime: Decodable {
-            let StationID: String
-            let DepartureTime: String
-            let ArrivalTime: String
-        }
-        struct TrainInfoItem: Decodable {
-            let TrainNo: String
-            let TrainTypeName: MultiName?
-        }
-        struct TimetableItem: Decodable {
-            let TrainInfo: TrainInfoItem?
-            let StopTimes: [StopTime]
-        }
-        struct Response: Decodable {
-            let TrainTimetables: [TimetableItem]
-        }
+    init(baseURL: String, transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
+        self.baseURL = baseURL
+        self.transport = transport
+    }
 
-        let response = try JSONDecoder().decode(Response.self, from: data)
-        return response.TrainTimetables.compactMap { item in
-            // OD endpoint: StopTimes[0] = origin, StopTimes[last] = destination
-            guard let origin = item.StopTimes.first,
-                  let dest = item.StopTimes.last,
-                  item.StopTimes.count >= 2
+    func fetchSchedules(
+        system: RailwaySystem, from: String, to: String, date: String, after: String?, perPage: Int
+    ) async throws -> [TrainSchedule] {
+        let segment = system == .tr ? "tra" : "thsr"
+        var components = URLComponents(string: baseURL + "/api/v1/\(segment)/timetable")!
+        var query = [
+            URLQueryItem(name: "from", value: from),
+            URLQueryItem(name: "to", value: to),
+            URLQueryItem(name: "date", value: date),
+        ]
+        if let after { query.append(URLQueryItem(name: "after", value: after)) }
+        query.append(URLQueryItem(name: "per_page", value: String(perPage)))
+        components.queryItems = query
+
+        let (data, response) = try await transport(URLRequest(url: components.url!))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 404 { throw BackendAPIError.dateUnavailable }
+        guard (200..<300).contains(status) else { throw BackendAPIError.httpError(status) }
+
+        let trains = try JSONDecoder().decode(TimetableResponse.self, from: data).trains
+        return trains.compactMap { train in
+            guard let dep = Self.rfc3339.date(from: train.departureTime),
+                  let arr = Self.rfc3339.date(from: train.arrivalTime)
             else { return nil }
             return TrainSchedule(
-                departureTime: String(origin.DepartureTime.prefix(5)),
-                arrivalTime: String(dest.ArrivalTime.prefix(5)),
-                trainType: item.TrainInfo?.TrainTypeName?.Zh_tw ?? "",
-                trainNumber: "#\(item.TrainInfo?.TrainNo ?? "")",
+                departureTime: TaipeiClock.nowTime(dep),
+                arrivalTime: TaipeiClock.nowTime(arr),
+                trainType: system == .tr ? (train.trainTypeNameZh ?? "") : "標準",
+                trainNumber: "#\(train.trainNo)",
                 fare: 0
             )
         }
     }
 
-    // MARK: - HSR
-    // Flutter: GET /api/basic/v2/Rail/THSR/DailyTimetable/OD/{origin}/to/{destination}/{trainDate}?$format=JSON
-    // Response: DIRECT ARRAY (no wrapper object) — List<TdxThsrDailyTrainDto>
-    // Note: TDX v2 THSR DailyTimetable OD API NESTS TrainNo & TrainTypeName inside a `DailyTrainInfo` object.
-    //       OriginStopTime / DestinationStopTime remain top-level.
-    func fetchHSRSchedule(from: String, to: String, date: String, token: String) async throws -> [TrainSchedule] {
-        let path = "/api/basic/v2/Rail/THSR/DailyTimetable/OD/\(from)/to/\(to)/\(date)"
-        let data = try await get(path: path, token: token)
+    private static let rfc3339 = ISO8601DateFormatter()
 
-        let items = try JSONDecoder().decode([HSRDailyTrain].self, from: data)
-        return items.compactMap { item in
-            guard let dep = item.OriginStopTime?.DepartureTime,
-                  let arr = item.DestinationStopTime?.ArrivalTime,
-                  !dep.isEmpty, !arr.isEmpty
-            else { return nil }
-            return TrainSchedule(
-                departureTime: String(dep.prefix(5)),
-                arrivalTime: String(arr.prefix(5)),
-                trainType: item.DailyTrainInfo?.TrainTypeName?.Zh_tw ?? "標準",
-                trainNumber: "#\(item.DailyTrainInfo?.TrainNo ?? "")",
-                fare: 0
-            )
+    // 只宣告用到的欄位：後端多給或少給其他欄位都不影響解碼。
+    private struct TimetableResponse: Decodable {
+        let trains: [Train]
+    }
+
+    private struct Train: Decodable {
+        let trainNo: String
+        let trainTypeNameZh: String?  // 高鐵沒有
+        let departureTime: String
+        let arrivalTime: String
+
+        enum CodingKeys: String, CodingKey {
+            case trainNo = "train_no"
+            case trainTypeNameZh = "train_type_name_zh"
+            case departureTime = "departure_time"
+            case arrivalTime = "arrival_time"
         }
-    }
-
-    // HSR DailyTimetable OD response item (file-scoped so tests can reach it)
-    struct HSRMultiName: Decodable { let Zh_tw: String? }
-    struct HSRStopTime: Decodable {
-        let DepartureTime: String
-        let ArrivalTime: String
-    }
-    struct HSRTrainInfo: Decodable {
-        let TrainNo: String
-        let TrainTypeName: HSRMultiName?
-    }
-    struct HSRDailyTrain: Decodable {
-        let DailyTrainInfo: HSRTrainInfo?
-        let OriginStopTime: HSRStopTime?
-        let DestinationStopTime: HSRStopTime?
-    }
-
-    // MARK: - Shared HTTP (adds $format=JSON like Flutter does)
-    private func get(path: String, token: String) async throws -> Data {
-        var components = URLComponents(string: Self.base + path)!
-        components.queryItems = [URLQueryItem(name: "$format", value: "JSON")]
-        guard let url = components.url else { throw TDXAPIError.invalidURL }
-        var request = URLRequest(url: url)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 404 { return "[]".data(using: .utf8)! }  // HSR: 404 = no trains
-        guard (200..<300).contains(code) else { throw TDXAPIError.httpError(code) }
-        return data
     }
 }

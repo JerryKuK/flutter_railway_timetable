@@ -10,6 +10,15 @@ struct RailwayWidgetEntry: TimelineEntry {
     let pickerStations: [PickerStation]  // ordered station list for the picker, sourced from SQLite
     let lastUpdate: String?  // nil = never refreshed; otherwise "HH:mm" Asia/Taipei of the last successful API fetch
 
+    /// 錯誤狀態要顯示的字樣：認得的錯誤碼換成說明，其餘沿用原樣顯示錯誤碼。
+    var errorMessage: String? {
+        switch lastError {
+        case "ERR_NO_BASE_URL":      return "請先開啟 App"
+        case "ERR_DATE_UNAVAILABLE": return "這天的時刻表尚未提供"
+        default:                     return lastError
+        }
+    }
+
     static let trPlaceholderRoute = WidgetRoute(
         system: .tr, fromId: "1000", fromName: "臺北", toId: "4400", toName: "高雄"
     )

@@ -1,25 +1,19 @@
 import Foundation
 
 struct TrainScheduleRepositoryImpl: TrainScheduleRepository {
-    private let authManager: TDXAuthManager
-    private let apiClient: TDXAPIClient
+    private let apiClient: BackendAPIClient
 
-    // Returns nil if TDX credentials are missing (xcconfig not linked).
-    static func make() -> TrainScheduleRepositoryImpl? {
-        guard let auth = try? TDXAuthManager() else { return nil }
-        return TrainScheduleRepositoryImpl(authManager: auth, apiClient: TDXAPIClient())
+    /// 後端網址從 App Group 讀；還沒開過 App（沒有或是空字串）時丟出 `.noBaseUrl`，不發出任何請求。
+    static func make(store: ApiBaseUrlStore = ApiBaseUrlStore()) throws -> TrainScheduleRepositoryImpl {
+        guard let baseURL = store.load(), !baseURL.isEmpty else { throw BackendAPIError.noBaseUrl }
+        return TrainScheduleRepositoryImpl(apiClient: BackendAPIClient(baseURL: baseURL))
     }
 
-    private init(authManager: TDXAuthManager, apiClient: TDXAPIClient) {
-        self.authManager = authManager
+    init(apiClient: BackendAPIClient) {
         self.apiClient = apiClient
     }
 
-    func getNextTrains(from: String, to: String, system: RailwaySystem, date: String) async throws -> [TrainSchedule] {
-        let token = try await authManager.validToken()
-        switch system {
-        case .tr:  return try await apiClient.fetchTRASchedule(from: from, to: to, date: date, token: token)
-        case .hsr: return try await apiClient.fetchHSRSchedule(from: from, to: to, date: date, token: token)
-        }
+    func getTrains(from: String, to: String, system: RailwaySystem, date: String, after: String?, limit: Int) async throws -> [TrainSchedule] {
+        try await apiClient.fetchSchedules(system: system, from: from, to: to, date: date, after: after, perPage: limit)
     }
 }

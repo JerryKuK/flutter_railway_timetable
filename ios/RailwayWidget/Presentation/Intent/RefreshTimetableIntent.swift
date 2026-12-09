@@ -9,17 +9,10 @@ struct RefreshTimetableIntent: AppIntent {
         let ds = AppGroupDataSource(system: .tr)
         let route = ds.loadRoute() ?? RailwayWidgetEntry.trPlaceholderRoute
 
-        guard let repo = TrainScheduleRepositoryImpl.make() else {
-            ds.saveRefreshError("ERR_NO_CREDENTIALS")
-            WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
-            return .result()
-        }
-
-        let useCase = GetNextTrainsUseCase(repository: repo)
-        let date = TaipeiClock.todayDate()
         do {
-            let schedules = try await useCase.execute(
-                from: route.fromId, to: route.toId, system: route.system, date: date
+            let repo = try TrainScheduleRepositoryImpl.make()
+            let schedules = try await GetNextTrainsUseCase(repository: repo).execute(
+                from: route.fromId, to: route.toId, system: route.system
             )
             ds.saveRefreshResult(route: route, schedules: schedules, lastUpdate: TaipeiClock.nowTime())
         } catch {
