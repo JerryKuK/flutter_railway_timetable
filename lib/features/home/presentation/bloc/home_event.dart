@@ -9,6 +9,7 @@ part 'home_event.freezed.dart';
 abstract class HomeEvent with _$HomeEvent {
   const factory HomeEvent.switchRailwayType(RailwayType type) =
       SwitchRailwayType;
+  const factory HomeEvent.switchToTransfer() = SwitchToTransfer;
   const factory HomeEvent.swapStations() = SwapStations;
   const factory HomeEvent.updateDate(String date) = UpdateDate;
   const factory HomeEvent.updateTime(String time) = UpdateTime;

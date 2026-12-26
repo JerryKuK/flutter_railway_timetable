@@ -7,6 +7,7 @@ import '../database/app_database.dart';
 import '../network/dio_client.dart';
 import '../../features/timetable/data/datasource/thsr_api_service.dart';
 import '../../features/timetable/data/datasource/tra_api_service.dart';
+import '../../features/transfer/data/datasource/transfer_api_service.dart';
 
 @module
 abstract class AppModule {
@@ -31,4 +32,7 @@ abstract class AppModule {
   @lazySingleton
   ThsrApiService thsrApiService(Dio dio) =>
       ThsrApiService(dio);
+
+  @lazySingleton
+  TransferApiService transferApiService(Dio dio) => TransferApiService(dio);
 }
