@@ -5,6 +5,7 @@ import '../../features/transfer/domain/entity/transfer_query.dart';
 import '../../features/transfer/domain/repository/transfer_memory_repository.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
+import '../cubit/picked_date_time_cubit.dart';
 import '../cubit/railway_type_cubit.dart';
 import '../cubit/transfer_segment_cubit.dart';
 import '../di/injection.dart';
@@ -48,6 +49,7 @@ class AppShell extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => RailwayTypeCubit()),
         BlocProvider(create: (_) => TransferSegmentCubit()),
+        BlocProvider(create: (_) => PickedDateTimeCubit()),
         // 放在分頁之上，切到其他分頁再回首頁時方向與三個車站都還在。
         // 建立時就會帶回記憶並取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
         BlocProvider(

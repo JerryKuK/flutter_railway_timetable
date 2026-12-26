@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -167,6 +169,181 @@ void main() {
         const TransferResultState.error('連線逾時，請檢查網路後重試'),
         const TransferResultState.loading(),
         _loaded([_firstLeg('1')], expandedIndex: 0),
+      ],
+    );
+  });
+
+  group('載入下一頁', () {
+    blocTest<TransferResultBloc, TransferResultState>(
+      '新的第一段接在後面，全部載完後不再載，展開的那個不變',
+      build: buildBloc,
+      setUp: () {
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 1))
+            .thenAnswer((_) async => TransferPage(
+                firstLegs: [_firstLeg('1'), _firstLeg('2')], total: 3));
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 2))
+            .thenAnswer((_) async =>
+                TransferPage(firstLegs: [_firstLeg('3')], total: 3));
+      },
+      act: (bloc) async {
+        bloc.add(const TransferResultEvent.load(_traToHsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.loadNextPage());
+      },
+      skip: 2,
+      expect: () => [
+        TransferResultState.loaded(
+          PagingState<int, TransferFirstLeg>(
+            pages: [
+              [_firstLeg('1'), _firstLeg('2')],
+            ],
+            keys: const [1],
+            isLoading: true,
+          ),
+          expandedIndex: 0,
+        ),
+        TransferResultState.loaded(
+          PagingState<int, TransferFirstLeg>(
+            pages: [
+              [_firstLeg('1'), _firstLeg('2')],
+              [_firstLeg('3')],
+            ],
+            keys: const [1, 2],
+            hasNextPage: false,
+          ),
+          expandedIndex: 0,
+        ),
+      ],
+      verify: (_) =>
+          verifyNever(mockRepository.getTransferTimetable(any, page: 3)),
+    );
+
+    blocTest<TransferResultBloc, TransferResultState>(
+      '失敗時保留已載入的第一段並記下錯誤，再載入一次成功後接上',
+      build: buildBloc,
+      setUp: () {
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 1))
+            .thenAnswer((_) async =>
+                TransferPage(firstLegs: [_firstLeg('1')], total: 2));
+        var calls = 0;
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 2))
+            .thenAnswer((_) async {
+          calls++;
+          if (calls == 1) {
+            throw DioException(
+              requestOptions: RequestOptions(path: ''),
+              type: DioExceptionType.connectionTimeout,
+            );
+          }
+          return TransferPage(firstLegs: [_firstLeg('2')], total: 2);
+        });
+      },
+      act: (bloc) async {
+        bloc.add(const TransferResultEvent.load(_traToHsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.loadNextPage());
+      },
+      skip: 3,
+      expect: () => [
+        TransferResultState.loaded(
+          PagingState<int, TransferFirstLeg>(
+            pages: [
+              [_firstLeg('1')],
+            ],
+            keys: const [1],
+            error: '連線逾時，請檢查網路後重試',
+          ),
+          expandedIndex: 0,
+        ),
+        TransferResultState.loaded(
+          PagingState<int, TransferFirstLeg>(
+            pages: [
+              [_firstLeg('1')],
+            ],
+            keys: const [1],
+            isLoading: true,
+          ),
+          expandedIndex: 0,
+        ),
+        TransferResultState.loaded(
+          PagingState<int, TransferFirstLeg>(
+            pages: [
+              [_firstLeg('1')],
+              [_firstLeg('2')],
+            ],
+            keys: const [1, 2],
+            hasNextPage: false,
+          ),
+          expandedIndex: 0,
+        ),
+      ],
+    );
+
+    for (final fails in [false, true]) {
+      late Completer<TransferPage> nextPage;
+      blocTest<TransferResultBloc, TransferResultState>(
+        '載入期間展開另一個，${fails ? '失敗' : '成功'}後仍是旅客展開的那個',
+        build: buildBloc,
+        setUp: () {
+          nextPage = Completer<TransferPage>();
+          when(mockRepository.getTransferTimetable(_traToHsr, page: 1))
+              .thenAnswer((_) async => TransferPage(
+                  firstLegs: [_firstLeg('1'), _firstLeg('2')], total: 3));
+          when(mockRepository.getTransferTimetable(_traToHsr, page: 2))
+              .thenAnswer((_) => nextPage.future);
+        },
+        act: (bloc) async {
+          bloc.add(const TransferResultEvent.load(_traToHsr));
+          await Future<void>.delayed(Duration.zero);
+          bloc.add(const TransferResultEvent.loadNextPage());
+          await Future<void>.delayed(Duration.zero);
+          bloc.add(const TransferResultEvent.toggleFirstLeg(1));
+          await Future<void>.delayed(Duration.zero);
+          if (fails) {
+            nextPage.completeError(Exception('連線失敗'));
+          } else {
+            nextPage.complete(
+                TransferPage(firstLegs: [_firstLeg('3')], total: 3));
+          }
+        },
+        skip: 4,
+        expect: () => [
+          isA<TransferResultLoaded>()
+              .having((s) => s.expandedIndex, 'expandedIndex', 1)
+              .having((s) => s.paging.isLoading, 'isLoading', false)
+              .having((s) => s.paging.items!.length, '筆數', fails ? 2 : 3),
+        ],
+      );
+    }
+
+    final stalePage = Completer<TransferPage>();
+    blocTest<TransferResultBloc, TransferResultState>(
+      '載入期間重新查詢時，舊查詢的下一頁不接到新查詢上',
+      build: buildBloc,
+      setUp: () {
+        when(mockRepository.getTransferTimetable(any, page: 1)).thenAnswer(
+            (_) async => TransferPage(firstLegs: [_firstLeg('1')], total: 2));
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 2))
+            .thenAnswer((_) => stalePage.future);
+      },
+      act: (bloc) async {
+        bloc.add(const TransferResultEvent.load(_traToHsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.load(_hsrToTra));
+        await Future<void>.delayed(Duration.zero);
+        stalePage.complete(
+            TransferPage(firstLegs: [_firstLeg('old')], total: 2));
+      },
+      skip: 3,
+      expect: () => [
+        const TransferResultState.loading(),
+        _loaded([_firstLeg('1')], hasNextPage: true, expandedIndex: 0),
       ],
     );
   });

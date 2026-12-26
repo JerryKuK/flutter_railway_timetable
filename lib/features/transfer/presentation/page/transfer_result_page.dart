@@ -8,6 +8,7 @@ import '../../../timetable/presentation/widget/timetable_empty_state_widget.dart
 import '../../../timetable/presentation/widget/timetable_error_widget.dart';
 import '../../../timetable/presentation/widget/timetable_header_widget.dart';
 import '../../../timetable/presentation/widget/timetable_route_info_widget.dart';
+import '../../domain/entity/transfer_first_leg.dart';
 import '../../domain/entity/transfer_query.dart';
 import '../../domain/repository/transfer_repository.dart';
 import '../bloc/transfer_result_bloc.dart';
@@ -67,7 +68,7 @@ class _TransferResultView extends StatelessWidget {
                 loading: (_) => const SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator()),
                 ),
-                loaded: _buildFirstLegs,
+                loaded: (s) => _buildFirstLegs(context, s),
                 empty: (_) => SliverFillRemaining(
                   child: TimetableEmptyStateWidget(
                     onRetry: () => context.go('/home'),
@@ -98,21 +99,39 @@ class _TransferResultView extends StatelessWidget {
     );
   }
 
-  Widget _buildFirstLegs(TransferResultLoaded state) {
-    final firstLegs = state.paging.items!;
+  Widget _buildFirstLegs(BuildContext context, TransferResultLoaded state) {
+    final bloc = context.read<TransferResultBloc>();
+    void fetchNextPage() => bloc.add(const TransferResultEvent.loadNextPage());
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      sliver: SliverList.builder(
-        itemCount: firstLegs.length,
-        itemBuilder: (context, i) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: TransferFirstLegCardWidget(
-            query: query,
-            firstLeg: firstLegs[i],
-            isExpanded: state.expandedIndex == i,
-            onToggle: () => context
-                .read<TransferResultBloc>()
-                .add(TransferResultEvent.toggleFirstLeg(i)),
+      sliver: PagedSliverList<int, TransferFirstLeg>(
+        state: state.paging,
+        fetchNextPage: fetchNextPage,
+        builderDelegate: PagedChildBuilderDelegate<TransferFirstLeg>(
+          itemBuilder: (context, firstLeg, i) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TransferFirstLegCardWidget(
+              query: query,
+              firstLeg: firstLeg,
+              isExpanded: state.expandedIndex == i,
+              onToggle: () => bloc.add(TransferResultEvent.toggleFirstLeg(i)),
+            ),
+          ),
+          newPageErrorIndicatorBuilder: (context) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              children: [
+                Text(
+                  '載入失敗：${state.paging.error}',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                ElevatedButton(
+                  onPressed: fetchNextPage,
+                  child: const Text('重試'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

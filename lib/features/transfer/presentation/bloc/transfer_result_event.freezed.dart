@@ -56,11 +56,12 @@ extension TransferResultEventPatterns on TransferResultEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadTransferResult value)?  load,TResult Function( RetryTransferResult value)?  retry,TResult Function( ToggleFirstLeg value)?  toggleFirstLeg,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadTransferResult value)?  load,TResult Function( LoadNextTransferPage value)?  loadNextPage,TResult Function( RetryTransferResult value)?  retry,TResult Function( ToggleFirstLeg value)?  toggleFirstLeg,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case LoadTransferResult() when load != null:
-return load(_that);case RetryTransferResult() when retry != null:
+return load(_that);case LoadNextTransferPage() when loadNextPage != null:
+return loadNextPage(_that);case RetryTransferResult() when retry != null:
 return retry(_that);case ToggleFirstLeg() when toggleFirstLeg != null:
 return toggleFirstLeg(_that);case _:
   return orElse();
@@ -80,11 +81,12 @@ return toggleFirstLeg(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadTransferResult value)  load,required TResult Function( RetryTransferResult value)  retry,required TResult Function( ToggleFirstLeg value)  toggleFirstLeg,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadTransferResult value)  load,required TResult Function( LoadNextTransferPage value)  loadNextPage,required TResult Function( RetryTransferResult value)  retry,required TResult Function( ToggleFirstLeg value)  toggleFirstLeg,}){
 final _that = this;
 switch (_that) {
 case LoadTransferResult():
-return load(_that);case RetryTransferResult():
+return load(_that);case LoadNextTransferPage():
+return loadNextPage(_that);case RetryTransferResult():
 return retry(_that);case ToggleFirstLeg():
 return toggleFirstLeg(_that);case _:
   throw StateError('Unexpected subclass');
@@ -103,11 +105,12 @@ return toggleFirstLeg(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadTransferResult value)?  load,TResult? Function( RetryTransferResult value)?  retry,TResult? Function( ToggleFirstLeg value)?  toggleFirstLeg,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadTransferResult value)?  load,TResult? Function( LoadNextTransferPage value)?  loadNextPage,TResult? Function( RetryTransferResult value)?  retry,TResult? Function( ToggleFirstLeg value)?  toggleFirstLeg,}){
 final _that = this;
 switch (_that) {
 case LoadTransferResult() when load != null:
-return load(_that);case RetryTransferResult() when retry != null:
+return load(_that);case LoadNextTransferPage() when loadNextPage != null:
+return loadNextPage(_that);case RetryTransferResult() when retry != null:
 return retry(_that);case ToggleFirstLeg() when toggleFirstLeg != null:
 return toggleFirstLeg(_that);case _:
   return null;
@@ -126,10 +129,11 @@ return toggleFirstLeg(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( TransferQuery query)?  load,TResult Function()?  retry,TResult Function( int index)?  toggleFirstLeg,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( TransferQuery query)?  load,TResult Function()?  loadNextPage,TResult Function()?  retry,TResult Function( int index)?  toggleFirstLeg,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LoadTransferResult() when load != null:
-return load(_that.query);case RetryTransferResult() when retry != null:
+return load(_that.query);case LoadNextTransferPage() when loadNextPage != null:
+return loadNextPage();case RetryTransferResult() when retry != null:
 return retry();case ToggleFirstLeg() when toggleFirstLeg != null:
 return toggleFirstLeg(_that.index);case _:
   return orElse();
@@ -149,10 +153,11 @@ return toggleFirstLeg(_that.index);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( TransferQuery query)  load,required TResult Function()  retry,required TResult Function( int index)  toggleFirstLeg,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( TransferQuery query)  load,required TResult Function()  loadNextPage,required TResult Function()  retry,required TResult Function( int index)  toggleFirstLeg,}) {final _that = this;
 switch (_that) {
 case LoadTransferResult():
-return load(_that.query);case RetryTransferResult():
+return load(_that.query);case LoadNextTransferPage():
+return loadNextPage();case RetryTransferResult():
 return retry();case ToggleFirstLeg():
 return toggleFirstLeg(_that.index);case _:
   throw StateError('Unexpected subclass');
@@ -171,10 +176,11 @@ return toggleFirstLeg(_that.index);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( TransferQuery query)?  load,TResult? Function()?  retry,TResult? Function( int index)?  toggleFirstLeg,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( TransferQuery query)?  load,TResult? Function()?  loadNextPage,TResult? Function()?  retry,TResult? Function( int index)?  toggleFirstLeg,}) {final _that = this;
 switch (_that) {
 case LoadTransferResult() when load != null:
-return load(_that.query);case RetryTransferResult() when retry != null:
+return load(_that.query);case LoadNextTransferPage() when loadNextPage != null:
+return loadNextPage();case RetryTransferResult() when retry != null:
 return retry();case ToggleFirstLeg() when toggleFirstLeg != null:
 return toggleFirstLeg(_that.index);case _:
   return null;
@@ -260,6 +266,38 @@ $TransferQueryCopyWith<$Res> get query {
   });
 }
 }
+
+/// @nodoc
+
+
+class LoadNextTransferPage implements TransferResultEvent {
+  const LoadNextTransferPage();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LoadNextTransferPage);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'TransferResultEvent.loadNextPage()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 

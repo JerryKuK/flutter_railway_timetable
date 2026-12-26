@@ -10,6 +10,7 @@ import '../widget/date_time_row_widget.dart';
 import '../widget/recent_search_list_widget.dart';
 import '../widget/station_picker_modal.dart';
 import '../widget/railway_type_segment_widget.dart';
+import '../../../../core/cubit/picked_date_time_cubit.dart';
 import '../../../../core/cubit/railway_type_cubit.dart';
 import '../../../../core/cubit/transfer_segment_cubit.dart';
 import '../../../../core/di/injection.dart';
@@ -40,6 +41,7 @@ class HomePage extends StatelessWidget {
         initialTime: DateFormat('HH:mm').format(DateTime.now()),
         initialRailwayType: initialType,
         initialIsTransfer: initialIsTransfer,
+        pickedDateTime: context.read<PickedDateTimeCubit>().state,
       ),
       child: const _HomeView(),
     );
@@ -91,6 +93,15 @@ class _HomeView extends StatelessWidget {
           listenWhen: (prev, curr) => prev.isTransfer != curr.isTransfer,
           listener: (context, state) {
             context.read<TransferSegmentCubit>().setActive(state.isTransfer);
+          },
+        ),
+        BlocListener<HomeBloc, HomeState>(
+          listenWhen: (prev, curr) =>
+              prev.date != curr.date || prev.time != curr.time,
+          listener: (context, state) {
+            context
+                .read<PickedDateTimeCubit>()
+                .pick(date: state.date, time: state.time);
           },
         ),
         // 只在轉乘時交出車站清單，否則會提早建立 BLoC、去取轉乘站清單。

@@ -33,9 +33,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required String initialTime,
     RailwayType initialRailwayType = RailwayType.tra,
     bool initialIsTransfer = false,
+    /// 這次開 App 期間旅客選過的日期與時間；沒選過時用 [initialDate]、[initialTime]。
+    ({String date, String time})? pickedDateTime,
   }) : super(HomeState(
-          date: initialDate,
-          time: initialTime,
+          date: pickedDateTime?.date ?? initialDate,
+          time: pickedDateTime?.time ?? initialTime,
           railwayType: initialRailwayType,
           isTransfer: initialIsTransfer,
           departureStation: initialRailwayType == RailwayType.hsr
