@@ -6,12 +6,16 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i4;
 
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_memory.dart'
+    as _i8;
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_page.dart'
     as _i2;
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart'
     as _i6;
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart'
     as _i5;
+import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_memory_repository.dart'
+    as _i7;
 import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_repository.dart'
     as _i3;
 import 'package:mockito/mockito.dart' as _i1;
@@ -75,4 +79,31 @@ class MockTransferRepository extends _i1.Mock
             ),
           )
           as _i4.Future<_i2.TransferPage>);
+}
+
+/// A class which mocks [TransferMemoryRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockTransferMemoryRepository extends _i1.Mock
+    implements _i7.TransferMemoryRepository {
+  MockTransferMemoryRepository() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i4.Future<_i8.TransferMemory?> getLastSelection() =>
+      (super.noSuchMethod(
+            Invocation.method(#getLastSelection, []),
+            returnValue: _i4.Future<_i8.TransferMemory?>.value(),
+          )
+          as _i4.Future<_i8.TransferMemory?>);
+
+  @override
+  _i4.Future<void> saveLastSelection(_i8.TransferMemory? memory) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveLastSelection, [memory]),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
 }

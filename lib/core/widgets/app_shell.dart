@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/transfer/domain/entity/transfer_query.dart';
+import '../../features/transfer/domain/repository/transfer_memory_repository.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
 import '../cubit/railway_type_cubit.dart';
@@ -48,10 +49,13 @@ class AppShell extends StatelessWidget {
         BlocProvider(create: (_) => RailwayTypeCubit()),
         BlocProvider(create: (_) => TransferSegmentCubit()),
         // 放在分頁之上，切到其他分頁再回首頁時方向與三個車站都還在。
-        // 建立時就會取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
+        // 建立時就會帶回記憶並取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
         BlocProvider(
           lazy: true,
-          create: (_) => TransferSearchBloc(getIt<TransferRepository>()),
+          create: (_) => TransferSearchBloc(
+            getIt<TransferRepository>(),
+            getIt<TransferMemoryRepository>(),
+          ),
         ),
       ],
       child: BlocBuilder<RailwayTypeCubit, RailwayType>(

@@ -56,10 +56,11 @@ extension TransferSearchEventPatterns on TransferSearchEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadTransferStations value)?  loadTransferStations,TResult Function( SelectTransferStation value)?  selectTransferStation,TResult Function( StationsLoaded value)?  stationsLoaded,TResult Function( SelectTransferDeparture value)?  selectDepartureStation,TResult Function( SelectTransferArrival value)?  selectArrivalStation,TResult Function( ChangeDirection value)?  changeDirection,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RestoreMemory value)?  restoreMemory,TResult Function( LoadTransferStations value)?  loadTransferStations,TResult Function( SelectTransferStation value)?  selectTransferStation,TResult Function( StationsLoaded value)?  stationsLoaded,TResult Function( SelectTransferDeparture value)?  selectDepartureStation,TResult Function( SelectTransferArrival value)?  selectArrivalStation,TResult Function( ChangeDirection value)?  changeDirection,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case LoadTransferStations() when loadTransferStations != null:
+case RestoreMemory() when restoreMemory != null:
+return restoreMemory(_that);case LoadTransferStations() when loadTransferStations != null:
 return loadTransferStations(_that);case SelectTransferStation() when selectTransferStation != null:
 return selectTransferStation(_that);case StationsLoaded() when stationsLoaded != null:
 return stationsLoaded(_that);case SelectTransferDeparture() when selectDepartureStation != null:
@@ -83,10 +84,11 @@ return changeDirection(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadTransferStations value)  loadTransferStations,required TResult Function( SelectTransferStation value)  selectTransferStation,required TResult Function( StationsLoaded value)  stationsLoaded,required TResult Function( SelectTransferDeparture value)  selectDepartureStation,required TResult Function( SelectTransferArrival value)  selectArrivalStation,required TResult Function( ChangeDirection value)  changeDirection,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RestoreMemory value)  restoreMemory,required TResult Function( LoadTransferStations value)  loadTransferStations,required TResult Function( SelectTransferStation value)  selectTransferStation,required TResult Function( StationsLoaded value)  stationsLoaded,required TResult Function( SelectTransferDeparture value)  selectDepartureStation,required TResult Function( SelectTransferArrival value)  selectArrivalStation,required TResult Function( ChangeDirection value)  changeDirection,}){
 final _that = this;
 switch (_that) {
-case LoadTransferStations():
+case RestoreMemory():
+return restoreMemory(_that);case LoadTransferStations():
 return loadTransferStations(_that);case SelectTransferStation():
 return selectTransferStation(_that);case StationsLoaded():
 return stationsLoaded(_that);case SelectTransferDeparture():
@@ -109,10 +111,11 @@ return changeDirection(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadTransferStations value)?  loadTransferStations,TResult? Function( SelectTransferStation value)?  selectTransferStation,TResult? Function( StationsLoaded value)?  stationsLoaded,TResult? Function( SelectTransferDeparture value)?  selectDepartureStation,TResult? Function( SelectTransferArrival value)?  selectArrivalStation,TResult? Function( ChangeDirection value)?  changeDirection,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RestoreMemory value)?  restoreMemory,TResult? Function( LoadTransferStations value)?  loadTransferStations,TResult? Function( SelectTransferStation value)?  selectTransferStation,TResult? Function( StationsLoaded value)?  stationsLoaded,TResult? Function( SelectTransferDeparture value)?  selectDepartureStation,TResult? Function( SelectTransferArrival value)?  selectArrivalStation,TResult? Function( ChangeDirection value)?  changeDirection,}){
 final _that = this;
 switch (_that) {
-case LoadTransferStations() when loadTransferStations != null:
+case RestoreMemory() when restoreMemory != null:
+return restoreMemory(_that);case LoadTransferStations() when loadTransferStations != null:
 return loadTransferStations(_that);case SelectTransferStation() when selectTransferStation != null:
 return selectTransferStation(_that);case StationsLoaded() when stationsLoaded != null:
 return stationsLoaded(_that);case SelectTransferDeparture() when selectDepartureStation != null:
@@ -135,9 +138,10 @@ return changeDirection(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loadTransferStations,TResult Function( TransferStation transferStation)?  selectTransferStation,TResult Function( List<Station> traStations,  List<Station> hsrStations)?  stationsLoaded,TResult Function( Station station)?  selectDepartureStation,TResult Function( Station station)?  selectArrivalStation,TResult Function( TransferDirection direction)?  changeDirection,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  restoreMemory,TResult Function()?  loadTransferStations,TResult Function( TransferStation transferStation)?  selectTransferStation,TResult Function( List<Station> traStations,  List<Station> hsrStations)?  stationsLoaded,TResult Function( Station station)?  selectDepartureStation,TResult Function( Station station)?  selectArrivalStation,TResult Function( TransferDirection direction)?  changeDirection,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case LoadTransferStations() when loadTransferStations != null:
+case RestoreMemory() when restoreMemory != null:
+return restoreMemory();case LoadTransferStations() when loadTransferStations != null:
 return loadTransferStations();case SelectTransferStation() when selectTransferStation != null:
 return selectTransferStation(_that.transferStation);case StationsLoaded() when stationsLoaded != null:
 return stationsLoaded(_that.traStations,_that.hsrStations);case SelectTransferDeparture() when selectDepartureStation != null:
@@ -161,9 +165,10 @@ return changeDirection(_that.direction);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loadTransferStations,required TResult Function( TransferStation transferStation)  selectTransferStation,required TResult Function( List<Station> traStations,  List<Station> hsrStations)  stationsLoaded,required TResult Function( Station station)  selectDepartureStation,required TResult Function( Station station)  selectArrivalStation,required TResult Function( TransferDirection direction)  changeDirection,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  restoreMemory,required TResult Function()  loadTransferStations,required TResult Function( TransferStation transferStation)  selectTransferStation,required TResult Function( List<Station> traStations,  List<Station> hsrStations)  stationsLoaded,required TResult Function( Station station)  selectDepartureStation,required TResult Function( Station station)  selectArrivalStation,required TResult Function( TransferDirection direction)  changeDirection,}) {final _that = this;
 switch (_that) {
-case LoadTransferStations():
+case RestoreMemory():
+return restoreMemory();case LoadTransferStations():
 return loadTransferStations();case SelectTransferStation():
 return selectTransferStation(_that.transferStation);case StationsLoaded():
 return stationsLoaded(_that.traStations,_that.hsrStations);case SelectTransferDeparture():
@@ -186,9 +191,10 @@ return changeDirection(_that.direction);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loadTransferStations,TResult? Function( TransferStation transferStation)?  selectTransferStation,TResult? Function( List<Station> traStations,  List<Station> hsrStations)?  stationsLoaded,TResult? Function( Station station)?  selectDepartureStation,TResult? Function( Station station)?  selectArrivalStation,TResult? Function( TransferDirection direction)?  changeDirection,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  restoreMemory,TResult? Function()?  loadTransferStations,TResult? Function( TransferStation transferStation)?  selectTransferStation,TResult? Function( List<Station> traStations,  List<Station> hsrStations)?  stationsLoaded,TResult? Function( Station station)?  selectDepartureStation,TResult? Function( Station station)?  selectArrivalStation,TResult? Function( TransferDirection direction)?  changeDirection,}) {final _that = this;
 switch (_that) {
-case LoadTransferStations() when loadTransferStations != null:
+case RestoreMemory() when restoreMemory != null:
+return restoreMemory();case LoadTransferStations() when loadTransferStations != null:
 return loadTransferStations();case SelectTransferStation() when selectTransferStation != null:
 return selectTransferStation(_that.transferStation);case StationsLoaded() when stationsLoaded != null:
 return stationsLoaded(_that.traStations,_that.hsrStations);case SelectTransferDeparture() when selectDepartureStation != null:
@@ -201,6 +207,38 @@ return changeDirection(_that.direction);case _:
 }
 
 }
+
+/// @nodoc
+
+
+class RestoreMemory implements TransferSearchEvent {
+  const RestoreMemory();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RestoreMemory);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'TransferSearchEvent.restoreMemory()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 
