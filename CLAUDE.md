@@ -87,6 +87,13 @@ fvm flutter analyze && fvm flutter test
 
 - 執行 App 要帶 `--dart-define-from-file=config/dev.json`（正式版用 `config/release.json`）指定後端網址，沒帶時 App 一啟動就報錯。
 - 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `fvm dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
+- 改 drift 資料表結構時，把 `schemaVersion` 加一並補上升級步驟與升級測試；build_runner 不會更新升級用的檔，另外執行以下三個指令，產物一起 commit。`drift_schemas/` 裡已發佈版本的 JSON 不可改動。
+
+  ```bash
+  fvm dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/
+  fvm dart run drift_dev schema steps drift_schemas/ lib/core/database/app_database.steps.dart
+  fvm dart run drift_dev schema generate --data-classes --companions drift_schemas/ test/core/database/generated_migrations/
+  ```
 
 ### iOS 小工具（`ios/RailwayWidget/`，測試在 `ios/RailwayWidgetTests/`）
 
@@ -169,6 +176,6 @@ Single-context：根目錄的 `GLOSSARY.md` 與 `docs/adr/`，有第一筆內容
 ### code-review
 
 - Standards 與 Spec 兩個審查 subagent 以 `model: fable`、`effort: high` 啟動；改用內建 `/code-review` 時等級用 `high`。
-- 審查的 diff 排除產生檔：`git diff <fixed-point>...HEAD -- . ':(exclude)*.g.dart' ':(exclude)*.freezed.dart' ':(exclude)*.mocks.dart' ':(exclude)*.config.dart' ':(exclude)*.lock'`
+- 審查的 diff 排除產生檔：`git diff <fixed-point>...HEAD -- . ':(exclude)*.g.dart' ':(exclude)*.freezed.dart' ':(exclude)*.mocks.dart' ':(exclude)*.config.dart' ':(exclude)*.lock' ':(exclude)*.steps.dart' ':(exclude)test/core/database/generated_migrations/'`
 - Standards 的規範來源：本檔，特別是「編碼規範」。
 - Spec 軸對照 spec 的平台範圍，回報範圍內尚未實作的平台。

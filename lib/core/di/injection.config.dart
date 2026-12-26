@@ -34,6 +34,16 @@ import 'package:flutter_railway_timetable/features/timetable/domain/usecase/get_
     as _i520;
 import 'package:flutter_railway_timetable/features/timetable/presentation/bloc/timetable_bloc.dart'
     as _i6;
+import 'package:flutter_railway_timetable/features/transfer/data/datasource/transfer_api_service.dart'
+    as _i595;
+import 'package:flutter_railway_timetable/features/transfer/data/repository/drift_transfer_memory_repository.dart'
+    as _i403;
+import 'package:flutter_railway_timetable/features/transfer/data/repository/transfer_repository_impl.dart'
+    as _i855;
+import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_memory_repository.dart'
+    as _i83;
+import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_repository.dart'
+    as _i1066;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 
@@ -47,6 +57,9 @@ extension GetItInjectableX on _i174.GetIt {
     final appModule = _$AppModule();
     gh.singleton<_i916.ApiConfig>(() => appModule.apiConfig);
     gh.lazySingleton<_i974.AppDatabase>(() => appModule.appDatabase);
+    gh.lazySingleton<_i83.TransferMemoryRepository>(
+      () => _i403.DriftTransferMemoryRepository(gh<_i974.AppDatabase>()),
+    );
     gh.lazySingleton<_i433.RecentSearchRepository>(
       () => _i117.DriftRecentSearchRepository(gh<_i974.AppDatabase>()),
     );
@@ -57,8 +70,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i353.ThsrApiService>(
       () => appModule.thsrApiService(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i595.TransferApiService>(
+      () => appModule.transferApiService(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i1003.ThsrTimetableRepository>(
       () => _i778.ThsrTimetableRepositoryImpl(gh<_i353.ThsrApiService>()),
+    );
+    gh.lazySingleton<_i1066.TransferRepository>(
+      () => _i855.TransferRepositoryImpl(gh<_i595.TransferApiService>()),
     );
     gh.lazySingleton<_i275.TimetableRepository>(
       () => _i692.TimetableRepositoryImpl(gh<_i525.TraApiService>()),

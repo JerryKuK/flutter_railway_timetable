@@ -1,0 +1,188 @@
+{
+  "_meta": {
+    "description": "This file contains a serialized version of schema entities for drift.",
+    "version": "1.3.0"
+  },
+  "options": {
+    "store_date_time_values_as_text": false
+  },
+  "entities": [
+    {
+      "id": 0,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "recent_searches",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "departure_station",
+            "getter_name": "departureStation",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arrival_station",
+            "getter_name": "arrivalStation",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "departure_station_id",
+            "getter_name": "departureStationId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arrival_station_id",
+            "getter_name": "arrivalStationId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "railway_type",
+            "getter_name": "railwayType",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'tra\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "searched_at",
+            "getter_name": "searchedAt",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 1,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "last_station_selections",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "railway_type",
+            "getter_name": "railwayType",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "departure_station",
+            "getter_name": "departureStation",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arrival_station",
+            "getter_name": "arrivalStation",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "departure_station_id",
+            "getter_name": "departureStationId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arrival_station_id",
+            "getter_name": "arrivalStationId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "railway_type"
+        ]
+      }
+    }
+  ],
+  "fixed_sql": [
+    {
+      "name": "recent_searches",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"recent_searches\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"departure_station\" TEXT NOT NULL, \"arrival_station\" TEXT NOT NULL, \"departure_station_id\" TEXT NOT NULL, \"arrival_station_id\" TEXT NOT NULL, \"railway_type\" TEXT NOT NULL DEFAULT 'tra', \"searched_at\" INTEGER NOT NULL);"
+        }
+      ]
+    },
+    {
+      "name": "last_station_selections",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"last_station_selections\" (\"railway_type\" TEXT NOT NULL, \"departure_station\" TEXT NOT NULL, \"arrival_station\" TEXT NOT NULL, \"departure_station_id\" TEXT NOT NULL, \"arrival_station_id\" TEXT NOT NULL, PRIMARY KEY (\"railway_type\"));"
+        }
+      ]
+    }
+  ]
+}

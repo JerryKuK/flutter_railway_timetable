@@ -204,6 +204,85 @@ void main() {
       ],
     );
 
+    blocTest<HomeBloc, HomeState>(
+      'SwitchToTransfer 切到轉乘，鐵路系統與車站不變',
+      build: () => homeBloc,
+      act: (bloc) => bloc.add(const HomeEvent.switchToTransfer()),
+      expect: () => [
+        isA<HomeState>()
+            .having((s) => s.isTransfer, 'isTransfer', true)
+            .having((s) => s.railwayType, 'railwayType', RailwayType.tra)
+            .having((s) => s.departureStation, 'departure', '台北')
+            .having((s) => s.arrivalStation, 'arrival', '高雄'),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '從轉乘切回高鐵時離開轉乘，帶回高鐵原本記住的車站',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.getLastStationSelection('hsr')).thenAnswer((_) async => {
+          'departureStation': '台中',
+          'departureStationId': '1040',
+          'arrivalStation': '新竹',
+          'arrivalStationId': '1030',
+        });
+      },
+      act: (bloc) {
+        bloc.add(const HomeEvent.switchToTransfer());
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+      },
+      skip: 1,
+      expect: () => [
+        isA<HomeState>()
+            .having((s) => s.isTransfer, 'isTransfer', false)
+            .having((s) => s.railwayType, 'railwayType', RailwayType.hsr)
+            .having((s) => s.departureStation, 'departure', '台中')
+            .having((s) => s.arrivalStation, 'arrival', '新竹'),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '這次開 App 停在轉乘時，回首頁仍在轉乘，鐵路系統是原本停的高鐵',
+      build: () => HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+        initialRailwayType: RailwayType.hsr,
+        initialIsTransfer: true,
+      ),
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, true);
+        expect(bloc.state.railwayType, RailwayType.hsr);
+        expect(bloc.state.hsrStations, tHsrStations);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '這次開 App 選過日期或時間時，回首頁是選過的那一組，切換三格都不變',
+      build: () => HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+        pickedDateTime: (date: '2026/12/31', time: '18:30'),
+      ),
+      setUp: () => when(mockRepo.getLastStationSelection(any))
+          .thenAnswer((_) async => null),
+      act: (bloc) {
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        bloc.add(const HomeEvent.switchToTransfer());
+      },
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, true);
+        expect(bloc.state.date, '2026/12/31');
+        expect(bloc.state.time, '18:30');
+      },
+    );
+
     test('LoadStations 初始化同時載入 TRA + THSR 車站', () async {
       final bloc = HomeBloc(
         mockRepo,

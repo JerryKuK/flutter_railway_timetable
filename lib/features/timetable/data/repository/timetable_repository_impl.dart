@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import '../../domain/entity/station.dart';
-import '../../domain/entity/train.dart';
 import '../../domain/entity/train_page.dart';
 import '../../domain/repository/timetable_repository.dart';
 import '../datasource/tra_api_service.dart';
@@ -32,16 +31,7 @@ class TimetableRepositoryImpl implements TimetableRepository {
       );
       return TrainPage(
         total: response.total,
-        trains: response.trains
-            .map((t) => Train(
-                  trainNo: t.trainNo,
-                  trainTypeName: t.trainTypeNameZh,
-                  departureTime: taipeiClock(t.departureTime),
-                  arrivalTime: taipeiClock(t.arrivalTime),
-                  travelTime: travelTime(t.departureTime, t.arrivalTime),
-                  fare: t.fares?.adult,
-                ))
-            .toList(),
+        trains: response.trains.map(traTrain).toList(),
       );
     } on DioException catch (e) {
       throwTimetableError(e);
