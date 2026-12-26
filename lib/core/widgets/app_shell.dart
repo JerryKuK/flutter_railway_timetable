@@ -5,6 +5,7 @@ import '../../features/transfer/domain/entity/transfer_query.dart';
 import '../../features/transfer/domain/repository/transfer_memory_repository.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
+import '../cubit/last_search_cubit.dart';
 import '../cubit/picked_date_time_cubit.dart';
 import '../cubit/railway_type_cubit.dart';
 import '../cubit/transfer_segment_cubit.dart';
@@ -30,13 +31,15 @@ class AppShell extends StatelessWidget {
     return index < 0 ? 0 : index;
   }
 
-  /// 首頁停在轉乘、時刻表分頁顯示轉乘結果時跟第一段的鐵路系統，其餘跟旅客停的
-  /// 鐵路系統。
+  /// 時刻表分頁顯示查詢結果時跟那一筆查詢（轉乘是第一段的鐵路系統），首頁停在
+  /// 轉乘時跟第一段的鐵路系統，其餘跟旅客停的鐵路系統。
   RailwayType _tabBarRailwayType(
       BuildContext context, int currentIndex, RailwayType railwayType) {
     final extra = GoRouterState.of(context).extra as Map<String, dynamic>?;
     final transferQuery = extra?['transferQuery'] as TransferQuery?;
     if (transferQuery != null) return transferQuery.direction.firstLeg;
+    final searchedType = extra?['railwayType'] as String?;
+    if (searchedType != null) return RailwayType.values.byName(searchedType);
     final isTransfer = context.watch<TransferSegmentCubit>().state;
     if (!isTransfer || _tabs[currentIndex].path != '/home') return railwayType;
     return context.watch<TransferSearchBloc>().state.selection.direction.firstLeg;
@@ -50,6 +53,7 @@ class AppShell extends StatelessWidget {
         BlocProvider(create: (_) => RailwayTypeCubit()),
         BlocProvider(create: (_) => TransferSegmentCubit()),
         BlocProvider(create: (_) => PickedDateTimeCubit()),
+        BlocProvider(create: (_) => LastSearchCubit()),
         // 放在分頁之上，切到其他分頁再回首頁時方向與三個車站都還在。
         // 建立時就會帶回記憶並取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
         BlocProvider(
@@ -81,7 +85,15 @@ class AppShell extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
               elevation: 10,
-              onTap: (index) => context.go(_tabs[index].path),
+              onTap: (index) {
+                final path = _tabs[index].path;
+                context.go(
+                  path,
+                  extra: path == '/timetable'
+                      ? context.read<LastSearchCubit>().state
+                      : null,
+                );
+              },
               items: _tabs
                   .asMap()
                   .entries

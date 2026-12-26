@@ -31,10 +31,10 @@ final appRouter = GoRouter(
             }
             final origin = extra?['origin'] as String? ?? '';
             final destination = extra?['destination'] as String? ?? '';
-            final railwayTypeStr = extra?['railwayType'] as String? ?? 'tra';
-            final railwayType = railwayTypeStr == 'hsr'
-                ? RailwayType.hsr
-                : RailwayType.tra;
+            final railwayTypeStr = extra?['railwayType'] as String?;
+            final railwayType = railwayTypeStr == null
+                ? null
+                : RailwayType.values.byName(railwayTypeStr);
             return NoTransitionPage(
               child: TimetablePage(
                 origin: origin,

@@ -15,12 +15,17 @@ class DateTimeRowWidget extends StatelessWidget {
   });
 
   Future<void> _pickDate(BuildContext context) async {
-    final now = DateTime.now();
+    final today = DateUtils.dateOnly(DateTime.now());
+    final lastDate = DateUtils.addDaysToDate(today, 30);
+    // 選過的日期可能已經過去（例如 App 放在背景跨日），超出範圍時選擇器會出錯。
+    var initialDate = DateTime.parse(date.replaceAll('/', '-'));
+    if (initialDate.isBefore(today)) initialDate = today;
+    if (initialDate.isAfter(lastDate)) initialDate = lastDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: now,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 30)),
+      initialDate: initialDate,
+      firstDate: today,
+      lastDate: lastDate,
     );
     if (picked != null) {
       final formatted =
