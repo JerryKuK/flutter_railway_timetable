@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../../core/cubit/last_search_cubit.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../../home/presentation/widget/date_time_row_widget.dart';
@@ -313,18 +314,17 @@ class TransferSearchView extends StatelessWidget {
 
   /// 送出查詢的唯一入口，只在能查的時候呼叫。
   void _onSearch(BuildContext context, TransferSelection selection) {
-    context.go(
-      '/timetable',
-      extra: {
-        'transferQuery': TransferQuery(
-          direction: selection.direction,
-          departure: selection.departure,
-          transferStation: selection.transferStation!,
-          arrival: selection.arrival,
-          date: date.replaceAll('/', '-'),
-          time: time,
-        ),
-      },
-    );
+    final search = {
+      'transferQuery': TransferQuery(
+        direction: selection.direction,
+        departure: selection.departure,
+        transferStation: selection.transferStation!,
+        arrival: selection.arrival,
+        date: date.replaceAll('/', '-'),
+        time: time,
+      ),
+    };
+    context.read<LastSearchCubit>().remember(search);
+    context.go('/timetable', extra: search);
   }
 }

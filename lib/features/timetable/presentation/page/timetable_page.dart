@@ -25,7 +25,9 @@ class TimetablePage extends StatelessWidget {
   final String time;
   final String originName;
   final String destinationName;
-  final RailwayType railwayType;
+
+  /// 這筆查詢的鐵路系統；還沒查過就進來時是 null，頁首跟旅客停的鐵路系統。
+  final RailwayType? railwayType;
 
   const TimetablePage({
     super.key,
@@ -35,7 +37,7 @@ class TimetablePage extends StatelessWidget {
     this.time = '',
     required this.originName,
     required this.destinationName,
-    required this.railwayType,
+    this.railwayType,
   });
 
   @override
@@ -58,6 +60,7 @@ class TimetablePage extends StatelessWidget {
         destinationName: destinationName,
         date: date,
         time: time,
+        searchedType: railwayType,
       ),
     );
   }
@@ -68,18 +71,21 @@ class _TimetableView extends StatelessWidget {
   final String destinationName;
   final String date;
   final String time;
+  final RailwayType? searchedType;
 
   const _TimetableView({
     required this.originName,
     required this.destinationName,
     required this.date,
     required this.time,
+    required this.searchedType,
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<RailwayTypeCubit, RailwayType>(
-      builder: (context, railwayType) {
+      builder: (context, currentType) {
+        final railwayType = searchedType ?? currentType;
         final isHsr = railwayType == RailwayType.hsr;
         final theme = RailwayTheme.of(railwayType);
         return Scaffold(
