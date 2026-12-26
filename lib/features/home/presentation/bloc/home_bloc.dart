@@ -50,6 +50,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               : _traDefaultArrId,
         )) {
     on<SwitchRailwayType>(_onSwitchRailwayType);
+    on<SwitchToTransfer>(_onSwitchToTransfer);
     on<SwapStations>(_onSwapStations);
     on<UpdateDate>(_onUpdateDate);
     on<UpdateTime>(_onUpdateTime);
@@ -107,12 +108,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     emit(state.copyWith(
       railwayType: event.type,
+      isTransfer: false,
       departureStation: depStation,
       departureStationId: depId,
       arrivalStation: arrStation,
       arrivalStationId: arrId,
       navigateToTimetable: false,
     ));
+  }
+
+  void _onSwitchToTransfer(SwitchToTransfer event, Emitter<HomeState> emit) {
+    emit(state.copyWith(isTransfer: true));
   }
 
   void _onSwapStations(SwapStations event, Emitter<HomeState> emit) {

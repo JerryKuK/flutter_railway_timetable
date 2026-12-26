@@ -56,11 +56,12 @@ extension HomeEventPatterns on HomeEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SwitchRailwayType value)?  switchRailwayType,TResult Function( SwapStations value)?  swapStations,TResult Function( UpdateDate value)?  updateDate,TResult Function( UpdateTime value)?  updateTime,TResult Function( Search value)?  search,TResult Function( ClearHistory value)?  clearHistory,TResult Function( SelectRecentSearch value)?  selectRecentSearch,TResult Function( LoadRecentSearches value)?  loadRecentSearches,TResult Function( LoadStations value)?  loadStations,TResult Function( SelectDepartureStation value)?  selectDepartureStation,TResult Function( SelectArrivalStation value)?  selectArrivalStation,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SwitchRailwayType value)?  switchRailwayType,TResult Function( SwitchToTransfer value)?  switchToTransfer,TResult Function( SwapStations value)?  swapStations,TResult Function( UpdateDate value)?  updateDate,TResult Function( UpdateTime value)?  updateTime,TResult Function( Search value)?  search,TResult Function( ClearHistory value)?  clearHistory,TResult Function( SelectRecentSearch value)?  selectRecentSearch,TResult Function( LoadRecentSearches value)?  loadRecentSearches,TResult Function( LoadStations value)?  loadStations,TResult Function( SelectDepartureStation value)?  selectDepartureStation,TResult Function( SelectArrivalStation value)?  selectArrivalStation,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SwitchRailwayType() when switchRailwayType != null:
-return switchRailwayType(_that);case SwapStations() when swapStations != null:
+return switchRailwayType(_that);case SwitchToTransfer() when switchToTransfer != null:
+return switchToTransfer(_that);case SwapStations() when swapStations != null:
 return swapStations(_that);case UpdateDate() when updateDate != null:
 return updateDate(_that);case UpdateTime() when updateTime != null:
 return updateTime(_that);case Search() when search != null:
@@ -88,11 +89,12 @@ return selectArrivalStation(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SwitchRailwayType value)  switchRailwayType,required TResult Function( SwapStations value)  swapStations,required TResult Function( UpdateDate value)  updateDate,required TResult Function( UpdateTime value)  updateTime,required TResult Function( Search value)  search,required TResult Function( ClearHistory value)  clearHistory,required TResult Function( SelectRecentSearch value)  selectRecentSearch,required TResult Function( LoadRecentSearches value)  loadRecentSearches,required TResult Function( LoadStations value)  loadStations,required TResult Function( SelectDepartureStation value)  selectDepartureStation,required TResult Function( SelectArrivalStation value)  selectArrivalStation,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SwitchRailwayType value)  switchRailwayType,required TResult Function( SwitchToTransfer value)  switchToTransfer,required TResult Function( SwapStations value)  swapStations,required TResult Function( UpdateDate value)  updateDate,required TResult Function( UpdateTime value)  updateTime,required TResult Function( Search value)  search,required TResult Function( ClearHistory value)  clearHistory,required TResult Function( SelectRecentSearch value)  selectRecentSearch,required TResult Function( LoadRecentSearches value)  loadRecentSearches,required TResult Function( LoadStations value)  loadStations,required TResult Function( SelectDepartureStation value)  selectDepartureStation,required TResult Function( SelectArrivalStation value)  selectArrivalStation,}){
 final _that = this;
 switch (_that) {
 case SwitchRailwayType():
-return switchRailwayType(_that);case SwapStations():
+return switchRailwayType(_that);case SwitchToTransfer():
+return switchToTransfer(_that);case SwapStations():
 return swapStations(_that);case UpdateDate():
 return updateDate(_that);case UpdateTime():
 return updateTime(_that);case Search():
@@ -119,11 +121,12 @@ return selectArrivalStation(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SwitchRailwayType value)?  switchRailwayType,TResult? Function( SwapStations value)?  swapStations,TResult? Function( UpdateDate value)?  updateDate,TResult? Function( UpdateTime value)?  updateTime,TResult? Function( Search value)?  search,TResult? Function( ClearHistory value)?  clearHistory,TResult? Function( SelectRecentSearch value)?  selectRecentSearch,TResult? Function( LoadRecentSearches value)?  loadRecentSearches,TResult? Function( LoadStations value)?  loadStations,TResult? Function( SelectDepartureStation value)?  selectDepartureStation,TResult? Function( SelectArrivalStation value)?  selectArrivalStation,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SwitchRailwayType value)?  switchRailwayType,TResult? Function( SwitchToTransfer value)?  switchToTransfer,TResult? Function( SwapStations value)?  swapStations,TResult? Function( UpdateDate value)?  updateDate,TResult? Function( UpdateTime value)?  updateTime,TResult? Function( Search value)?  search,TResult? Function( ClearHistory value)?  clearHistory,TResult? Function( SelectRecentSearch value)?  selectRecentSearch,TResult? Function( LoadRecentSearches value)?  loadRecentSearches,TResult? Function( LoadStations value)?  loadStations,TResult? Function( SelectDepartureStation value)?  selectDepartureStation,TResult? Function( SelectArrivalStation value)?  selectArrivalStation,}){
 final _that = this;
 switch (_that) {
 case SwitchRailwayType() when switchRailwayType != null:
-return switchRailwayType(_that);case SwapStations() when swapStations != null:
+return switchRailwayType(_that);case SwitchToTransfer() when switchToTransfer != null:
+return switchToTransfer(_that);case SwapStations() when swapStations != null:
 return swapStations(_that);case UpdateDate() when updateDate != null:
 return updateDate(_that);case UpdateTime() when updateTime != null:
 return updateTime(_that);case Search() when search != null:
@@ -150,10 +153,11 @@ return selectArrivalStation(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( RailwayType type)?  switchRailwayType,TResult Function()?  swapStations,TResult Function( String date)?  updateDate,TResult Function( String time)?  updateTime,TResult Function()?  search,TResult Function( String railwayType)?  clearHistory,TResult Function( RecentSearch search)?  selectRecentSearch,TResult Function()?  loadRecentSearches,TResult Function()?  loadStations,TResult Function( Station station)?  selectDepartureStation,TResult Function( Station station)?  selectArrivalStation,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( RailwayType type)?  switchRailwayType,TResult Function()?  switchToTransfer,TResult Function()?  swapStations,TResult Function( String date)?  updateDate,TResult Function( String time)?  updateTime,TResult Function()?  search,TResult Function( String railwayType)?  clearHistory,TResult Function( RecentSearch search)?  selectRecentSearch,TResult Function()?  loadRecentSearches,TResult Function()?  loadStations,TResult Function( Station station)?  selectDepartureStation,TResult Function( Station station)?  selectArrivalStation,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SwitchRailwayType() when switchRailwayType != null:
-return switchRailwayType(_that.type);case SwapStations() when swapStations != null:
+return switchRailwayType(_that.type);case SwitchToTransfer() when switchToTransfer != null:
+return switchToTransfer();case SwapStations() when swapStations != null:
 return swapStations();case UpdateDate() when updateDate != null:
 return updateDate(_that.date);case UpdateTime() when updateTime != null:
 return updateTime(_that.time);case Search() when search != null:
@@ -181,10 +185,11 @@ return selectArrivalStation(_that.station);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( RailwayType type)  switchRailwayType,required TResult Function()  swapStations,required TResult Function( String date)  updateDate,required TResult Function( String time)  updateTime,required TResult Function()  search,required TResult Function( String railwayType)  clearHistory,required TResult Function( RecentSearch search)  selectRecentSearch,required TResult Function()  loadRecentSearches,required TResult Function()  loadStations,required TResult Function( Station station)  selectDepartureStation,required TResult Function( Station station)  selectArrivalStation,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( RailwayType type)  switchRailwayType,required TResult Function()  switchToTransfer,required TResult Function()  swapStations,required TResult Function( String date)  updateDate,required TResult Function( String time)  updateTime,required TResult Function()  search,required TResult Function( String railwayType)  clearHistory,required TResult Function( RecentSearch search)  selectRecentSearch,required TResult Function()  loadRecentSearches,required TResult Function()  loadStations,required TResult Function( Station station)  selectDepartureStation,required TResult Function( Station station)  selectArrivalStation,}) {final _that = this;
 switch (_that) {
 case SwitchRailwayType():
-return switchRailwayType(_that.type);case SwapStations():
+return switchRailwayType(_that.type);case SwitchToTransfer():
+return switchToTransfer();case SwapStations():
 return swapStations();case UpdateDate():
 return updateDate(_that.date);case UpdateTime():
 return updateTime(_that.time);case Search():
@@ -211,10 +216,11 @@ return selectArrivalStation(_that.station);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( RailwayType type)?  switchRailwayType,TResult? Function()?  swapStations,TResult? Function( String date)?  updateDate,TResult? Function( String time)?  updateTime,TResult? Function()?  search,TResult? Function( String railwayType)?  clearHistory,TResult? Function( RecentSearch search)?  selectRecentSearch,TResult? Function()?  loadRecentSearches,TResult? Function()?  loadStations,TResult? Function( Station station)?  selectDepartureStation,TResult? Function( Station station)?  selectArrivalStation,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( RailwayType type)?  switchRailwayType,TResult? Function()?  switchToTransfer,TResult? Function()?  swapStations,TResult? Function( String date)?  updateDate,TResult? Function( String time)?  updateTime,TResult? Function()?  search,TResult? Function( String railwayType)?  clearHistory,TResult? Function( RecentSearch search)?  selectRecentSearch,TResult? Function()?  loadRecentSearches,TResult? Function()?  loadStations,TResult? Function( Station station)?  selectDepartureStation,TResult? Function( Station station)?  selectArrivalStation,}) {final _that = this;
 switch (_that) {
 case SwitchRailwayType() when switchRailwayType != null:
-return switchRailwayType(_that.type);case SwapStations() when swapStations != null:
+return switchRailwayType(_that.type);case SwitchToTransfer() when switchToTransfer != null:
+return switchToTransfer();case SwapStations() when swapStations != null:
 return swapStations();case UpdateDate() when updateDate != null:
 return updateDate(_that.date);case UpdateTime() when updateTime != null:
 return updateTime(_that.time);case Search() when search != null:
@@ -299,6 +305,38 @@ as RailwayType,
 
 
 }
+
+/// @nodoc
+
+
+class SwitchToTransfer implements HomeEvent {
+  const SwitchToTransfer();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SwitchToTransfer);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'HomeEvent.switchToTransfer()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 

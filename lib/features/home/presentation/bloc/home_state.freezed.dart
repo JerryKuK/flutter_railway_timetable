@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HomeState {
 
- RailwayType get railwayType; String get departureStation; String get departureStationId; String get arrivalStation; String get arrivalStationId; String get date; String get time; List<RecentSearch> get recentSearches; bool get navigateToTimetable; List<Station> get traStations; List<Station> get hsrStations; bool get isLoadingStations; String? get stationsError;
+ RailwayType get railwayType;/// 切換列目前是不是在「轉乘」；轉乘不是鐵路系統，[railwayType] 維持原值。
+ bool get isTransfer; String get departureStation; String get departureStationId; String get arrivalStation; String get arrivalStationId; String get date; String get time; List<RecentSearch> get recentSearches; bool get navigateToTimetable; List<Station> get traStations; List<Station> get hsrStations; bool get isLoadingStations; String? get stationsError;
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $HomeStateCopyWith<HomeState> get copyWith => _$HomeStateCopyWithImpl<HomeState>
 @override
 bool operator ==(Object other) {
   final _this = this as HomeState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&(identical(other.railwayType, _this.railwayType) || other.railwayType == _this.railwayType)&&(identical(other.departureStation, _this.departureStation) || other.departureStation == _this.departureStation)&&(identical(other.departureStationId, _this.departureStationId) || other.departureStationId == _this.departureStationId)&&(identical(other.arrivalStation, _this.arrivalStation) || other.arrivalStation == _this.arrivalStation)&&(identical(other.arrivalStationId, _this.arrivalStationId) || other.arrivalStationId == _this.arrivalStationId)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.time, _this.time) || other.time == _this.time)&&const DeepCollectionEquality().equals(other.recentSearches, _this.recentSearches)&&(identical(other.navigateToTimetable, _this.navigateToTimetable) || other.navigateToTimetable == _this.navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, _this.traStations)&&const DeepCollectionEquality().equals(other.hsrStations, _this.hsrStations)&&(identical(other.isLoadingStations, _this.isLoadingStations) || other.isLoadingStations == _this.isLoadingStations)&&(identical(other.stationsError, _this.stationsError) || other.stationsError == _this.stationsError));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&(identical(other.railwayType, _this.railwayType) || other.railwayType == _this.railwayType)&&(identical(other.isTransfer, _this.isTransfer) || other.isTransfer == _this.isTransfer)&&(identical(other.departureStation, _this.departureStation) || other.departureStation == _this.departureStation)&&(identical(other.departureStationId, _this.departureStationId) || other.departureStationId == _this.departureStationId)&&(identical(other.arrivalStation, _this.arrivalStation) || other.arrivalStation == _this.arrivalStation)&&(identical(other.arrivalStationId, _this.arrivalStationId) || other.arrivalStationId == _this.arrivalStationId)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.time, _this.time) || other.time == _this.time)&&const DeepCollectionEquality().equals(other.recentSearches, _this.recentSearches)&&(identical(other.navigateToTimetable, _this.navigateToTimetable) || other.navigateToTimetable == _this.navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, _this.traStations)&&const DeepCollectionEquality().equals(other.hsrStations, _this.hsrStations)&&(identical(other.isLoadingStations, _this.isLoadingStations) || other.isLoadingStations == _this.isLoadingStations)&&(identical(other.stationsError, _this.stationsError) || other.stationsError == _this.stationsError));
 }
 
 
 @override
 int get hashCode {
   final _this = this as HomeState;
-  return Object.hash(runtimeType,_this.railwayType,_this.departureStation,_this.departureStationId,_this.arrivalStation,_this.arrivalStationId,_this.date,_this.time,const DeepCollectionEquality().hash(_this.recentSearches),_this.navigateToTimetable,const DeepCollectionEquality().hash(_this.traStations),const DeepCollectionEquality().hash(_this.hsrStations),_this.isLoadingStations,_this.stationsError);
+  return Object.hash(runtimeType,_this.railwayType,_this.isTransfer,_this.departureStation,_this.departureStationId,_this.arrivalStation,_this.arrivalStationId,_this.date,_this.time,const DeepCollectionEquality().hash(_this.recentSearches),_this.navigateToTimetable,const DeepCollectionEquality().hash(_this.traStations),const DeepCollectionEquality().hash(_this.hsrStations),_this.isLoadingStations,_this.stationsError);
 }
 
 @override
 String toString() {
   final _this = this as HomeState;
-  return 'HomeState(railwayType: ${_this.railwayType}, departureStation: ${_this.departureStation}, departureStationId: ${_this.departureStationId}, arrivalStation: ${_this.arrivalStation}, arrivalStationId: ${_this.arrivalStationId}, date: ${_this.date}, time: ${_this.time}, recentSearches: ${_this.recentSearches}, navigateToTimetable: ${_this.navigateToTimetable}, traStations: ${_this.traStations}, hsrStations: ${_this.hsrStations}, isLoadingStations: ${_this.isLoadingStations}, stationsError: ${_this.stationsError})';
+  return 'HomeState(railwayType: ${_this.railwayType}, isTransfer: ${_this.isTransfer}, departureStation: ${_this.departureStation}, departureStationId: ${_this.departureStationId}, arrivalStation: ${_this.arrivalStation}, arrivalStationId: ${_this.arrivalStationId}, date: ${_this.date}, time: ${_this.time}, recentSearches: ${_this.recentSearches}, navigateToTimetable: ${_this.navigateToTimetable}, traStations: ${_this.traStations}, hsrStations: ${_this.hsrStations}, isLoadingStations: ${_this.isLoadingStations}, stationsError: ${_this.stationsError})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $HomeStateCopyWith<$Res>  {
   factory $HomeStateCopyWith(HomeState value, $Res Function(HomeState) _then) = _$HomeStateCopyWithImpl;
 @useResult
 $Res call({
- RailwayType railwayType, String departureStation, String departureStationId, String arrivalStation, String arrivalStationId, String date, String time, List<RecentSearch> recentSearches, bool navigateToTimetable, List<Station> traStations, List<Station> hsrStations, bool isLoadingStations, String? stationsError
+ RailwayType railwayType, bool isTransfer, String departureStation, String departureStationId, String arrivalStation, String arrivalStationId, String date, String time, List<RecentSearch> recentSearches, bool navigateToTimetable, List<Station> traStations, List<Station> hsrStations, bool isLoadingStations, String? stationsError
 });
 
 
@@ -68,10 +69,11 @@ class _$HomeStateCopyWithImpl<$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? railwayType = null,Object? departureStation = null,Object? departureStationId = null,Object? arrivalStation = null,Object? arrivalStationId = null,Object? date = null,Object? time = null,Object? recentSearches = null,Object? navigateToTimetable = null,Object? traStations = null,Object? hsrStations = null,Object? isLoadingStations = null,Object? stationsError = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? railwayType = null,Object? isTransfer = null,Object? departureStation = null,Object? departureStationId = null,Object? arrivalStation = null,Object? arrivalStationId = null,Object? date = null,Object? time = null,Object? recentSearches = null,Object? navigateToTimetable = null,Object? traStations = null,Object? hsrStations = null,Object? isLoadingStations = null,Object? stationsError = freezed,}) {
   return _then(HomeState(
 railwayType: null == railwayType ? _self.railwayType : railwayType // ignore: cast_nullable_to_non_nullable
-as RailwayType,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
+as RailwayType,isTransfer: null == isTransfer ? _self.isTransfer : isTransfer // ignore: cast_nullable_to_non_nullable
+as bool,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
 as String,departureStationId: null == departureStationId ? _self.departureStationId : departureStationId // ignore: cast_nullable_to_non_nullable
 as String,arrivalStation: null == arrivalStation ? _self.arrivalStation : arrivalStation // ignore: cast_nullable_to_non_nullable
 as String,arrivalStationId: null == arrivalStationId ? _self.arrivalStationId : arrivalStationId // ignore: cast_nullable_to_non_nullable
@@ -168,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RailwayType railwayType,  String departureStation,  String departureStationId,  String arrivalStation,  String arrivalStationId,  String date,  String time,  List<RecentSearch> recentSearches,  bool navigateToTimetable,  List<Station> traStations,  List<Station> hsrStations,  bool isLoadingStations,  String? stationsError)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RailwayType railwayType,  bool isTransfer,  String departureStation,  String departureStationId,  String arrivalStation,  String arrivalStationId,  String date,  String time,  List<RecentSearch> recentSearches,  bool navigateToTimetable,  List<Station> traStations,  List<Station> hsrStations,  bool isLoadingStations,  String? stationsError)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeState() when $default != null:
-return $default(_that.railwayType,_that.departureStation,_that.departureStationId,_that.arrivalStation,_that.arrivalStationId,_that.date,_that.time,_that.recentSearches,_that.navigateToTimetable,_that.traStations,_that.hsrStations,_that.isLoadingStations,_that.stationsError);case _:
+return $default(_that.railwayType,_that.isTransfer,_that.departureStation,_that.departureStationId,_that.arrivalStation,_that.arrivalStationId,_that.date,_that.time,_that.recentSearches,_that.navigateToTimetable,_that.traStations,_that.hsrStations,_that.isLoadingStations,_that.stationsError);case _:
   return orElse();
 
 }
@@ -189,10 +191,10 @@ return $default(_that.railwayType,_that.departureStation,_that.departureStationI
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RailwayType railwayType,  String departureStation,  String departureStationId,  String arrivalStation,  String arrivalStationId,  String date,  String time,  List<RecentSearch> recentSearches,  bool navigateToTimetable,  List<Station> traStations,  List<Station> hsrStations,  bool isLoadingStations,  String? stationsError)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RailwayType railwayType,  bool isTransfer,  String departureStation,  String departureStationId,  String arrivalStation,  String arrivalStationId,  String date,  String time,  List<RecentSearch> recentSearches,  bool navigateToTimetable,  List<Station> traStations,  List<Station> hsrStations,  bool isLoadingStations,  String? stationsError)  $default,) {final _that = this;
 switch (_that) {
 case _HomeState():
-return $default(_that.railwayType,_that.departureStation,_that.departureStationId,_that.arrivalStation,_that.arrivalStationId,_that.date,_that.time,_that.recentSearches,_that.navigateToTimetable,_that.traStations,_that.hsrStations,_that.isLoadingStations,_that.stationsError);case _:
+return $default(_that.railwayType,_that.isTransfer,_that.departureStation,_that.departureStationId,_that.arrivalStation,_that.arrivalStationId,_that.date,_that.time,_that.recentSearches,_that.navigateToTimetable,_that.traStations,_that.hsrStations,_that.isLoadingStations,_that.stationsError);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +211,10 @@ return $default(_that.railwayType,_that.departureStation,_that.departureStationI
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RailwayType railwayType,  String departureStation,  String departureStationId,  String arrivalStation,  String arrivalStationId,  String date,  String time,  List<RecentSearch> recentSearches,  bool navigateToTimetable,  List<Station> traStations,  List<Station> hsrStations,  bool isLoadingStations,  String? stationsError)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RailwayType railwayType,  bool isTransfer,  String departureStation,  String departureStationId,  String arrivalStation,  String arrivalStationId,  String date,  String time,  List<RecentSearch> recentSearches,  bool navigateToTimetable,  List<Station> traStations,  List<Station> hsrStations,  bool isLoadingStations,  String? stationsError)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeState() when $default != null:
-return $default(_that.railwayType,_that.departureStation,_that.departureStationId,_that.arrivalStation,_that.arrivalStationId,_that.date,_that.time,_that.recentSearches,_that.navigateToTimetable,_that.traStations,_that.hsrStations,_that.isLoadingStations,_that.stationsError);case _:
+return $default(_that.railwayType,_that.isTransfer,_that.departureStation,_that.departureStationId,_that.arrivalStation,_that.arrivalStationId,_that.date,_that.time,_that.recentSearches,_that.navigateToTimetable,_that.traStations,_that.hsrStations,_that.isLoadingStations,_that.stationsError);case _:
   return null;
 
 }
@@ -224,10 +226,12 @@ return $default(_that.railwayType,_that.departureStation,_that.departureStationI
 
 
 class _HomeState implements HomeState {
-  const _HomeState({this.railwayType = RailwayType.tra, this.departureStation = '台北', this.departureStationId = '1020', this.arrivalStation = '高雄', this.arrivalStationId = '3300', required this.date, required this.time,  List<RecentSearch> recentSearches = const [], this.navigateToTimetable = false,  List<Station> traStations = const [],  List<Station> hsrStations = const [], this.isLoadingStations = false, this.stationsError}): _recentSearches = recentSearches,_traStations = traStations,_hsrStations = hsrStations;
+  const _HomeState({this.railwayType = RailwayType.tra, this.isTransfer = false, this.departureStation = '台北', this.departureStationId = '1020', this.arrivalStation = '高雄', this.arrivalStationId = '3300', required this.date, required this.time,  List<RecentSearch> recentSearches = const [], this.navigateToTimetable = false,  List<Station> traStations = const [],  List<Station> hsrStations = const [], this.isLoadingStations = false, this.stationsError}): _recentSearches = recentSearches,_traStations = traStations,_hsrStations = hsrStations;
   
 
 @override@JsonKey() final  RailwayType railwayType;
+/// 切換列目前是不是在「轉乘」；轉乘不是鐵路系統，[railwayType] 維持原值。
+@override@JsonKey() final  bool isTransfer;
 @override@JsonKey() final  String departureStation;
 @override@JsonKey() final  String departureStationId;
 @override@JsonKey() final  String arrivalStation;
@@ -269,18 +273,18 @@ _$HomeStateCopyWith<_HomeState> get copyWith => __$HomeStateCopyWithImpl<_HomeSt
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType)&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time)&&const DeepCollectionEquality().equals(other.recentSearches, _recentSearches)&&(identical(other.navigateToTimetable, navigateToTimetable) || other.navigateToTimetable == navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, _traStations)&&const DeepCollectionEquality().equals(other.hsrStations, _hsrStations)&&(identical(other.isLoadingStations, isLoadingStations) || other.isLoadingStations == isLoadingStations)&&(identical(other.stationsError, stationsError) || other.stationsError == stationsError));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&(identical(other.railwayType, railwayType) || other.railwayType == railwayType)&&(identical(other.isTransfer, isTransfer) || other.isTransfer == isTransfer)&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.departureStationId, departureStationId) || other.departureStationId == departureStationId)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.arrivalStationId, arrivalStationId) || other.arrivalStationId == arrivalStationId)&&(identical(other.date, date) || other.date == date)&&(identical(other.time, time) || other.time == time)&&const DeepCollectionEquality().equals(other.recentSearches, _recentSearches)&&(identical(other.navigateToTimetable, navigateToTimetable) || other.navigateToTimetable == navigateToTimetable)&&const DeepCollectionEquality().equals(other.traStations, _traStations)&&const DeepCollectionEquality().equals(other.hsrStations, _hsrStations)&&(identical(other.isLoadingStations, isLoadingStations) || other.isLoadingStations == isLoadingStations)&&(identical(other.stationsError, stationsError) || other.stationsError == stationsError));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,railwayType,departureStation,departureStationId,arrivalStation,arrivalStationId,date,time,const DeepCollectionEquality().hash(_recentSearches),navigateToTimetable,const DeepCollectionEquality().hash(_traStations),const DeepCollectionEquality().hash(_hsrStations),isLoadingStations,stationsError);
+    return Object.hash(runtimeType,railwayType,isTransfer,departureStation,departureStationId,arrivalStation,arrivalStationId,date,time,const DeepCollectionEquality().hash(_recentSearches),navigateToTimetable,const DeepCollectionEquality().hash(_traStations),const DeepCollectionEquality().hash(_hsrStations),isLoadingStations,stationsError);
 }
 
 @override
 String toString() {
-    return 'HomeState(railwayType: $railwayType, departureStation: $departureStation, departureStationId: $departureStationId, arrivalStation: $arrivalStation, arrivalStationId: $arrivalStationId, date: $date, time: $time, recentSearches: $recentSearches, navigateToTimetable: $navigateToTimetable, traStations: $traStations, hsrStations: $hsrStations, isLoadingStations: $isLoadingStations, stationsError: $stationsError)';
+    return 'HomeState(railwayType: $railwayType, isTransfer: $isTransfer, departureStation: $departureStation, departureStationId: $departureStationId, arrivalStation: $arrivalStation, arrivalStationId: $arrivalStationId, date: $date, time: $time, recentSearches: $recentSearches, navigateToTimetable: $navigateToTimetable, traStations: $traStations, hsrStations: $hsrStations, isLoadingStations: $isLoadingStations, stationsError: $stationsError)';
 }
 
 
@@ -291,7 +295,7 @@ abstract mixin class _$HomeStateCopyWith<$Res> implements $HomeStateCopyWith<$Re
   factory _$HomeStateCopyWith(_HomeState value, $Res Function(_HomeState) _then) = __$HomeStateCopyWithImpl;
 @override @useResult
 $Res call({
- RailwayType railwayType, String departureStation, String departureStationId, String arrivalStation, String arrivalStationId, String date, String time, List<RecentSearch> recentSearches, bool navigateToTimetable, List<Station> traStations, List<Station> hsrStations, bool isLoadingStations, String? stationsError
+ RailwayType railwayType, bool isTransfer, String departureStation, String departureStationId, String arrivalStation, String arrivalStationId, String date, String time, List<RecentSearch> recentSearches, bool navigateToTimetable, List<Station> traStations, List<Station> hsrStations, bool isLoadingStations, String? stationsError
 });
 
 
@@ -308,10 +312,11 @@ class __$HomeStateCopyWithImpl<$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? railwayType = null,Object? departureStation = null,Object? departureStationId = null,Object? arrivalStation = null,Object? arrivalStationId = null,Object? date = null,Object? time = null,Object? recentSearches = null,Object? navigateToTimetable = null,Object? traStations = null,Object? hsrStations = null,Object? isLoadingStations = null,Object? stationsError = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? railwayType = null,Object? isTransfer = null,Object? departureStation = null,Object? departureStationId = null,Object? arrivalStation = null,Object? arrivalStationId = null,Object? date = null,Object? time = null,Object? recentSearches = null,Object? navigateToTimetable = null,Object? traStations = null,Object? hsrStations = null,Object? isLoadingStations = null,Object? stationsError = freezed,}) {
   return _then(_HomeState(
 railwayType: null == railwayType ? _self.railwayType : railwayType // ignore: cast_nullable_to_non_nullable
-as RailwayType,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
+as RailwayType,isTransfer: null == isTransfer ? _self.isTransfer : isTransfer // ignore: cast_nullable_to_non_nullable
+as bool,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
 as String,departureStationId: null == departureStationId ? _self.departureStationId : departureStationId // ignore: cast_nullable_to_non_nullable
 as String,arrivalStation: null == arrivalStation ? _self.arrivalStation : arrivalStation // ignore: cast_nullable_to_non_nullable
 as String,arrivalStationId: null == arrivalStationId ? _self.arrivalStationId : arrivalStationId // ignore: cast_nullable_to_non_nullable

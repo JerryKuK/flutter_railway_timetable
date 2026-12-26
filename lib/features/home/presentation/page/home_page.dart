@@ -17,6 +17,9 @@ import '../../../../core/theme/railway_theme.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../../../features/timetable/domain/repository/thsr_timetable_repository.dart';
 import '../../domain/repository/recent_search_repository.dart';
+import '../../../transfer/domain/repository/transfer_repository.dart';
+import '../../../transfer/presentation/bloc/transfer_search_bloc.dart';
+import '../../../transfer/presentation/widget/transfer_search_view.dart';
 import '../../../widget_config/data/widget_data_service.dart';
 import '../../../widget_config/domain/usecase/update_widget_stations_use_case.dart';
 
@@ -26,15 +29,24 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initialType = context.read<RailwayTypeCubit>().state;
-    return BlocProvider(
-      create: (_) => HomeBloc(
-        getIt<RecentSearchRepository>(),
-        getIt<TimetableRepository>(),
-        getIt<ThsrTimetableRepository>(),
-        initialDate: DateFormat('yyyy/MM/dd').format(DateTime.now()),
-        initialTime: DateFormat('HH:mm').format(DateTime.now()),
-        initialRailwayType: initialType,
-      ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => HomeBloc(
+            getIt<RecentSearchRepository>(),
+            getIt<TimetableRepository>(),
+            getIt<ThsrTimetableRepository>(),
+            initialDate: DateFormat('yyyy/MM/dd').format(DateTime.now()),
+            initialTime: DateFormat('HH:mm').format(DateTime.now()),
+            initialRailwayType: initialType,
+          ),
+        ),
+        // 建立時就會取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
+        BlocProvider(
+          lazy: true,
+          create: (_) => TransferSearchBloc(getIt<TransferRepository>()),
+        ),
+      ],
       child: const _HomeView(),
     );
   }
@@ -84,6 +96,17 @@ class _HomeView extends StatelessWidget {
       ],
       child: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
+        if (state.isTransfer) {
+          final bloc = context.read<HomeBloc>();
+          return TransferSearchView(
+            date: state.date,
+            time: state.time,
+            onDateChanged: (d) => bloc.add(HomeEvent.updateDate(d)),
+            onTimeChanged: (t) => bloc.add(HomeEvent.updateTime(t)),
+            onRailwayTypeSelected: (type) =>
+                bloc.add(HomeEvent.switchRailwayType(type)),
+          );
+        }
         final theme = RailwayTheme.of(state.railwayType);
         return Scaffold(
           backgroundColor: const Color(0xFFEEF4FB),
@@ -154,8 +177,12 @@ class _HomeView extends StatelessWidget {
         children: [
           RailwayTypeSegmentWidget(
             value: state.railwayType,
+            accent: theme.accent,
             onChanged: (type) =>
                 context.read<HomeBloc>().add(HomeEvent.switchRailwayType(type)),
+            onTransferSelected: () => context
+                .read<HomeBloc>()
+                .add(const HomeEvent.switchToTransfer()),
           ),
           const SizedBox(height: 18),
           Row(

@@ -204,6 +204,44 @@ void main() {
       ],
     );
 
+    blocTest<HomeBloc, HomeState>(
+      'SwitchToTransfer 切到轉乘，鐵路系統與車站不變',
+      build: () => homeBloc,
+      act: (bloc) => bloc.add(const HomeEvent.switchToTransfer()),
+      expect: () => [
+        isA<HomeState>()
+            .having((s) => s.isTransfer, 'isTransfer', true)
+            .having((s) => s.railwayType, 'railwayType', RailwayType.tra)
+            .having((s) => s.departureStation, 'departure', '台北')
+            .having((s) => s.arrivalStation, 'arrival', '高雄'),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '從轉乘切回高鐵時離開轉乘，帶回高鐵原本記住的車站',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.getLastStationSelection('hsr')).thenAnswer((_) async => {
+          'departureStation': '台中',
+          'departureStationId': '1040',
+          'arrivalStation': '新竹',
+          'arrivalStationId': '1030',
+        });
+      },
+      act: (bloc) {
+        bloc.add(const HomeEvent.switchToTransfer());
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+      },
+      skip: 1,
+      expect: () => [
+        isA<HomeState>()
+            .having((s) => s.isTransfer, 'isTransfer', false)
+            .having((s) => s.railwayType, 'railwayType', RailwayType.hsr)
+            .having((s) => s.departureStation, 'departure', '台中')
+            .having((s) => s.arrivalStation, 'arrival', '新竹'),
+      ],
+    );
+
     test('LoadStations 初始化同時載入 TRA + THSR 車站', () async {
       final bloc = HomeBloc(
         mockRepo,
