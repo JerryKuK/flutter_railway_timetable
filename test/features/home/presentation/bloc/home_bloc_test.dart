@@ -260,6 +260,29 @@ void main() {
       },
     );
 
+    blocTest<HomeBloc, HomeState>(
+      '這次開 App 選過日期或時間時，回首頁是選過的那一組，切換三格都不變',
+      build: () => HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+        pickedDateTime: (date: '2026/12/31', time: '18:30'),
+      ),
+      setUp: () => when(mockRepo.getLastStationSelection(any))
+          .thenAnswer((_) async => null),
+      act: (bloc) {
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        bloc.add(const HomeEvent.switchToTransfer());
+      },
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, true);
+        expect(bloc.state.date, '2026/12/31');
+        expect(bloc.state.time, '18:30');
+      },
+    );
+
     test('LoadStations 初始化同時載入 TRA + THSR 車站', () async {
       final bloc = HomeBloc(
         mockRepo,
