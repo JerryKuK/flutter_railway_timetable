@@ -11,14 +11,15 @@ import '../widget/recent_search_list_widget.dart';
 import '../widget/station_picker_modal.dart';
 import '../widget/railway_type_segment_widget.dart';
 import '../../../../core/cubit/railway_type_cubit.dart';
+import '../../../../core/cubit/transfer_segment_cubit.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../../../features/timetable/domain/repository/thsr_timetable_repository.dart';
 import '../../domain/repository/recent_search_repository.dart';
-import '../../../transfer/domain/repository/transfer_repository.dart';
 import '../../../transfer/presentation/bloc/transfer_search_bloc.dart';
+import '../../../transfer/presentation/bloc/transfer_search_event.dart';
 import '../../../transfer/presentation/widget/transfer_search_view.dart';
 import '../../../widget_config/data/widget_data_service.dart';
 import '../../../widget_config/domain/usecase/update_widget_stations_use_case.dart';
@@ -29,24 +30,17 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initialType = context.read<RailwayTypeCubit>().state;
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => HomeBloc(
-            getIt<RecentSearchRepository>(),
-            getIt<TimetableRepository>(),
-            getIt<ThsrTimetableRepository>(),
-            initialDate: DateFormat('yyyy/MM/dd').format(DateTime.now()),
-            initialTime: DateFormat('HH:mm').format(DateTime.now()),
-            initialRailwayType: initialType,
-          ),
-        ),
-        // 建立時就會取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
-        BlocProvider(
-          lazy: true,
-          create: (_) => TransferSearchBloc(getIt<TransferRepository>()),
-        ),
-      ],
+    final initialIsTransfer = context.read<TransferSegmentCubit>().state;
+    return BlocProvider(
+      create: (_) => HomeBloc(
+        getIt<RecentSearchRepository>(),
+        getIt<TimetableRepository>(),
+        getIt<ThsrTimetableRepository>(),
+        initialDate: DateFormat('yyyy/MM/dd').format(DateTime.now()),
+        initialTime: DateFormat('HH:mm').format(DateTime.now()),
+        initialRailwayType: initialType,
+        initialIsTransfer: initialIsTransfer,
+      ),
       child: const _HomeView(),
     );
   }
@@ -93,6 +87,28 @@ class _HomeView extends StatelessWidget {
             context.read<RailwayTypeCubit>().switchTo(state.railwayType);
           },
         ),
+        BlocListener<HomeBloc, HomeState>(
+          listenWhen: (prev, curr) => prev.isTransfer != curr.isTransfer,
+          listener: (context, state) {
+            context.read<TransferSegmentCubit>().setActive(state.isTransfer);
+          },
+        ),
+        // 只在轉乘時交出車站清單，否則會提早建立 BLoC、去取轉乘站清單。
+        BlocListener<HomeBloc, HomeState>(
+          listenWhen: (prev, curr) =>
+              curr.isTransfer &&
+              (!prev.isTransfer ||
+                  prev.traStations != curr.traStations ||
+                  prev.hsrStations != curr.hsrStations),
+          listener: (context, state) {
+            context.read<TransferSearchBloc>().add(
+                  TransferSearchEvent.stationsLoaded(
+                    traStations: state.traStations,
+                    hsrStations: state.hsrStations,
+                  ),
+                );
+          },
+        ),
       ],
       child: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
@@ -101,6 +117,11 @@ class _HomeView extends StatelessWidget {
           return TransferSearchView(
             date: state.date,
             time: state.time,
+            traStations: state.traStations,
+            hsrStations: state.hsrStations,
+            isLoadingStations: state.isLoadingStations,
+            stationsError: state.stationsError,
+            onStationsRetry: () => bloc.add(const HomeEvent.loadStations()),
             onDateChanged: (d) => bloc.add(HomeEvent.updateDate(d)),
             onTimeChanged: (t) => bloc.add(HomeEvent.updateTime(t)),
             onRailwayTypeSelected: (type) =>

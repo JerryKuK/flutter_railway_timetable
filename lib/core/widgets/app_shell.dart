@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/transfer/domain/repository/transfer_repository.dart';
+import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
 import '../cubit/railway_type_cubit.dart';
+import '../cubit/transfer_segment_cubit.dart';
+import '../di/injection.dart';
 import '../enums/railway_type.dart';
 import '../theme/railway_theme.dart';
 
@@ -23,14 +27,32 @@ class AppShell extends StatelessWidget {
     return index < 0 ? 0 : index;
   }
 
+  /// 首頁停在轉乘時跟第一段的鐵路系統，其餘跟旅客停的鐵路系統。
+  RailwayType _tabBarRailwayType(
+      BuildContext context, int currentIndex, RailwayType railwayType) {
+    final isTransfer = context.watch<TransferSegmentCubit>().state;
+    if (!isTransfer || _tabs[currentIndex].path != '/home') return railwayType;
+    return context.watch<TransferSearchBloc>().state.selection.direction.firstLeg;
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentIndex = _currentIndex(context);
-    return BlocProvider(
-      create: (_) => RailwayTypeCubit(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => RailwayTypeCubit()),
+        BlocProvider(create: (_) => TransferSegmentCubit()),
+        // 放在分頁之上，切到其他分頁再回首頁時方向與三個車站都還在。
+        // 建立時就會取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
+        BlocProvider(
+          lazy: true,
+          create: (_) => TransferSearchBloc(getIt<TransferRepository>()),
+        ),
+      ],
       child: BlocBuilder<RailwayTypeCubit, RailwayType>(
         builder: (context, railwayType) {
-          final theme = RailwayTheme.of(railwayType);
+          final theme = RailwayTheme.of(
+              _tabBarRailwayType(context, currentIndex, railwayType));
           return Scaffold(
             body: child,
             bottomNavigationBar: BottomNavigationBar(
