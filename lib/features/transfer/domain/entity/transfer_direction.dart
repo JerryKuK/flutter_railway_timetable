@@ -2,13 +2,25 @@ import '../../../../core/enums/railway_type.dart';
 
 /// 轉乘的方向，決定第一段與第二段各是哪個鐵路系統。
 enum TransferDirection {
-  traToHsr(firstLeg: RailwayType.tra, secondLeg: RailwayType.hsr),
-  hsrToTra(firstLeg: RailwayType.hsr, secondLeg: RailwayType.tra);
+  traToHsr(
+    firstRailwayType: RailwayType.tra,
+    secondRailwayType: RailwayType.hsr,
+  ),
+  hsrToTra(
+    firstRailwayType: RailwayType.hsr,
+    secondRailwayType: RailwayType.tra,
+  );
 
-  const TransferDirection({required this.firstLeg, required this.secondLeg});
+  const TransferDirection({
+    required this.firstRailwayType,
+    required this.secondRailwayType,
+  });
 
-  final RailwayType firstLeg;
-  final RailwayType secondLeg;
+  /// 第一段的鐵路系統。
+  final RailwayType firstRailwayType;
 
-  String get label => '${firstLeg.label}轉乘${secondLeg.label}';
+  /// 第二段的鐵路系統。
+  final RailwayType secondRailwayType;
+
+  String get label => '${firstRailwayType.label}轉乘${secondRailwayType.label}';
 }

@@ -56,13 +56,14 @@ class TransferDirectionSegmentWidget extends StatelessWidget {
                   : null,
             ),
             child: Text(
-              '${direction.firstLeg.label} → ${direction.secondLeg.label}',
+              '${direction.firstRailwayType.label} → '
+              '${direction.secondRailwayType.label}',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,
                 color: isSelected
-                    ? RailwayTheme.of(direction.firstLeg).accent
+                    ? RailwayTheme.of(direction.firstRailwayType).accent
                     : Colors.white,
               ),
             ),

@@ -16,6 +16,7 @@ import '../../../../core/cubit/railway_type_cubit.dart';
 import '../../../../core/cubit/transfer_segment_cubit.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/enums/railway_type.dart';
+import '../../../../core/router/timetable_search.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../../../features/timetable/domain/repository/thsr_timetable_repository.dart';
@@ -70,15 +71,15 @@ class _HomeView extends StatelessWidget {
                 system: state.railwayType == RailwayType.hsr ? 'HSR' : 'TR',
               ).then((_) => WidgetDataService.refreshWidget()).catchError((_) {});
             }
-            final search = {
-              'origin': state.departureStationId,
-              'destination': state.arrivalStationId,
-              'date': state.date.replaceAll('/', '-'),
-              'time': state.time,
-              'originName': state.departureStation,
-              'destinationName': state.arrivalStation,
-              'railwayType': state.railwayType.name,
-            };
+            final search = TimetableSearch.singleRailway(
+              type: state.railwayType,
+              origin: state.departureStationId,
+              destination: state.arrivalStationId,
+              originName: state.departureStation,
+              destinationName: state.arrivalStation,
+              date: state.date.replaceAll('/', '-'),
+              time: state.time,
+            );
             context.read<LastSearchCubit>().remember(search);
             context.go('/timetable', extra: search);
           },

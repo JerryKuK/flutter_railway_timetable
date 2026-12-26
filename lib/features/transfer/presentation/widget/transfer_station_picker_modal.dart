@@ -72,8 +72,8 @@ class TransferStationPickerModal extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '僅列出可轉乘的車站 · ${direction.firstLeg.label}站名 : '
-                  '${direction.secondLeg.label}站名',
+                  '僅列出可轉乘的車站 · ${direction.firstRailwayType.label}站名 : '
+                  '${direction.secondRailwayType.label}站名',
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF8899AA),
@@ -96,7 +96,7 @@ class TransferStationPickerModal extends StatelessWidget {
   }
 
   Widget _buildItem(BuildContext context, TransferStation station) {
-    final theme = RailwayTheme.of(direction.firstLeg);
+    final theme = RailwayTheme.of(direction.firstRailwayType);
     final isSelected = station == selected;
     return Semantics(
       selected: isSelected,

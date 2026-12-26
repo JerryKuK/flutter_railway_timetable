@@ -39,7 +39,7 @@ class _TransferResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = RailwayTheme.of(query.direction.firstLeg);
+    final theme = RailwayTheme.of(query.direction.firstRailwayType);
     return Scaffold(
       backgroundColor: const Color(0xFFEEF4FB),
       body: BlocBuilder<TransferResultBloc, TransferResultState>(

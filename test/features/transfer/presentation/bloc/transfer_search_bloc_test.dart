@@ -225,6 +225,7 @@ void main() {
       build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
       act: _ready,
       verify: (bloc) {
+        expect(bloc.state.selection.hasStationIds, isTrue);
         expect(bloc.state.selection.canSearch, isTrue);
         expect(bloc.state.selection.searchBlock, isNull);
       },
@@ -311,6 +312,7 @@ void main() {
       verify: (bloc) {
         expect(
             bloc.state.transferStationsStatus, TransferStationsStatus.loaded);
+        expect(bloc.state.selection.hasStationIds, isFalse);
         expect(bloc.state.selection.canSearch, isFalse);
       },
     );
