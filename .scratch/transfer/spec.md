@@ -1,6 +1,6 @@
 # 轉乘查詢
 
-Status: ready-for-agent
+Status: done
 
 用語依 `GLOSSARY.md`（這次新增「轉乘」「轉乘站」「第一段」「第二段」）。沒有新的 ADR；後端沿用 ADR-0007。
 
