@@ -25,8 +25,8 @@ class TransferFirstLegCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final direction = query.direction;
-    final firstTheme = RailwayTheme.of(direction.firstLeg);
-    final secondTheme = RailwayTheme.of(direction.secondLeg);
+    final firstTheme = RailwayTheme.of(direction.firstRailwayType);
+    final secondTheme = RailwayTheme.of(direction.secondRailwayType);
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -64,8 +64,9 @@ class TransferFirstLegCardWidget extends StatelessWidget {
 
   Widget _buildFirstLeg(RailwayTheme theme) {
     final train = firstLeg.train;
-    final transferName =
-        query.transferStation.side(query.direction.firstLeg).stationName;
+    final transferName = query.transferStation
+        .side(query.direction.firstRailwayType)
+        .stationName;
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -128,8 +129,9 @@ class TransferFirstLegCardWidget extends StatelessWidget {
   }
 
   Widget _buildToggle(RailwayTheme theme) {
-    final secondLeg = query.direction.secondLeg;
-    final transferName = query.transferStation.side(secondLeg).stationName;
+    final secondRailwayType = query.direction.secondRailwayType;
+    final transferName =
+        query.transferStation.side(secondRailwayType).stationName;
     return Semantics(
       button: true,
       expanded: isExpanded,
@@ -143,7 +145,7 @@ class TransferFirstLegCardWidget extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '$transferName 轉乘${secondLeg.label} · '
+                  '$transferName 轉乘${secondRailwayType.label} · '
                   '最近 ${firstLeg.secondLegs.length} 班',
                   style: TextStyle(
                     fontSize: 13,
@@ -181,8 +183,9 @@ class TransferFirstLegCardWidget extends StatelessWidget {
 
   Widget _buildSecondLeg(TransferSecondLeg secondLeg, RailwayTheme theme) {
     final train = secondLeg.train;
-    final transferName =
-        query.transferStation.side(query.direction.secondLeg).stationName;
+    final transferName = query.transferStation
+        .side(query.direction.secondRailwayType)
+        .stationName;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(

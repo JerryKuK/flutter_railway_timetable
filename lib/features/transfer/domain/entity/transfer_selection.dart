@@ -35,18 +35,21 @@ abstract class TransferSelection with _$TransferSelection {
   TransferSearchBlock? get searchBlock {
     final transfer = transferStation;
     if (transfer == null) return null;
-    if (departure.stationId == transfer.side(direction.firstLeg).stationId) {
+    if (departure.stationId ==
+        transfer.side(direction.firstRailwayType).stationId) {
       return TransferSearchBlock.departureIsTransferStation;
     }
-    if (arrival.stationId == transfer.side(direction.secondLeg).stationId) {
+    if (arrival.stationId ==
+        transfer.side(direction.secondRailwayType).stationId) {
       return TransferSearchBlock.arrivalIsTransferStation;
     }
     return null;
   }
 
+  /// 出發站與到達站的代碼都已對出來。
+  bool get hasStationIds =>
+      departure.stationId.isNotEmpty && arrival.stationId.isNotEmpty;
+
   bool get canSearch =>
-      transferStation != null &&
-      departure.stationId.isNotEmpty &&
-      arrival.stationId.isNotEmpty &&
-      searchBlock == null;
+      transferStation != null && hasStationIds && searchBlock == null;
 }

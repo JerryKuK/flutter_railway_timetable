@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/cubit/last_search_cubit.dart';
 import '../../../../core/enums/railway_type.dart';
+import '../../../../core/router/timetable_search.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../../home/presentation/widget/date_time_row_widget.dart';
 import '../../../home/presentation/widget/railway_type_segment_widget.dart';
@@ -49,7 +50,8 @@ class TransferSearchView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<TransferSearchBloc, TransferSearchState>(
       builder: (context, state) {
-        final theme = RailwayTheme.of(state.selection.direction.firstLeg);
+        final theme =
+            RailwayTheme.of(state.selection.direction.firstRailwayType);
         return Scaffold(
           backgroundColor: const Color(0xFFEEF4FB),
           body: SingleChildScrollView(
@@ -134,8 +136,8 @@ class TransferSearchView extends StatelessWidget {
   Widget _buildStationCard(
       BuildContext context, TransferSearchState state, RailwayTheme theme) {
     final selection = state.selection;
-    final first = selection.direction.firstLeg.label;
-    final second = selection.direction.secondLeg.label;
+    final first = selection.direction.firstRailwayType.label;
+    final second = selection.direction.secondRailwayType.label;
     const divider = Padding(
       padding: EdgeInsets.symmetric(vertical: 12),
       child: Divider(height: 1, thickness: 1, color: Color(0xFFE0E8F0)),
@@ -210,8 +212,10 @@ class TransferSearchView extends StatelessWidget {
   }) async {
     final bloc = context.read<TransferSearchBloc>();
     final direction = selection.direction;
-    final isHsr = (isDeparture ? direction.firstLeg : direction.secondLeg) ==
-        RailwayType.hsr;
+    final railwayType = isDeparture
+        ? direction.firstRailwayType
+        : direction.secondRailwayType;
+    final isHsr = railwayType == RailwayType.hsr;
     final selected = await showStationPickerModal(
       context,
       title: isDeparture ? '選擇出發站' : '選擇到達站',
@@ -250,7 +254,10 @@ class TransferSearchView extends StatelessWidget {
   Widget _buildSearchButton(
       BuildContext context, TransferSelection selection, RailwayTheme theme) {
     final canSearch = selection.canSearch;
-    final block = selection.searchBlock;
+    final message = selection.searchBlock?.message ??
+        (stationsError != null && !selection.hasStationIds
+            ? '車站清單載入失敗，點出發站或到達站可重試'
+            : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -300,10 +307,10 @@ class TransferSearchView extends StatelessWidget {
             ),
           ),
         ),
-        if (block != null) ...[
+        if (message != null) ...[
           const SizedBox(height: 10),
           Text(
-            block.message,
+            message,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFFE74C3C)),
           ),
@@ -314,16 +321,14 @@ class TransferSearchView extends StatelessWidget {
 
   /// 送出查詢的唯一入口，只在能查的時候呼叫。
   void _onSearch(BuildContext context, TransferSelection selection) {
-    final search = {
-      'transferQuery': TransferQuery(
-        direction: selection.direction,
-        departure: selection.departure,
-        transferStation: selection.transferStation!,
-        arrival: selection.arrival,
-        date: date.replaceAll('/', '-'),
-        time: time,
-      ),
-    };
+    final search = TimetableSearch.transfer(TransferQuery(
+      direction: selection.direction,
+      departure: selection.departure,
+      transferStation: selection.transferStation!,
+      arrival: selection.arrival,
+      date: date.replaceAll('/', '-'),
+      time: time,
+    ));
     context.read<LastSearchCubit>().remember(search);
     context.go('/timetable', extra: search);
   }

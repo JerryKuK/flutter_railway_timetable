@@ -97,16 +97,24 @@ class TransferSearchBloc
 
   /// 已經選的或記住的那一對；不在清單裡就用預設。
   TransferStation? _pickTransferStation(List<TransferStation> stations) {
-    final chosen = state.selection.transferStation;
-    final traId = chosen?.tra.stationId ?? _memory?.transferTraStationId;
-    final hsrId = chosen?.hsr.stationId ?? _memory?.transferHsrStationId;
+    final ids = _transferStationIds(state.selection);
     return stations
             .where((s) =>
-                s.tra.stationId == traId && s.hsr.stationId == hsrId)
+                s.tra.stationId == ids.tra && s.hsr.stationId == ids.hsr)
             .firstOrNull ??
         stations
             .where((s) => s.tra.stationName == _defaultTransferStation)
             .firstOrNull;
+  }
+
+  /// 轉乘站兩側的代碼：已經選的那一對，還沒選時用記住的。
+  ({String? tra, String? hsr}) _transferStationIds(
+      TransferSelection selection) {
+    final chosen = selection.transferStation;
+    return (
+      tra: chosen?.tra.stationId ?? _memory?.transferTraStationId,
+      hsr: chosen?.hsr.stationId ?? _memory?.transferHsrStationId,
+    );
   }
 
   void _onSelectTransferStation(
@@ -141,8 +149,10 @@ class TransferSearchBloc
     }
 
     return selection.copyWith(
-      departure: resolve(selection.departure, selection.direction.firstLeg),
-      arrival: resolve(selection.arrival, selection.direction.secondLeg),
+      departure:
+          resolve(selection.departure, selection.direction.firstRailwayType),
+      arrival:
+          resolve(selection.arrival, selection.direction.secondRailwayType),
     );
   }
 
@@ -199,15 +209,13 @@ class TransferSearchBloc
   /// 轉乘站清單還沒取得時沿用原本記住的那一對，不會被清成空的。
   Future<void> _saveMemory(TransferSelection selection) async {
     await _memoryRestored.future;
-    final chosen = selection.transferStation;
+    final ids = _transferStationIds(selection);
     try {
       await _memoryRepository.saveLastSelection(TransferMemory(
         direction: selection.direction,
         departure: selection.departure,
-        transferTraStationId:
-            chosen?.tra.stationId ?? _memory?.transferTraStationId,
-        transferHsrStationId:
-            chosen?.hsr.stationId ?? _memory?.transferHsrStationId,
+        transferTraStationId: ids.tra,
+        transferHsrStationId: ids.hsr,
         arrival: selection.arrival,
       ));
     } catch (e) {

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../features/transfer/domain/entity/transfer_query.dart';
 import '../../features/transfer/domain/repository/transfer_memory_repository.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
@@ -11,6 +10,7 @@ import '../cubit/railway_type_cubit.dart';
 import '../cubit/transfer_segment_cubit.dart';
 import '../di/injection.dart';
 import '../enums/railway_type.dart';
+import '../router/timetable_search.dart';
 import '../theme/railway_theme.dart';
 
 class AppShell extends StatelessWidget {
@@ -35,14 +35,16 @@ class AppShell extends StatelessWidget {
   /// 轉乘時跟第一段的鐵路系統，其餘跟旅客停的鐵路系統。
   RailwayType _tabBarRailwayType(
       BuildContext context, int currentIndex, RailwayType railwayType) {
-    final extra = GoRouterState.of(context).extra as Map<String, dynamic>?;
-    final transferQuery = extra?['transferQuery'] as TransferQuery?;
-    if (transferQuery != null) return transferQuery.direction.firstLeg;
-    final searchedType = extra?['railwayType'] as String?;
-    if (searchedType != null) return RailwayType.values.byName(searchedType);
+    final search = GoRouterState.of(context).extra as TimetableSearch?;
+    if (search != null) return search.railwayType;
     final isTransfer = context.watch<TransferSegmentCubit>().state;
     if (!isTransfer || _tabs[currentIndex].path != '/home') return railwayType;
-    return context.watch<TransferSearchBloc>().state.selection.direction.firstLeg;
+    return context
+        .watch<TransferSearchBloc>()
+        .state
+        .selection
+        .direction
+        .firstRailwayType;
   }
 
   @override

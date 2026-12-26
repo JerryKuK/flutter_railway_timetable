@@ -20,6 +20,6 @@ abstract class TransferStation with _$TransferStation {
 
   /// 成對的站名，第一段那一側在前，例如「六家 : 新竹」。
   String pairName(TransferDirection direction) =>
-      '${side(direction.firstLeg).stationName} : '
-      '${side(direction.secondLeg).stationName}';
+      '${side(direction.firstRailwayType).stationName} : '
+      '${side(direction.secondRailwayType).stationName}';
 }
