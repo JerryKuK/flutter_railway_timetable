@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/transfer/domain/entity/transfer_query.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
 import '../cubit/railway_type_cubit.dart';
@@ -27,9 +28,13 @@ class AppShell extends StatelessWidget {
     return index < 0 ? 0 : index;
   }
 
-  /// 首頁停在轉乘時跟第一段的鐵路系統，其餘跟旅客停的鐵路系統。
+  /// 首頁停在轉乘、時刻表分頁顯示轉乘結果時跟第一段的鐵路系統，其餘跟旅客停的
+  /// 鐵路系統。
   RailwayType _tabBarRailwayType(
       BuildContext context, int currentIndex, RailwayType railwayType) {
+    final extra = GoRouterState.of(context).extra as Map<String, dynamic>?;
+    final transferQuery = extra?['transferQuery'] as TransferQuery?;
+    if (transferQuery != null) return transferQuery.direction.firstLeg;
     final isTransfer = context.watch<TransferSegmentCubit>().state;
     if (!isTransfer || _tabs[currentIndex].path != '/home') return railwayType;
     return context.watch<TransferSearchBloc>().state.selection.direction.firstLeg;

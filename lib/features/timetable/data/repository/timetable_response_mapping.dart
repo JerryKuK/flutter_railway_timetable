@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
+import '../../domain/entity/train.dart';
 import '../../domain/exception/timetable_date_unavailable_exception.dart';
+import '../dto/timetable_response_dto.dart';
 
-// 台鐵與高鐵 repository 共用的後端時刻表回應轉換。
+// 台鐵、高鐵與轉乘 repository 共用的後端時刻表回應轉換。
 
 const _taipeiOffset = Duration(hours: 8);
 
@@ -19,6 +21,25 @@ String travelTime(DateTime departure, DateTime arrival) {
   final m = minutes % 60;
   return h > 0 ? '$h 時 ${m.toString().padLeft(2, '0')} 分' : '$m 分';
 }
+
+Train traTrain(TraTrainDto t) => Train(
+      trainNo: t.trainNo,
+      trainTypeName: t.trainTypeNameZh,
+      departureTime: taipeiClock(t.departureTime),
+      arrivalTime: taipeiClock(t.arrivalTime),
+      travelTime: travelTime(t.departureTime, t.arrivalTime),
+      fare: t.fares?.adult,
+    );
+
+Train thsrTrain(ThsrTrainDto t) => Train(
+      trainNo: t.trainNo,
+      // 後端的高鐵班次沒有車種名稱
+      trainTypeName: '高鐵',
+      departureTime: taipeiClock(t.departureTime),
+      arrivalTime: taipeiClock(t.arrivalTime),
+      travelTime: travelTime(t.departureTime, t.arrivalTime),
+      fare: t.fares?.unreserved,
+    );
 
 /// 把班次查詢的 HTTP 錯誤轉成 App 的例外：404 是這天尚未提供，429 帶頻率超限
 /// 的訊息，其餘原樣拋出。

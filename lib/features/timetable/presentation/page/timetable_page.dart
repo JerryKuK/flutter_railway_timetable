@@ -8,6 +8,9 @@ import '../bloc/timetable_state.dart';
 import '../../domain/entity/train.dart';
 import '../widget/train_card_widget.dart';
 import '../widget/timetable_empty_state_widget.dart';
+import '../widget/timetable_error_widget.dart';
+import '../widget/timetable_header_widget.dart';
+import '../widget/timetable_route_info_widget.dart';
 import '../../../../core/cubit/railway_type_cubit.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/enums/railway_type.dart';
@@ -73,17 +76,6 @@ class _TimetableView extends StatelessWidget {
     required this.time,
   });
 
-  String _formatDate(String date) {
-    try {
-      final d = DateTime.parse(date);
-      const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-      final weekday = weekdays[d.weekday - 1];
-      return '${date.replaceAll('-', '/')}（$weekday）';
-    } catch (_) {
-      return date;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<RailwayTypeCubit, RailwayType>(
@@ -97,9 +89,19 @@ class _TimetableView extends StatelessWidget {
               return CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
-                      child: _buildHeader(isHsr, theme)),
+                      child: TimetableHeaderWidget(
+                    title: isHsr ? '高鐵時刻表' : '台鐵時刻表',
+                    subtitle: isHsr ? 'HSR Timetable' : 'Train Timetable',
+                    theme: theme,
+                  )),
                   SliverToBoxAdapter(
-                      child: _buildRouteInfo(theme)),
+                      child: TimetableRouteInfoWidget(
+                    originName: originName,
+                    destinationName: destinationName,
+                    date: date,
+                    time: time,
+                    theme: theme,
+                  )),
                   state.map(
                     initial: (_) =>
                         const SliverToBoxAdapter(child: SizedBox()),
@@ -154,26 +156,11 @@ class _TimetableView extends StatelessWidget {
                       ),
                     ),
                     error: (e) => SliverFillRemaining(
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.error_outline,
-                                size: 48, color: Colors.red),
-                            const SizedBox(height: 12),
-                            Text(
-                              '載入失敗：${e.message}',
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: () => context
-                                  .read<TimetableBloc>()
-                                  .add(const TimetableEvent.retry()),
-                              child: const Text('重試'),
-                            ),
-                          ],
-                        ),
+                      child: TimetableErrorWidget(
+                        message: e.message,
+                        onRetry: () => context
+                            .read<TimetableBloc>()
+                            .add(const TimetableEvent.retry()),
                       ),
                     ),
                   ),
@@ -183,96 +170,6 @@ class _TimetableView extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildHeader(bool isHsr, RailwayTheme theme) {
-    return Container(
-      height: 180,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: theme.headerGradient,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 62),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isHsr ? '高鐵時刻表' : '台鐵時刻表',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    isHsr ? 'HSR Timetable' : 'Train Timetable',
-                    style: const TextStyle(
-                      color: Color(0xBBFFFFFF),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRouteInfo(RailwayTheme theme) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                originName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF2C3E50),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.arrow_forward, size: 18, color: theme.accent),
-              const SizedBox(width: 8),
-              Text(
-                destinationName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF2C3E50),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            time.isNotEmpty
-                ? '${_formatDate(date)}　出發 $time 後'
-                : _formatDate(date),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFF8899AA),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

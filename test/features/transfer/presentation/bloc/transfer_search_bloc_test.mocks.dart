@@ -4,12 +4,16 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i3;
+import 'dart:async' as _i4;
 
-import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart'
-    as _i4;
-import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_repository.dart'
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_page.dart'
     as _i2;
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart'
+    as _i6;
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart'
+    as _i5;
+import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_repository.dart'
+    as _i3;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -28,22 +32,47 @@ import 'package:mockito/mockito.dart' as _i1;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
+class _FakeTransferPage_0 extends _i1.SmartFake implements _i2.TransferPage {
+  _FakeTransferPage_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [TransferRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockTransferRepository extends _i1.Mock
-    implements _i2.TransferRepository {
+    implements _i3.TransferRepository {
   MockTransferRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Future<List<_i4.TransferStation>> getTransferStations() =>
+  _i4.Future<List<_i5.TransferStation>> getTransferStations() =>
       (super.noSuchMethod(
             Invocation.method(#getTransferStations, []),
-            returnValue: _i3.Future<List<_i4.TransferStation>>.value(
-              <_i4.TransferStation>[],
+            returnValue: _i4.Future<List<_i5.TransferStation>>.value(
+              <_i5.TransferStation>[],
             ),
           )
-          as _i3.Future<List<_i4.TransferStation>>);
+          as _i4.Future<List<_i5.TransferStation>>);
+
+  @override
+  _i4.Future<_i2.TransferPage> getTransferTimetable(
+    _i6.TransferQuery? query, {
+    required int? page,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#getTransferTimetable, [query], {#page: page}),
+            returnValue: _i4.Future<_i2.TransferPage>.value(
+              _FakeTransferPage_0(
+                this,
+                Invocation.method(
+                  #getTransferTimetable,
+                  [query],
+                  {#page: page},
+                ),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.TransferPage>);
 }
