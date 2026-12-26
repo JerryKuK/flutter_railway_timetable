@@ -1,8 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../timetable/domain/entity/station.dart';
 import '../../domain/entity/transfer_direction.dart';
+import '../../domain/entity/transfer_memory.dart';
 import '../../domain/entity/transfer_selection.dart';
+import '../../domain/entity/transfer_station.dart';
+import '../../domain/repository/transfer_memory_repository.dart';
 import '../../domain/repository/transfer_repository.dart';
 import 'transfer_search_event.dart';
 import 'transfer_search_state.dart';
@@ -20,9 +26,19 @@ const _defaultSelection = TransferSelection(
 class TransferSearchBloc
     extends Bloc<TransferSearchEvent, TransferSearchState> {
   final TransferRepository _transferRepository;
+  final TransferMemoryRepository _memoryRepository;
 
-  TransferSearchBloc(this._transferRepository)
+  /// 記憶讀完（含沒有記憶、讀取失敗）才完成。選轉乘站與存檔都要等它。
+  final _memoryRestored = Completer<void>();
+  TransferMemory? _memory;
+  bool _selectionChanged = false;
+
+  List<Station> _traStations = const [];
+  List<Station> _hsrStations = const [];
+
+  TransferSearchBloc(this._transferRepository, this._memoryRepository)
       : super(const TransferSearchState(selection: _defaultSelection)) {
+    on<RestoreMemory>(_onRestoreMemory);
     on<LoadTransferStations>(_onLoadTransferStations);
     on<SelectTransferStation>(_onSelectTransferStation);
     on<ChangeDirection>(_onChangeDirection);
@@ -30,7 +46,31 @@ class TransferSearchBloc
     on<SelectTransferDeparture>(_onSelectDepartureStation);
     on<SelectTransferArrival>(_onSelectArrivalStation);
 
+    add(const TransferSearchEvent.restoreMemory());
     add(const TransferSearchEvent.loadTransferStations());
+  }
+
+  Future<void> _onRestoreMemory(
+    RestoreMemory event,
+    Emitter<TransferSearchState> emit,
+  ) async {
+    try {
+      _memory = await _memoryRepository.getLastSelection();
+    } catch (e) {
+      if (kDebugMode) print('getLastSelection failed: $e');
+    }
+    final memory = _memory;
+    // 讀完之前旅客就改選過的話，以畫面上的選擇為準；轉乘站仍從 _memory 帶回
+    if (memory != null && !_selectionChanged) {
+      emit(state.copyWith(
+        selection: _resolveStationIds(state.selection.copyWith(
+          direction: memory.direction,
+          departure: memory.departure,
+          arrival: memory.arrival,
+        )),
+      ));
+    }
+    _memoryRestored.complete();
   }
 
   Future<void> _onLoadTransferStations(
@@ -41,19 +81,32 @@ class TransferSearchBloc
         transferStationsStatus: TransferStationsStatus.loading));
     try {
       final stations = await _transferRepository.getTransferStations();
+      await _memoryRestored.future;
       emit(state.copyWith(
         transferStations: stations,
         transferStationsStatus: TransferStationsStatus.loaded,
         selection: state.selection.copyWith(
-          transferStation: stations
-              .where((s) => s.tra.stationName == _defaultTransferStation)
-              .firstOrNull,
+          transferStation: _pickTransferStation(stations),
         ),
       ));
     } catch (_) {
       emit(state.copyWith(
           transferStationsStatus: TransferStationsStatus.failed));
     }
+  }
+
+  /// 已經選的或記住的那一對；不在清單裡就用預設。
+  TransferStation? _pickTransferStation(List<TransferStation> stations) {
+    final chosen = state.selection.transferStation;
+    final traId = chosen?.tra.stationId ?? _memory?.transferTraStationId;
+    final hsrId = chosen?.hsr.stationId ?? _memory?.transferHsrStationId;
+    return stations
+            .where((s) =>
+                s.tra.stationId == traId && s.hsr.stationId == hsrId)
+            .firstOrNull ??
+        stations
+            .where((s) => s.tra.stationName == _defaultTransferStation)
+            .firstOrNull;
   }
 
   void _onSelectTransferStation(
@@ -70,10 +123,16 @@ class TransferSearchBloc
     StationsLoaded event,
     Emitter<TransferSearchState> emit,
   ) {
+    _traStations = event.traStations;
+    _hsrStations = event.hsrStations;
+    emit(state.copyWith(selection: _resolveStationIds(state.selection)));
+  }
+
+  /// 還沒有代碼的車站用站名從車站清單對出來，已有代碼的不動。
+  TransferSelection _resolveStationIds(TransferSelection selection) {
     Station resolve(Station station, RailwayType type) {
       if (station.stationId.isNotEmpty) return station;
-      final stations =
-          type == RailwayType.hsr ? event.hsrStations : event.traStations;
+      final stations = type == RailwayType.hsr ? _hsrStations : _traStations;
       return stations
               .map(_displayStation)
               .where((s) => s.stationName == station.stationName)
@@ -81,13 +140,10 @@ class TransferSearchBloc
           station;
     }
 
-    final selection = state.selection;
-    emit(state.copyWith(
-      selection: selection.copyWith(
-        departure: resolve(selection.departure, selection.direction.firstLeg),
-        arrival: resolve(selection.arrival, selection.direction.secondLeg),
-      ),
-    ));
+    return selection.copyWith(
+      departure: resolve(selection.departure, selection.direction.firstLeg),
+      arrival: resolve(selection.arrival, selection.direction.secondLeg),
+    );
   }
 
   void _onSelectDepartureStation(
@@ -135,6 +191,27 @@ class TransferSearchBloc
     TransferSelection selection,
     Emitter<TransferSearchState> emit,
   ) {
+    _selectionChanged = true;
     emit(state.copyWith(selection: selection));
+    _saveMemory(selection);
+  }
+
+  /// 轉乘站清單還沒取得時沿用原本記住的那一對，不會被清成空的。
+  Future<void> _saveMemory(TransferSelection selection) async {
+    await _memoryRestored.future;
+    final chosen = selection.transferStation;
+    try {
+      await _memoryRepository.saveLastSelection(TransferMemory(
+        direction: selection.direction,
+        departure: selection.departure,
+        transferTraStationId:
+            chosen?.tra.stationId ?? _memory?.transferTraStationId,
+        transferHsrStationId:
+            chosen?.hsr.stationId ?? _memory?.transferHsrStationId,
+        arrival: selection.arrival,
+      ));
+    } catch (e) {
+      if (kDebugMode) print('saveLastSelection failed: $e');
+    }
   }
 }

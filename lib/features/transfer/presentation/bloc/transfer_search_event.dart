@@ -7,6 +7,8 @@ part 'transfer_search_event.freezed.dart';
 
 @freezed
 abstract class TransferSearchEvent with _$TransferSearchEvent {
+  /// 帶回上次的選擇，建立時觸發一次。
+  const factory TransferSearchEvent.restoreMemory() = RestoreMemory;
   const factory TransferSearchEvent.loadTransferStations() =
       LoadTransferStations;
   const factory TransferSearchEvent.selectTransferStation(
