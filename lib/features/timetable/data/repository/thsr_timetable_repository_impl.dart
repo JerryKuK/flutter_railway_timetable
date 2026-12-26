@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import '../../domain/entity/station.dart';
-import '../../domain/entity/train.dart';
 import '../../domain/entity/train_page.dart';
 import '../../domain/repository/thsr_timetable_repository.dart';
 import '../datasource/thsr_api_service.dart';
@@ -32,17 +31,7 @@ class ThsrTimetableRepositoryImpl implements ThsrTimetableRepository {
       );
       return TrainPage(
         total: response.total,
-        trains: response.trains
-            .map((t) => Train(
-                  trainNo: t.trainNo,
-                  // 後端的高鐵班次沒有車種名稱
-                  trainTypeName: '高鐵',
-                  departureTime: taipeiClock(t.departureTime),
-                  arrivalTime: taipeiClock(t.arrivalTime),
-                  travelTime: travelTime(t.departureTime, t.arrivalTime),
-                  fare: t.fares?.unreserved,
-                ))
-            .toList(),
+        trains: response.trains.map(thsrTrain).toList(),
       );
     } on DioException catch (e) {
       throwTimetableError(e);

@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/theme/railway_theme.dart';
@@ -7,6 +8,7 @@ import '../../../home/presentation/widget/railway_type_segment_widget.dart';
 import '../../../home/presentation/widget/station_input_widget.dart';
 import '../../../home/presentation/widget/station_picker_modal.dart';
 import '../../../timetable/domain/entity/station.dart';
+import '../../domain/entity/transfer_query.dart';
 import '../../domain/entity/transfer_selection.dart';
 import '../bloc/transfer_search_bloc.dart';
 import '../bloc/transfer_search_event.dart';
@@ -68,7 +70,7 @@ class TransferSearchView extends StatelessWidget {
                         onTimeChanged: onTimeChanged,
                       ),
                       const SizedBox(height: 16),
-                      _buildSearchButton(state.selection, theme),
+                      _buildSearchButton(context, state.selection, theme),
                     ],
                   ),
                 ),
@@ -244,7 +246,8 @@ class TransferSearchView extends StatelessWidget {
     }
   }
 
-  Widget _buildSearchButton(TransferSelection selection, RailwayTheme theme) {
+  Widget _buildSearchButton(
+      BuildContext context, TransferSelection selection, RailwayTheme theme) {
     final canSearch = selection.canSearch;
     final block = selection.searchBlock;
     return Column(
@@ -254,7 +257,7 @@ class TransferSearchView extends StatelessWidget {
           button: true,
           enabled: canSearch,
           child: GestureDetector(
-            onTap: canSearch ? () => _onSearch(selection) : null,
+            onTap: canSearch ? () => _onSearch(context, selection) : null,
             child: Container(
               height: 54,
               decoration: BoxDecoration(
@@ -308,6 +311,20 @@ class TransferSearchView extends StatelessWidget {
     );
   }
 
-  /// 送出查詢的唯一入口；轉乘結果的畫面還沒有，按了先不做事。
-  void _onSearch(TransferSelection selection) {}
+  /// 送出查詢的唯一入口，只在能查的時候呼叫。
+  void _onSearch(BuildContext context, TransferSelection selection) {
+    context.go(
+      '/timetable',
+      extra: {
+        'transferQuery': TransferQuery(
+          direction: selection.direction,
+          departure: selection.departure,
+          transferStation: selection.transferStation!,
+          arrival: selection.arrival,
+          date: date.replaceAll('/', '-'),
+          time: time,
+        ),
+      },
+    );
+  }
 }

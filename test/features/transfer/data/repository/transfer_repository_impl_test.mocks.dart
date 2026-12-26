@@ -4,12 +4,14 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i4;
+import 'dart:async' as _i5;
 
 import 'package:flutter_railway_timetable/features/transfer/data/datasource/transfer_api_service.dart'
-    as _i3;
+    as _i4;
 import 'package:flutter_railway_timetable/features/transfer/data/dto/transfer_stations_response_dto.dart'
     as _i2;
+import 'package:flutter_railway_timetable/features/transfer/data/dto/transfer_timetable_response_dto.dart'
+    as _i3;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -34,25 +36,109 @@ class _FakeTransferStationsResponseDto_0 extends _i1.SmartFake
     : super(parent, parentInvocation);
 }
 
+class _FakeTraToThsrTimetableResponseDto_1 extends _i1.SmartFake
+    implements _i3.TraToThsrTimetableResponseDto {
+  _FakeTraToThsrTimetableResponseDto_1(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(parent, parentInvocation);
+}
+
+class _FakeThsrToTraTimetableResponseDto_2 extends _i1.SmartFake
+    implements _i3.ThsrToTraTimetableResponseDto {
+  _FakeThsrToTraTimetableResponseDto_2(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(parent, parentInvocation);
+}
+
 /// A class which mocks [TransferApiService].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockTransferApiService extends _i1.Mock
-    implements _i3.TransferApiService {
+    implements _i4.TransferApiService {
   MockTransferApiService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<_i2.TransferStationsResponseDto> getTransferStations() =>
+  _i5.Future<_i2.TransferStationsResponseDto> getTransferStations() =>
       (super.noSuchMethod(
             Invocation.method(#getTransferStations, []),
-            returnValue: _i4.Future<_i2.TransferStationsResponseDto>.value(
+            returnValue: _i5.Future<_i2.TransferStationsResponseDto>.value(
               _FakeTransferStationsResponseDto_0(
                 this,
                 Invocation.method(#getTransferStations, []),
               ),
             ),
           )
-          as _i4.Future<_i2.TransferStationsResponseDto>);
+          as _i5.Future<_i2.TransferStationsResponseDto>);
+
+  @override
+  _i5.Future<_i3.TraToThsrTimetableResponseDto> getTraToThsrTimetable(
+    String? from,
+    String? via,
+    String? to,
+    String? date,
+    String? after,
+    int? page,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getTraToThsrTimetable, [
+              from,
+              via,
+              to,
+              date,
+              after,
+              page,
+            ]),
+            returnValue: _i5.Future<_i3.TraToThsrTimetableResponseDto>.value(
+              _FakeTraToThsrTimetableResponseDto_1(
+                this,
+                Invocation.method(#getTraToThsrTimetable, [
+                  from,
+                  via,
+                  to,
+                  date,
+                  after,
+                  page,
+                ]),
+              ),
+            ),
+          )
+          as _i5.Future<_i3.TraToThsrTimetableResponseDto>);
+
+  @override
+  _i5.Future<_i3.ThsrToTraTimetableResponseDto> getThsrToTraTimetable(
+    String? from,
+    String? via,
+    String? to,
+    String? date,
+    String? after,
+    int? page,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getThsrToTraTimetable, [
+              from,
+              via,
+              to,
+              date,
+              after,
+              page,
+            ]),
+            returnValue: _i5.Future<_i3.ThsrToTraTimetableResponseDto>.value(
+              _FakeThsrToTraTimetableResponseDto_2(
+                this,
+                Invocation.method(#getThsrToTraTimetable, [
+                  from,
+                  via,
+                  to,
+                  date,
+                  after,
+                  page,
+                ]),
+              ),
+            ),
+          )
+          as _i5.Future<_i3.ThsrToTraTimetableResponseDto>);
 }
