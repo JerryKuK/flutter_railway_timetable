@@ -15,8 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TransferSearchState {
 
- TransferDirection get direction; String get departureStation; String get arrivalStation;/// 目前選的轉乘站；清單取得之前是 null。
- TransferStation? get transferStation; List<TransferStation> get transferStations; TransferStationsStatus get transferStationsStatus;
+ TransferSelection get selection; List<TransferStation> get transferStations; TransferStationsStatus get transferStationsStatus;
 /// Create a copy of TransferSearchState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +27,20 @@ $TransferSearchStateCopyWith<TransferSearchState> get copyWith => _$TransferSear
 @override
 bool operator ==(Object other) {
   final _this = this as TransferSearchState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransferSearchState&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.departureStation, _this.departureStation) || other.departureStation == _this.departureStation)&&(identical(other.arrivalStation, _this.arrivalStation) || other.arrivalStation == _this.arrivalStation)&&(identical(other.transferStation, _this.transferStation) || other.transferStation == _this.transferStation)&&const DeepCollectionEquality().equals(other.transferStations, _this.transferStations)&&(identical(other.transferStationsStatus, _this.transferStationsStatus) || other.transferStationsStatus == _this.transferStationsStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransferSearchState&&(identical(other.selection, _this.selection) || other.selection == _this.selection)&&const DeepCollectionEquality().equals(other.transferStations, _this.transferStations)&&(identical(other.transferStationsStatus, _this.transferStationsStatus) || other.transferStationsStatus == _this.transferStationsStatus));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TransferSearchState;
-  return Object.hash(runtimeType,_this.direction,_this.departureStation,_this.arrivalStation,_this.transferStation,const DeepCollectionEquality().hash(_this.transferStations),_this.transferStationsStatus);
+  return Object.hash(runtimeType,_this.selection,const DeepCollectionEquality().hash(_this.transferStations),_this.transferStationsStatus);
 }
 
 @override
 String toString() {
   final _this = this as TransferSearchState;
-  return 'TransferSearchState(direction: ${_this.direction}, departureStation: ${_this.departureStation}, arrivalStation: ${_this.arrivalStation}, transferStation: ${_this.transferStation}, transferStations: ${_this.transferStations}, transferStationsStatus: ${_this.transferStationsStatus})';
+  return 'TransferSearchState(selection: ${_this.selection}, transferStations: ${_this.transferStations}, transferStationsStatus: ${_this.transferStationsStatus})';
 }
 
 
@@ -52,11 +51,11 @@ abstract mixin class $TransferSearchStateCopyWith<$Res>  {
   factory $TransferSearchStateCopyWith(TransferSearchState value, $Res Function(TransferSearchState) _then) = _$TransferSearchStateCopyWithImpl;
 @useResult
 $Res call({
- TransferDirection direction, String departureStation, String arrivalStation, TransferStation? transferStation, List<TransferStation> transferStations, TransferStationsStatus transferStationsStatus
+ TransferSelection selection, List<TransferStation> transferStations, TransferStationsStatus transferStationsStatus
 });
 
 
-$TransferStationCopyWith<$Res>? get transferStation;
+$TransferSelectionCopyWith<$Res> get selection;
 
 }
 /// @nodoc
@@ -69,13 +68,10 @@ class _$TransferSearchStateCopyWithImpl<$Res>
 
 /// Create a copy of TransferSearchState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? direction = null,Object? departureStation = null,Object? arrivalStation = null,Object? transferStation = freezed,Object? transferStations = null,Object? transferStationsStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? selection = null,Object? transferStations = null,Object? transferStationsStatus = null,}) {
   return _then(TransferSearchState(
-direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
-as TransferDirection,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
-as String,arrivalStation: null == arrivalStation ? _self.arrivalStation : arrivalStation // ignore: cast_nullable_to_non_nullable
-as String,transferStation: freezed == transferStation ? _self.transferStation : transferStation // ignore: cast_nullable_to_non_nullable
-as TransferStation?,transferStations: null == transferStations ? _self.transferStations : transferStations // ignore: cast_nullable_to_non_nullable
+selection: null == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
+as TransferSelection,transferStations: null == transferStations ? _self.transferStations : transferStations // ignore: cast_nullable_to_non_nullable
 as List<TransferStation>,transferStationsStatus: null == transferStationsStatus ? _self.transferStationsStatus : transferStationsStatus // ignore: cast_nullable_to_non_nullable
 as TransferStationsStatus,
   ));
@@ -84,13 +80,10 @@ as TransferStationsStatus,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TransferStationCopyWith<$Res>? get transferStation {
-    if (_self.transferStation == null) {
-    return null;
-  }
-
-  return $TransferStationCopyWith<$Res>(_self.transferStation!, (value) {
-    return _then(_self.copyWith(transferStation: value));
+$TransferSelectionCopyWith<$Res> get selection {
+  
+  return $TransferSelectionCopyWith<$Res>(_self.selection, (value) {
+    return _then(_self.copyWith(selection: value));
   });
 }
 }
@@ -174,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TransferDirection direction,  String departureStation,  String arrivalStation,  TransferStation? transferStation,  List<TransferStation> transferStations,  TransferStationsStatus transferStationsStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TransferSelection selection,  List<TransferStation> transferStations,  TransferStationsStatus transferStationsStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TransferSearchState() when $default != null:
-return $default(_that.direction,_that.departureStation,_that.arrivalStation,_that.transferStation,_that.transferStations,_that.transferStationsStatus);case _:
+return $default(_that.selection,_that.transferStations,_that.transferStationsStatus);case _:
   return orElse();
 
 }
@@ -195,10 +188,10 @@ return $default(_that.direction,_that.departureStation,_that.arrivalStation,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TransferDirection direction,  String departureStation,  String arrivalStation,  TransferStation? transferStation,  List<TransferStation> transferStations,  TransferStationsStatus transferStationsStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TransferSelection selection,  List<TransferStation> transferStations,  TransferStationsStatus transferStationsStatus)  $default,) {final _that = this;
 switch (_that) {
 case _TransferSearchState():
-return $default(_that.direction,_that.departureStation,_that.arrivalStation,_that.transferStation,_that.transferStations,_that.transferStationsStatus);case _:
+return $default(_that.selection,_that.transferStations,_that.transferStationsStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +208,10 @@ return $default(_that.direction,_that.departureStation,_that.arrivalStation,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TransferDirection direction,  String departureStation,  String arrivalStation,  TransferStation? transferStation,  List<TransferStation> transferStations,  TransferStationsStatus transferStationsStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TransferSelection selection,  List<TransferStation> transferStations,  TransferStationsStatus transferStationsStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _TransferSearchState() when $default != null:
-return $default(_that.direction,_that.departureStation,_that.arrivalStation,_that.transferStation,_that.transferStations,_that.transferStationsStatus);case _:
+return $default(_that.selection,_that.transferStations,_that.transferStationsStatus);case _:
   return null;
 
 }
@@ -230,14 +223,10 @@ return $default(_that.direction,_that.departureStation,_that.arrivalStation,_tha
 
 
 class _TransferSearchState implements TransferSearchState {
-  const _TransferSearchState({this.direction = TransferDirection.traToHsr, this.departureStation = '松山', this.arrivalStation = '左營', this.transferStation,  List<TransferStation> transferStations = const [], this.transferStationsStatus = TransferStationsStatus.loading}): _transferStations = transferStations;
+  const _TransferSearchState({required this.selection,  List<TransferStation> transferStations = const [], this.transferStationsStatus = TransferStationsStatus.loading}): _transferStations = transferStations;
   
 
-@override@JsonKey() final  TransferDirection direction;
-@override@JsonKey() final  String departureStation;
-@override@JsonKey() final  String arrivalStation;
-/// 目前選的轉乘站；清單取得之前是 null。
-@override final  TransferStation? transferStation;
+@override final  TransferSelection selection;
  final  List<TransferStation> _transferStations;
 @override@JsonKey() List<TransferStation> get transferStations {
   if (_transferStations is EqualUnmodifiableListView) return _transferStations;
@@ -257,18 +246,18 @@ _$TransferSearchStateCopyWith<_TransferSearchState> get copyWith => __$TransferS
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransferSearchState&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.departureStation, departureStation) || other.departureStation == departureStation)&&(identical(other.arrivalStation, arrivalStation) || other.arrivalStation == arrivalStation)&&(identical(other.transferStation, transferStation) || other.transferStation == transferStation)&&const DeepCollectionEquality().equals(other.transferStations, _transferStations)&&(identical(other.transferStationsStatus, transferStationsStatus) || other.transferStationsStatus == transferStationsStatus));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransferSearchState&&(identical(other.selection, selection) || other.selection == selection)&&const DeepCollectionEquality().equals(other.transferStations, _transferStations)&&(identical(other.transferStationsStatus, transferStationsStatus) || other.transferStationsStatus == transferStationsStatus));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,direction,departureStation,arrivalStation,transferStation,const DeepCollectionEquality().hash(_transferStations),transferStationsStatus);
+    return Object.hash(runtimeType,selection,const DeepCollectionEquality().hash(_transferStations),transferStationsStatus);
 }
 
 @override
 String toString() {
-    return 'TransferSearchState(direction: $direction, departureStation: $departureStation, arrivalStation: $arrivalStation, transferStation: $transferStation, transferStations: $transferStations, transferStationsStatus: $transferStationsStatus)';
+    return 'TransferSearchState(selection: $selection, transferStations: $transferStations, transferStationsStatus: $transferStationsStatus)';
 }
 
 
@@ -279,11 +268,11 @@ abstract mixin class _$TransferSearchStateCopyWith<$Res> implements $TransferSea
   factory _$TransferSearchStateCopyWith(_TransferSearchState value, $Res Function(_TransferSearchState) _then) = __$TransferSearchStateCopyWithImpl;
 @override @useResult
 $Res call({
- TransferDirection direction, String departureStation, String arrivalStation, TransferStation? transferStation, List<TransferStation> transferStations, TransferStationsStatus transferStationsStatus
+ TransferSelection selection, List<TransferStation> transferStations, TransferStationsStatus transferStationsStatus
 });
 
 
-@override $TransferStationCopyWith<$Res>? get transferStation;
+@override $TransferSelectionCopyWith<$Res> get selection;
 
 }
 /// @nodoc
@@ -296,13 +285,10 @@ class __$TransferSearchStateCopyWithImpl<$Res>
 
 /// Create a copy of TransferSearchState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? direction = null,Object? departureStation = null,Object? arrivalStation = null,Object? transferStation = freezed,Object? transferStations = null,Object? transferStationsStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? selection = null,Object? transferStations = null,Object? transferStationsStatus = null,}) {
   return _then(_TransferSearchState(
-direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
-as TransferDirection,departureStation: null == departureStation ? _self.departureStation : departureStation // ignore: cast_nullable_to_non_nullable
-as String,arrivalStation: null == arrivalStation ? _self.arrivalStation : arrivalStation // ignore: cast_nullable_to_non_nullable
-as String,transferStation: freezed == transferStation ? _self.transferStation : transferStation // ignore: cast_nullable_to_non_nullable
-as TransferStation?,transferStations: null == transferStations ? _self._transferStations : transferStations // ignore: cast_nullable_to_non_nullable
+selection: null == selection ? _self.selection : selection // ignore: cast_nullable_to_non_nullable
+as TransferSelection,transferStations: null == transferStations ? _self._transferStations : transferStations // ignore: cast_nullable_to_non_nullable
 as List<TransferStation>,transferStationsStatus: null == transferStationsStatus ? _self.transferStationsStatus : transferStationsStatus // ignore: cast_nullable_to_non_nullable
 as TransferStationsStatus,
   ));
@@ -312,13 +298,10 @@ as TransferStationsStatus,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TransferStationCopyWith<$Res>? get transferStation {
-    if (_self.transferStation == null) {
-    return null;
-  }
-
-  return $TransferStationCopyWith<$Res>(_self.transferStation!, (value) {
-    return _then(_self.copyWith(transferStation: value));
+$TransferSelectionCopyWith<$Res> get selection {
+  
+  return $TransferSelectionCopyWith<$Res>(_self.selection, (value) {
+    return _then(_self.copyWith(selection: value));
   });
 }
 }

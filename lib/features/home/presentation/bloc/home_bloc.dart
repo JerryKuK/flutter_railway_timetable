@@ -32,10 +32,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required String initialDate,
     required String initialTime,
     RailwayType initialRailwayType = RailwayType.tra,
+    bool initialIsTransfer = false,
   }) : super(HomeState(
           date: initialDate,
           time: initialTime,
           railwayType: initialRailwayType,
+          isTransfer: initialIsTransfer,
           departureStation: initialRailwayType == RailwayType.hsr
               ? _hsrDefaultDep
               : _traDefaultDep,

@@ -242,6 +242,24 @@ void main() {
       ],
     );
 
+    blocTest<HomeBloc, HomeState>(
+      '這次開 App 停在轉乘時，回首頁仍在轉乘，鐵路系統是原本停的高鐵',
+      build: () => HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+        initialRailwayType: RailwayType.hsr,
+        initialIsTransfer: true,
+      ),
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, true);
+        expect(bloc.state.railwayType, RailwayType.hsr);
+        expect(bloc.state.hsrStations, tHsrStations);
+      },
+    );
+
     test('LoadStations 初始化同時載入 TRA + THSR 車站', () async {
       final bloc = HomeBloc(
         mockRepo,
