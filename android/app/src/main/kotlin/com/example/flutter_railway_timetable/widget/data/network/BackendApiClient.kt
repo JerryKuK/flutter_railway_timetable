@@ -58,13 +58,13 @@ class BackendApiClient(baseUrl: String) {
         return response.body()?.trains.orEmpty().mapNotNull { train ->
             TransferTrain(
                 firstLeg = toSchedule(
-                    direction.firstSystem,
+                    direction.firstSystem.name,
                     train.trainNo, train.trainTypeNameZh, train.departureTime, train.arrivalTime,
                 ) ?: return@mapNotNull null,
                 connections = train.secondLegs.orEmpty().mapNotNull { leg ->
                     TransferConnection(
                         secondLeg = toSchedule(
-                            direction.secondSystem,
+                            direction.secondSystem.name,
                             leg.trainNo, leg.trainTypeNameZh, leg.departureTime, leg.arrivalTime,
                         ) ?: return@mapNotNull null,
                         transferMinutes = leg.transferMinutes ?: return@mapNotNull null,

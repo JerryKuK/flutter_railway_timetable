@@ -1,9 +1,12 @@
 package com.example.flutter_railway_timetable.widget.domain.entity
 
-// 轉乘方向：決定第一段與第二段各是哪個鐵路系統（"TR" 或 "HSR"，與 PickerStation.system 相同）。
-enum class TransferDirection(val firstSystem: String, val secondSystem: String) {
-    TRA_TO_THSR("TR", "HSR"),
-    THSR_TO_TRA("HSR", "TR");
+// 名稱（name）與 PickerStation.system 的值相同。
+enum class RailwaySystem { TR, HSR }
+
+// 轉乘方向：決定第一段與第二段各是哪個鐵路系統。
+enum class TransferDirection(val firstSystem: RailwaySystem, val secondSystem: RailwaySystem) {
+    TRA_TO_THSR(RailwaySystem.TR, RailwaySystem.HSR),
+    THSR_TO_TRA(RailwaySystem.HSR, RailwaySystem.TR);
 
     val opposite: TransferDirection
         get() = if (this == TRA_TO_THSR) THSR_TO_TRA else TRA_TO_THSR
@@ -13,8 +16,11 @@ data class TransferSideStation(val id: String, val name: String)
 
 // 轉乘站是一對車站；兩個鐵路系統的代碼會撞號，所以兩側分開存。
 data class TransferStation(val tra: TransferSideStation, val thsr: TransferSideStation) {
-    // 某個鐵路系統（"TR" 或 "HSR"）那一側的車站。
-    fun on(system: String): TransferSideStation = if (system == "HSR") thsr else tra
+    // 某個鐵路系統那一側的車站。
+    fun on(system: RailwaySystem): TransferSideStation = when (system) {
+        RailwaySystem.TR -> tra
+        RailwaySystem.HSR -> thsr
+    }
 }
 
 // 車站是 null 表示還沒選。

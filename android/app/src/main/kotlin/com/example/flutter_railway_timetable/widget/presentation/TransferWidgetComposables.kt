@@ -34,6 +34,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.example.flutter_railway_timetable.R
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
+import com.example.flutter_railway_timetable.widget.domain.entity.RailwaySystem
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
@@ -64,7 +65,11 @@ private val primaryText = ColorProvider(day = Color(0xFF1F2937), night = Color(0
 private val secondaryText = ColorProvider(day = Color(0xFF6B7280), night = Color(0xFFA8A9B0))
 private val controlBackground = ColorProvider(day = Color(0xFFF3F4F6), night = Color(0xFF2E2F36))
 
-internal fun transferPalette(system: String) = if (system == "HSR") thsrPalette else traPalette
+private val RailwaySystem.palette: TransferPalette
+    get() = when (this) {
+        RailwaySystem.TR -> traPalette
+        RailwaySystem.HSR -> thsrPalette
+    }
 
 // 未設定與路線設定共用；showTimetableAction 是 null 表示三站還沒選齊。
 @Composable
@@ -90,7 +95,7 @@ internal fun TransferRouteContent(
             reverseAction = reverseAction
         )
         Spacer(GlanceModifier.height(4.dp))
-        StationRow(transferSystemName(first), first, "出發站", route.from?.name, pickFromAction)
+        StationRow(first.displayName, first, "出發站", route.from?.name, pickFromAction)
         RowDivider()
         StationRow(
             tag = "轉乘",
@@ -100,7 +105,7 @@ internal fun TransferRouteContent(
             action = pickTransferStationAction
         )
         RowDivider()
-        StationRow(transferSystemName(second), second, "到達站", route.to?.name, pickToAction)
+        StationRow(second.displayName, second, "到達站", route.to?.name, pickToAction)
         Spacer(GlanceModifier.defaultWeight())
         if (showTimetableAction == null) {
             Text(text = "選好三站後才會顯示班次", style = captionStyle())
@@ -111,7 +116,7 @@ internal fun TransferRouteContent(
             ) {
                 Text(text = "點選車站可更換", style = captionStyle())
                 Spacer(GlanceModifier.defaultWeight())
-                ShowTimetableButton(transferPalette(first), showTimetableAction)
+                ShowTimetableButton(first.palette, showTimetableAction)
             }
         }
     }
@@ -128,7 +133,7 @@ internal fun TransferTimetableContent(
     pickToAction: Action,
     refreshAction: Action,
 ) {
-    val secondPalette = transferPalette(direction.secondSystem)
+    val secondPalette = direction.secondSystem.palette
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -178,12 +183,12 @@ internal fun TransferTimetableContent(
 // 空間不夠時只有車種與車次那一欄會被截斷。
 @Composable
 private fun LegRow(leg: TransferLegRow, fromAction: Action?, toAction: Action?) {
-    val palette = transferPalette(leg.system)
+    val palette = leg.system.palette
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(26.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SystemTag(transferSystemName(leg.system), palette)
+        SystemTag(leg.system.displayName, palette)
         Spacer(GlanceModifier.width(8.dp))
         if (leg.dep != null) {
             Text(
@@ -310,8 +315,7 @@ internal fun TransferEndStationPickerContent(
     selectStationAction: (PickerStation) -> Action,
     dismissAction: Action,
 ) {
-    val palette = transferPalette(picker.system)
-    val chunkSize = if (picker.system == "HSR") 4 else 5
+    val palette = picker.system.palette
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -321,10 +325,10 @@ internal fun TransferEndStationPickerContent(
         PickerHeader(
             direction = direction,
             title = "選擇${if (picker.isFrom) "出發" else "到達"}站",
-            subtitle = "${transferSystemName(picker.system)} · 點選下方車站",
+            subtitle = "${picker.system.displayName} · 點選下方車站",
             dismissAction = dismissAction
         )
-        ChipRows(stations, chunkSize) { station, modifier ->
+        ChipRows(stations, picker.system.chipsPerRow) { station, modifier ->
             StationChip(
                 text = station.name,
                 isSelected = station.stationId == picker.selectedId,
@@ -344,7 +348,7 @@ internal fun TransferStationPickerContent(
     retryAction: Action,
     dismissAction: Action,
 ) {
-    val palette = transferPalette(direction.firstSystem)
+    val palette = direction.firstSystem.palette
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -496,8 +500,8 @@ private fun TransferBadge(direction: TransferDirection) {
 }
 
 @Composable
-private fun SetupButton(firstSystem: String, action: Action) {
-    val palette = transferPalette(firstSystem)
+private fun SetupButton(firstSystem: RailwaySystem, action: Action) {
+    val palette = firstSystem.palette
     Box(
         modifier = GlanceModifier
             .height(24.dp)
@@ -533,8 +537,8 @@ private fun ShowTimetableButton(palette: TransferPalette, action: Action) {
 }
 
 @Composable
-private fun ReverseButton(firstSystem: String, action: Action) {
-    val palette = transferPalette(firstSystem)
+private fun ReverseButton(firstSystem: RailwaySystem, action: Action) {
+    val palette = firstSystem.palette
     Row(
         modifier = GlanceModifier
             .height(24.dp)
@@ -561,12 +565,12 @@ private fun ReverseButton(firstSystem: String, action: Action) {
 @Composable
 private fun StationRow(
     tag: String,
-    system: String,
+    system: RailwaySystem,
     label: String,
     value: String?,
     action: Action,
 ) {
-    val palette = transferPalette(system)
+    val palette = system.palette
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(26.dp).clickable(action),
         verticalAlignment = Alignment.CenterVertically

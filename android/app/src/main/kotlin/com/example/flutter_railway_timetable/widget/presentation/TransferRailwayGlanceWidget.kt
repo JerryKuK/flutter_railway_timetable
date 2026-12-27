@@ -39,7 +39,7 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
                     stations = selectableStations(
                         state.route,
                         screen.system,
-                        pickerStations(context, screen.system)
+                        pickerStations(context, screen.system.name)
                     ),
                     selectStationAction = { station ->
                         actionRunCallback<TransferSelectStationAction>(

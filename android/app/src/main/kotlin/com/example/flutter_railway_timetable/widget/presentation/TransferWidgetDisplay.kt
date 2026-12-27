@@ -1,6 +1,7 @@
 package com.example.flutter_railway_timetable.widget.presentation
 
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
+import com.example.flutter_railway_timetable.widget.domain.entity.RailwaySystem
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourney
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
@@ -17,7 +18,7 @@ import java.util.Locale
 internal sealed interface TransferScreen {
     data class EndStationPicker(
         val isFrom: Boolean,
-        val system: String,
+        val system: RailwaySystem,
         val selectedId: String?,
     ) : TransferScreen
 
@@ -47,7 +48,7 @@ internal sealed interface TransferScreen {
 // 班次畫面的一段車程；train 是車種與車次，等連線時是「載入中…」。
 // message 是查不到或失敗的文案，顯示在 train 的位置，只放在第一段。
 internal data class TransferLegRow(
-    val system: String,
+    val system: RailwaySystem,
     val from: String,
     val to: String,
     val dep: String?,
@@ -96,7 +97,7 @@ private fun timetable(state: TransferWidgetState): TransferScreen.Timetable? {
     // 更新失敗時存著的還是上次的行程，要讓給錯誤文案。
     val journey = if (message == null) state.result as? TransferJourney else null
 
-    fun legRow(system: String, from: String, to: String, leg: WidgetSchedule?) = TransferLegRow(
+    fun legRow(system: RailwaySystem, from: String, to: String, leg: WidgetSchedule?) = TransferLegRow(
         system = system,
         from = from,
         to = to,
@@ -155,7 +156,7 @@ private fun transferStationPicker(state: TransferWidgetState): TransferScreen.Tr
 // 選出發站與到達站時，拿掉目前轉乘站在那一側的車站。
 internal fun selectableStations(
     route: TransferRoute,
-    system: String,
+    system: RailwaySystem,
     stations: List<PickerStation>,
 ): List<PickerStation> = stations.filter { it.stationId != route.transferStation?.on(system)?.id }
 
@@ -163,7 +164,18 @@ internal fun selectableStations(
 internal fun transferStationLabel(pair: TransferStation, direction: TransferDirection): String =
     "${pair.on(direction.firstSystem).name} : ${pair.on(direction.secondSystem).name}"
 
-internal fun transferSystemName(system: String): String = if (system == "HSR") "高鐵" else "台鐵"
+internal val RailwaySystem.displayName: String
+    get() = when (this) {
+        RailwaySystem.TR -> "台鐵"
+        RailwaySystem.HSR -> "高鐵"
+    }
+
+// 選站畫面每列幾個膠囊，與台鐵、高鐵小工具相同。
+internal val RailwaySystem.chipsPerRow: Int
+    get() = when (this) {
+        RailwaySystem.TR -> 5
+        RailwaySystem.HSR -> 4
+    }
 
 internal fun transferTitle(direction: TransferDirection): String =
-    "${transferSystemName(direction.firstSystem)}轉乘${transferSystemName(direction.secondSystem)}"
+    "${direction.firstSystem.displayName}轉乘${direction.secondSystem.displayName}"

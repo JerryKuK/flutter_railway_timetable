@@ -1,6 +1,7 @@
 package com.example.flutter_railway_timetable.widget.presentation
 
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
+import com.example.flutter_railway_timetable.widget.domain.entity.RailwaySystem
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourney
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
@@ -33,11 +34,11 @@ class TransferWidgetDisplayTest {
         val traToThsr = TransferRoute(TransferDirection.TRA_TO_THSR, from = songshan, to = chiayi)
 
         assertEquals(
-            TransferScreen.EndStationPicker(isFrom = true, system = "TR", selectedId = "0990"),
+            TransferScreen.EndStationPicker(isFrom = true, system = RailwaySystem.TR, selectedId = "0990"),
             transferScreen(TransferWidgetState(traToThsr, TransferPicker.FROM)),
         )
         assertEquals(
-            TransferScreen.EndStationPicker(isFrom = false, system = "HSR", selectedId = "1050"),
+            TransferScreen.EndStationPicker(isFrom = false, system = RailwaySystem.HSR, selectedId = "1050"),
             transferScreen(TransferWidgetState(traToThsr, TransferPicker.TO)),
         )
     }
@@ -47,11 +48,11 @@ class TransferWidgetDisplayTest {
         val thsrToTra = TransferRoute(TransferDirection.THSR_TO_TRA)
 
         assertEquals(
-            TransferScreen.EndStationPicker(isFrom = true, system = "HSR", selectedId = null),
+            TransferScreen.EndStationPicker(isFrom = true, system = RailwaySystem.HSR, selectedId = null),
             transferScreen(TransferWidgetState(thsrToTra, TransferPicker.FROM)),
         )
         assertEquals(
-            TransferScreen.EndStationPicker(isFrom = false, system = "TR", selectedId = null),
+            TransferScreen.EndStationPicker(isFrom = false, system = RailwaySystem.TR, selectedId = null),
             transferScreen(TransferWidgetState(thsrToTra, TransferPicker.TO)),
         )
     }
@@ -125,9 +126,9 @@ class TransferWidgetDisplayTest {
         )
 
         // 台鐵浮洲與高鐵新竹代碼都是 1030，只有同一側的才拿掉。
-        assertEquals(listOf("臺北", "浮洲"), selectableStations(route, "TR", traStations).map { it.name })
-        assertEquals(listOf("台北"), selectableStations(route, "HSR", thsrStations).map { it.name })
-        assertEquals(traStations, selectableStations(TransferRoute(), "TR", traStations))
+        assertEquals(listOf("臺北", "浮洲"), selectableStations(route, RailwaySystem.TR, traStations).map { it.name })
+        assertEquals(listOf("台北"), selectableStations(route, RailwaySystem.HSR, thsrStations).map { it.name })
+        assertEquals(traStations, selectableStations(TransferRoute(), RailwaySystem.TR, traStations))
     }
 
     @Test
@@ -143,7 +144,7 @@ class TransferWidgetDisplayTest {
         val inSetup = TransferWidgetState(route, isInRouteSetup = true)
 
         assertEquals(
-            TransferScreen.EndStationPicker(isFrom = true, system = "TR", selectedId = "0990"),
+            TransferScreen.EndStationPicker(isFrom = true, system = RailwaySystem.TR, selectedId = "0990"),
             transferScreen(inSetup.copy(picker = TransferPicker.FROM)),
         )
         assertEquals(TransferScreen.Unset, transferScreen(inSetup.copy(route = route.copy(to = null))))
@@ -167,10 +168,10 @@ class TransferWidgetDisplayTest {
         assertEquals(
             TransferScreen.Timetable(
                 dateLabel = "4/27 週一",
-                firstLeg = TransferLegRow("TR", "松山", "六家", "16:45", "自強(3000) #421", "16:52"),
+                firstLeg = TransferLegRow(RailwaySystem.TR, "松山", "六家", "16:45", "自強(3000) #421", "16:52"),
                 transferLabel = "六家 : 新竹",
                 waitLabel = "轉乘 19 分",
-                secondLeg = TransferLegRow("HSR", "新竹", "嘉義", "17:11", "標準 #0845", "18:54"),
+                secondLeg = TransferLegRow(RailwaySystem.HSR, "新竹", "嘉義", "17:11", "標準 #0845", "18:54"),
                 updatedLabel = "更新於 08:02",
                 totalLabel = "2h 09m",
             ),
@@ -187,9 +188,9 @@ class TransferWidgetDisplayTest {
             )
         )
 
-        assertEquals(TransferLegRow("HSR", "嘉義", "新竹", "17:11", "標準 #0845", "18:54"), screen.firstLeg)
+        assertEquals(TransferLegRow(RailwaySystem.HSR, "嘉義", "新竹", "17:11", "標準 #0845", "18:54"), screen.firstLeg)
         assertEquals("新竹 : 六家", screen.transferLabel)
-        assertEquals(TransferLegRow("TR", "六家", "松山", "16:45", "自強(3000) #421", "16:52"), screen.secondLeg)
+        assertEquals(TransferLegRow(RailwaySystem.TR, "六家", "松山", "16:45", "自強(3000) #421", "16:52"), screen.secondLeg)
     }
 
     @Test
@@ -215,10 +216,10 @@ class TransferWidgetDisplayTest {
         assertEquals(
             TransferScreen.Timetable(
                 dateLabel = null,
-                firstLeg = TransferLegRow("TR", "松山", "六家", null, "載入中…", null),
+                firstLeg = TransferLegRow(RailwaySystem.TR, "松山", "六家", null, "載入中…", null),
                 transferLabel = "六家 : 新竹",
                 waitLabel = null,
-                secondLeg = TransferLegRow("HSR", "新竹", "嘉義", null, "載入中…", null),
+                secondLeg = TransferLegRow(RailwaySystem.HSR, "新竹", "嘉義", null, "載入中…", null),
                 updatedLabel = "點此更新",
                 totalLabel = null,
             ),
@@ -241,10 +242,10 @@ class TransferWidgetDisplayTest {
             assertEquals(
                 TransferScreen.Timetable(
                     dateLabel = null,
-                    firstLeg = TransferLegRow("TR", "松山", "六家", null, null, null, message),
+                    firstLeg = TransferLegRow(RailwaySystem.TR, "松山", "六家", null, null, null, message),
                     transferLabel = "六家 : 新竹",
                     waitLabel = null,
-                    secondLeg = TransferLegRow("HSR", "新竹", "嘉義", null, null, null),
+                    secondLeg = TransferLegRow(RailwaySystem.HSR, "新竹", "嘉義", null, null, null),
                     updatedLabel = "更新於 08:02",
                     totalLabel = null,
                 ),
