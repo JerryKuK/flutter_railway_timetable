@@ -141,13 +141,29 @@ struct TransferWidgetActionsTests {
         #expect(store.loadTransferStationsError() == nil)
     }
 
-    @Test("後端回空的清單：當成載入失敗")
+    @Test("後端回空的清單當成失敗：沒存過是載入失敗，存過就沿用上次的")
     func loadTransferStations_emptyIsFailure() async {
         baseUrlStore.save("https://localhost:8443")
 
         await actions(transport: stationsResponse().send).loadTransferStations()
-
         #expect(store.loadTransferStationsError() == .loadFailed)
+
+        await actions(transport: stationsResponse(Self.taipeiJSON).send).loadTransferStations()
+        await actions(transport: stationsResponse().send).loadTransferStations()
+        #expect(store.loadTransferStations() == [taipei])
+        #expect(store.loadTransferStationsError() == nil)
+    }
+
+    @Test("開轉乘站選單或重試：先清掉上次的失敗記號，存過的清單還在")
+    func openTransferPicker_clearsError() {
+        store.saveTransferStations([taipei])
+        store.saveTransferStationsError(.noBaseUrl)
+
+        actions.openPicker(.transfer)
+
+        #expect(store.loadPickerMode() == .transfer)
+        #expect(store.loadTransferStations() == [taipei])
+        #expect(store.loadTransferStationsError() == nil)
     }
 
     @Test("沒有後端網址：記下原因且不發請求；之後取到就清掉")

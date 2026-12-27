@@ -6,16 +6,18 @@ struct TransferWidgetActions {
     var baseUrlStore = ApiBaseUrlStore()
     var transport: BackendAPIClient.Transport = { try await URLSession.shared.data(for: $0) }
 
+    /// 開轉乘站選單（重試也是）時先清掉上次的失敗記號，等連線時才不會還顯示著失敗。
     func openPicker(_ mode: TransferPickerMode) {
         store.savePickerMode(mode)
+        if mode == .transfer { store.saveTransferStationsError(nil) }
     }
 
-    /// 取轉乘站清單並存起來；失敗時沿用上次存的。只寫清單與失敗原因，等連線期間的其他操作不受影響。
+    /// 取轉乘站清單並存起來；失敗或拿到空的清單時沿用上次存的。只寫清單與失敗原因，等連線期間的其他操作不受影響。
     func loadTransferStations() async {
         do {
             let stations = try await TransferRepositoryImpl.make(store: baseUrlStore, transport: transport)
                 .getTransferStations()
-            store.saveTransferStations(stations)
+            if !stations.isEmpty { store.saveTransferStations(stations) }
         } catch is MissingBaseURLError {
             store.saveTransferStationsError(.noBaseUrl)
             return
