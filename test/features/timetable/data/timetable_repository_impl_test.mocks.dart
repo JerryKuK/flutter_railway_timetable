@@ -6,6 +6,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i5;
 
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart'
+    as _i6;
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/tra_api_service.dart'
     as _i4;
 import 'package:flutter_railway_timetable/features/timetable/data/dto/station_response_dto.dart'
@@ -39,6 +41,18 @@ class _FakeTraStationsResponseDto_0 extends _i1.SmartFake
 class _FakeTraTimetableResponseDto_1 extends _i1.SmartFake
     implements _i3.TraTimetableResponseDto {
   _FakeTraTimetableResponseDto_1(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeThsrStationsResponseDto_2 extends _i1.SmartFake
+    implements _i2.ThsrStationsResponseDto {
+  _FakeThsrStationsResponseDto_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeThsrTimetableResponseDto_3 extends _i1.SmartFake
+    implements _i3.ThsrTimetableResponseDto {
+  _FakeThsrTimetableResponseDto_3(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -81,4 +95,45 @@ class MockTraApiService extends _i1.Mock implements _i4.TraApiService {
             ),
           )
           as _i5.Future<_i3.TraTimetableResponseDto>);
+}
+
+/// A class which mocks [ThsrApiService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockThsrApiService extends _i1.Mock implements _i6.ThsrApiService {
+  MockThsrApiService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i5.Future<_i2.ThsrStationsResponseDto> getStations() =>
+      (super.noSuchMethod(
+            Invocation.method(#getStations, []),
+            returnValue: _i5.Future<_i2.ThsrStationsResponseDto>.value(
+              _FakeThsrStationsResponseDto_2(
+                this,
+                Invocation.method(#getStations, []),
+              ),
+            ),
+          )
+          as _i5.Future<_i2.ThsrStationsResponseDto>);
+
+  @override
+  _i5.Future<_i3.ThsrTimetableResponseDto> getTimetable(
+    String? from,
+    String? to,
+    String? date,
+    String? after,
+    int? page,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getTimetable, [from, to, date, after, page]),
+            returnValue: _i5.Future<_i3.ThsrTimetableResponseDto>.value(
+              _FakeThsrTimetableResponseDto_3(
+                this,
+                Invocation.method(#getTimetable, [from, to, date, after, page]),
+              ),
+            ),
+          )
+          as _i5.Future<_i3.ThsrTimetableResponseDto>);
 }

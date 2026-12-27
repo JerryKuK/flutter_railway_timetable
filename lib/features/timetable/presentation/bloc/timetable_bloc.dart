@@ -5,20 +5,20 @@ import 'package:injectable/injectable.dart';
 import '../../domain/entity/train.dart';
 import '../../domain/entity/train_page.dart';
 import '../../domain/exception/timetable_date_unavailable_exception.dart';
-import '../../domain/usecase/get_daily_timetable_use_case.dart';
+import '../../domain/repository/timetable_repository.dart';
 import 'timetable_event.dart';
 import 'timetable_state.dart';
 
 @injectable
 class TimetableBloc extends Bloc<TimetableEvent, TimetableState> {
-  final GetDailyTimetableUseCase _useCase;
+  final TimetableRepository _repository;
 
   LoadTimetable? _lastQuery;
 
   /// 每次從第一頁重新查詢就加一；下一頁的結果回來時代號已變，代表是過期的查詢。
   int _queryId = 0;
 
-  TimetableBloc(this._useCase) : super(const TimetableState.initial()) {
+  TimetableBloc(this._repository) : super(const TimetableState.initial()) {
     on<LoadTimetable>(_onLoad);
     on<LoadNextTimetablePage>(_onLoadNextPage);
     on<RetryTimetable>(_onRetry);
@@ -60,7 +60,8 @@ class TimetableBloc extends Bloc<TimetableEvent, TimetableState> {
 
   Future<TrainPage> _fetchPage(LoadTimetable query, int page) {
     // 出發時間的篩選與排序由後端負責（after）
-    return _useCase(
+    return _repository.getDailyTimetable(
+      railwayType: query.railwayType,
       origin: query.origin,
       destination: query.destination,
       date: query.date,

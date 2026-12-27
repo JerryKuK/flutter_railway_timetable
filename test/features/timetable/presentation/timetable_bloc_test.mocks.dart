@@ -6,8 +6,9 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i4;
 
+import 'package:flutter_railway_timetable/core/enums/railway_type.dart' as _i5;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart'
-    as _i5;
+    as _i6;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart'
     as _i2;
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
@@ -46,6 +47,7 @@ class MockTimetableRepository extends _i1.Mock
 
   @override
   _i4.Future<_i2.TrainPage> getDailyTimetable({
+    required _i5.RailwayType? railwayType,
     required String? origin,
     required String? destination,
     required String? date,
@@ -54,6 +56,7 @@ class MockTimetableRepository extends _i1.Mock
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getDailyTimetable, [], {
+              #railwayType: railwayType,
               #origin: origin,
               #destination: destination,
               #date: date,
@@ -64,6 +67,7 @@ class MockTimetableRepository extends _i1.Mock
               _FakeTrainPage_0(
                 this,
                 Invocation.method(#getDailyTimetable, [], {
+                  #railwayType: railwayType,
                   #origin: origin,
                   #destination: destination,
                   #date: date,
@@ -76,10 +80,10 @@ class MockTimetableRepository extends _i1.Mock
           as _i4.Future<_i2.TrainPage>);
 
   @override
-  _i4.Future<List<_i5.Station>> getStations() =>
+  _i4.Future<List<_i6.Station>> getStations(_i5.RailwayType? railwayType) =>
       (super.noSuchMethod(
-            Invocation.method(#getStations, []),
-            returnValue: _i4.Future<List<_i5.Station>>.value(<_i5.Station>[]),
+            Invocation.method(#getStations, [railwayType]),
+            returnValue: _i4.Future<List<_i6.Station>>.value(<_i6.Station>[]),
           )
-          as _i4.Future<List<_i5.Station>>);
+          as _i4.Future<List<_i6.Station>>);
 }
