@@ -17,6 +17,7 @@ struct AppGroupDataSource {
     private var schedulesKey: String { "\(system.prefix)_widget_schedules" }
     private var lastErrorKey: String { "\(system.prefix)_widget_last_error" }
     private var lastUpdateKey: String { "\(system.prefix)_widget_last_update" }
+    private var queryRequestKey: String { "\(system.prefix)_widget_query_request" }
 
     /// 沒存過或認不得的選站模式都算選站畫面關著。
     func load() -> RailwayWidgetState {
@@ -54,6 +55,17 @@ struct AppGroupDataSource {
         if state.lastUpdate != before.lastUpdate {
             defaults?.set(state.lastUpdate, forKey: lastUpdateKey)
         }
+    }
+
+    /// 記下這是最後一次發出的查詢，回傳它的識別碼。
+    func beginQuery() -> String {
+        let id = UUID().uuidString
+        defaults?.set(id, forKey: queryRequestKey)
+        return id
+    }
+
+    func isLatestQuery(_ id: String) -> Bool {
+        defaults?.string(forKey: queryRequestKey) == id
     }
 
     private static func encode(_ route: WidgetRoute) -> String? {
