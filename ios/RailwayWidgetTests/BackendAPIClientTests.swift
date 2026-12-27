@@ -46,6 +46,16 @@ struct BackendAPIClientTests {
         #expect(fake.lastQuery == ["from": "1000", "to": "4400", "date": "2026-12-09", "after": "08:30", "per_page": "2"])
     }
 
+    @Test("請求最多等 8 秒沒有回應")
+    func waitsAtMostEightSeconds() async throws {
+        let fake = FakeTransport()
+        _ = try await client(fake).fetchSchedules(
+            system: .tr, from: "1000", to: "4400", date: "2026-12-09", after: nil, perPage: 1
+        )
+
+        #expect(fake.requests.last?.timeoutInterval == 8)
+    }
+
     @Test("高鐵：打 /api/v1/thsr/timetable；after 為 nil 時不帶 after")
     func hsr_sendsPathWithoutAfter() async throws {
         let fake = FakeTransport()
@@ -126,6 +136,14 @@ struct BackendTransferStationsTests {
                 thsr: TransferSideStation(stationId: "1000", name: "台北")
             ),
         ])
+    }
+
+    @Test("請求最多等 8 秒沒有回應")
+    func waitsAtMostEightSeconds() async throws {
+        let fake = FakeTransport(body: #"{"transfer_stations":[]}"#)
+        _ = try await client(fake).fetchTransferStations()
+
+        #expect(fake.requests.last?.timeoutInterval == 8)
     }
 
     @Test("非 2xx：丟出 httpError 帶狀態碼")
@@ -247,6 +265,16 @@ struct BackendTransferTrainsTests {
                 )]
             ),
         ])
+    }
+
+    @Test("請求最多等 8 秒沒有回應")
+    func waitsAtMostEightSeconds() async throws {
+        let fake = FakeTransport()
+        _ = try await client(fake).fetchTransferTrains(
+            direction: .traToThsr, from: "0900", via: "1000", to: "1070", date: "2026-12-09", after: nil
+        )
+
+        #expect(fake.requests.last?.timeoutInterval == 8)
     }
 
     @Test("第二段缺全程分鐘數：整次查詢失敗，不自己算")

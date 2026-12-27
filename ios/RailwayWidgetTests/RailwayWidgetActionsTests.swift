@@ -171,6 +171,20 @@ struct RailwayWidgetActionsTests {
         #expect(store(.tr).load().lastUpdate == "07:00")
     }
 
+    @Test("後端一直沒有回應（網路層逾時）：清空班次、畫面是查詢失敗，更新時間不變")
+    func refresh_timedOut() async throws {
+        baseUrlStore.save("https://localhost:8443")
+        store(.tr).update { $0.schedules = [oldTrain] }
+        store(.tr).update { $0.lastUpdate = "07:00" }
+
+        await actions(.tr, transport: { _ in throw URLError(.timedOut) }).refresh()
+
+        let state = store(.tr).load()
+        #expect(WidgetErrorCode.message(for: try #require(state.lastError)) == "查詢失敗，請稍後再試")
+        #expect(state.schedules.isEmpty)
+        #expect(state.lastUpdate == "07:00")
+    }
+
     @Test("沒有後端網址：記下錯誤碼且不發請求")
     func refresh_noBaseUrl() async {
         let fake = FakeTransport(body: Self.trainsJSON)
