@@ -11,6 +11,7 @@ import 'package:flutter_railway_timetable/features/timetable/data/repository/tim
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 
 @GenerateMocks([TraApiService, ThsrApiService])
 import 'timetable_repository_impl_test.mocks.dart';
@@ -208,7 +209,7 @@ void main() {
       );
     });
 
-    test('429 拋出含頻率超限訊息的例外', () async {
+    test('429 換成原因是頻率超限的查詢失敗', () async {
       when(mockTraApi.getTimetable(any, any, any, any, any))
           .thenThrow(_httpError(429));
 
@@ -221,13 +222,76 @@ void main() {
           after: null,
           page: 1,
         ),
-        throwsA(isA<DioException>().having(
-          (e) => e.message,
-          'message',
-          'API 請求頻率超限，請稍後再試',
-        )),
+        throwsA(isA<TimetableQueryException>().having(
+            (e) => e.reason, 'reason', TimetableQueryFailure.rateLimited)),
       );
     });
+
+    test('其他網路失敗換成原因是其他的查詢失敗，帶著底層的說明', () async {
+      when(mockTraApi.getTimetable(any, any, any, any, any)).thenThrow(
+          DioException(
+        requestOptions: RequestOptions(path: ''),
+        type: DioExceptionType.connectionError,
+        message: 'Connection refused',
+      ));
+
+      expect(
+        () => repository.getDailyTimetable(
+          railwayType: RailwayType.tra,
+          origin: origin,
+          destination: destination,
+          date: date,
+          after: null,
+          page: 1,
+        ),
+        throwsA(isA<TimetableQueryException>()
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)
+            .having((e) => e.detail, 'detail', 'Connection refused')),
+      );
+    });
+
+    test('底層沒有說明時，其他的查詢失敗也沒有說明', () async {
+      when(mockTraApi.getTimetable(any, any, any, any, any))
+          .thenThrow(DioException(requestOptions: RequestOptions(path: '')));
+
+      expect(
+        () => repository.getDailyTimetable(
+          railwayType: RailwayType.tra,
+          origin: origin,
+          destination: destination,
+          date: date,
+          after: null,
+          page: 1,
+        ),
+        throwsA(isA<TimetableQueryException>()
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)
+            .having((e) => e.detail, 'detail', isNull)),
+      );
+    });
+
+    for (final type in [
+      DioExceptionType.connectionTimeout,
+      DioExceptionType.sendTimeout,
+      DioExceptionType.receiveTimeout,
+    ]) {
+      test('$type 換成原因是逾時的查詢失敗', () async {
+        when(mockTraApi.getTimetable(any, any, any, any, any)).thenThrow(
+            DioException(requestOptions: RequestOptions(path: ''), type: type));
+
+        expect(
+          () => repository.getDailyTimetable(
+            railwayType: RailwayType.tra,
+            origin: origin,
+            destination: destination,
+            date: date,
+            after: null,
+            page: 1,
+          ),
+          throwsA(isA<TimetableQueryException>().having(
+              (e) => e.reason, 'reason', TimetableQueryFailure.timeout)),
+        );
+      });
+    }
   });
 
   group('台鐵的車站清單', () {

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:mockito/annotations.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
 import 'package:flutter_railway_timetable/features/timetable/presentation/bloc/timetable_bloc.dart';
 import 'package:flutter_railway_timetable/features/timetable/presentation/bloc/timetable_event.dart';
@@ -81,10 +81,7 @@ void main() {
         page: page,
       );
 
-  final timeout = DioException(
-    requestOptions: RequestOptions(path: ''),
-    type: DioExceptionType.connectionTimeout,
-  );
+  const timeout = TimetableQueryException(TimetableQueryFailure.timeout);
 
   TimetableBloc buildBloc() => TimetableBloc(mockRepository);
 
@@ -232,37 +229,36 @@ void main() {
       ],
     );
 
-    for (final type in [
-      DioExceptionType.connectionTimeout,
-      DioExceptionType.receiveTimeout,
-      DioExceptionType.sendTimeout,
-    ]) {
-      blocTest<TimetableBloc, TimetableState>(
-        '$type 時顯示連線逾時',
-        build: buildBloc,
-        setUp: () {
-          when(anyQuery()).thenThrow(
-              DioException(requestOptions: RequestOptions(path: ''), type: type));
-        },
-        act: (bloc) => bloc.add(loadEvent),
-        expect: () => [
-          const TimetableState.loading(),
-          const TimetableState.error('連線逾時，請檢查網路後重試'),
-        ],
-      );
-    }
+    blocTest<TimetableBloc, TimetableState>(
+      '逾時時顯示連線逾時',
+      build: buildBloc,
+      setUp: () => when(anyQuery()).thenThrow(timeout),
+      act: (bloc) => bloc.add(loadEvent),
+      expect: () => [
+        const TimetableState.loading(),
+        const TimetableState.error('連線逾時，請檢查網路後重試'),
+      ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '其他網路失敗時顯示底層給的說明',
+      build: buildBloc,
+      setUp: () => when(anyQuery()).thenThrow(const TimetableQueryException(
+          TimetableQueryFailure.other,
+          detail: 'Connection refused')),
+      act: (bloc) => bloc.add(loadEvent),
+      expect: () => [
+        const TimetableState.loading(),
+        const TimetableState.error('Connection refused'),
+      ],
+    );
 
     blocTest<TimetableBloc, TimetableState>(
       '頻率超限時顯示頻率超限的訊息',
       build: buildBloc,
       setUp: () {
-        when(anyQuery()).thenThrow(DioException(
-          requestOptions: RequestOptions(path: ''),
-          response: Response(
-              requestOptions: RequestOptions(path: ''), statusCode: 429),
-          type: DioExceptionType.badResponse,
-          message: 'API 請求頻率超限，請稍後再試',
-        ));
+        when(anyQuery()).thenThrow(
+            const TimetableQueryException(TimetableQueryFailure.rateLimited));
       },
       act: (bloc) => bloc.add(loadEvent),
       expect: () => [
@@ -279,10 +275,7 @@ void main() {
         when(anyQuery()).thenAnswer((_) async {
           calls++;
           if (calls == 1) {
-            throw DioException(
-              requestOptions: RequestOptions(path: ''),
-              type: DioExceptionType.connectionTimeout,
-            );
+            throw timeout;
           }
           return const TrainPage(trains: tTrains, total: 1);
         });
@@ -376,13 +369,8 @@ void main() {
       setUp: () {
         when(pageQuery(1)).thenAnswer(
             (_) async => TrainPage(trains: [train('1')], total: 2));
-        when(pageQuery(2)).thenThrow(DioException(
-          requestOptions: RequestOptions(path: ''),
-          response: Response(
-              requestOptions: RequestOptions(path: ''), statusCode: 429),
-          type: DioExceptionType.badResponse,
-          message: 'API 請求頻率超限，請稍後再試',
-        ));
+        when(pageQuery(2)).thenThrow(
+            const TimetableQueryException(TimetableQueryFailure.rateLimited));
       },
       act: (bloc) async {
         bloc.add(loadEvent);
@@ -580,14 +568,10 @@ void main() {
     );
 
     blocTest<TimetableBloc, TimetableState>(
-      '失敗的例外沒有訊息時顯示連線失敗',
+      '其他網路失敗又沒有說明時顯示連線失敗',
       build: buildBloc,
-      setUp: () {
-        when(anyQuery()).thenThrow(DioException(
-          requestOptions: RequestOptions(path: ''),
-          type: DioExceptionType.connectionError,
-        ));
-      },
+      setUp: () => when(anyQuery()).thenThrow(
+          const TimetableQueryException(TimetableQueryFailure.other)),
       act: (bloc) => bloc.add(loadEvent),
       expect: () => [
         const TimetableState.loading(),

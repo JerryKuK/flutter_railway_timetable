@@ -8,7 +8,8 @@ abstract class TransferRepository {
 
   /// 查詢 [query] 的第 [page] 頁第一段（從 1 起），各自帶著接得上的第二段。
   ///
-  /// 車站或這個營運日後端沒有資料時丟出 `TimetableDateUnavailableException`。
+  /// 車站或這個營運日後端沒有資料時丟出 `TimetableDateUnavailableException`；
+  /// 其餘的網路失敗丟出 `TimetableQueryException`。
   Future<TransferPage> getTransferTimetable(
     TransferQuery query, {
     required int page,

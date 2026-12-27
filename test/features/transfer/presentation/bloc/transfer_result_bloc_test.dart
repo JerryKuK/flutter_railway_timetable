@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:mockito/annotations.dart';
@@ -9,6 +8,7 @@ import 'package:mockito/mockito.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_first_leg.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_page.dart';
@@ -151,10 +151,8 @@ void main() {
             .thenAnswer((_) async {
           calls++;
           if (calls == 1) {
-            throw DioException(
-              requestOptions: RequestOptions(path: ''),
-              type: DioExceptionType.connectionTimeout,
-            );
+            throw const TimetableQueryException(
+                TimetableQueryFailure.timeout);
           }
           return TransferPage(firstLegs: [_firstLeg('1')], total: 1);
         });
@@ -285,10 +283,8 @@ void main() {
             .thenAnswer((_) async {
           calls++;
           if (calls == 1) {
-            throw DioException(
-              requestOptions: RequestOptions(path: ''),
-              type: DioExceptionType.connectionTimeout,
-            );
+            throw const TimetableQueryException(
+                TimetableQueryFailure.timeout);
           }
           return TransferPage(firstLegs: [_firstLeg('2')], total: 2);
         });

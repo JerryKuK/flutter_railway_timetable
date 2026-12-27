@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../domain/entity/train.dart';
 import '../../domain/exception/timetable_date_unavailable_exception.dart';
+import '../../domain/exception/timetable_query_exception.dart';
 import '../dto/timetable_response_dto.dart';
 
 // 時刻表與轉乘 repository 共用的後端時刻表回應轉換。
@@ -41,20 +42,22 @@ Train thsrTrain(ThsrTrainDto t) => Train(
       fare: t.fares?.unreserved,
     );
 
-/// 把班次查詢的 HTTP 錯誤轉成 App 的例外：404 是這天尚未提供，429 帶頻率超限
-/// 的訊息，其餘原樣拋出。
+/// 把班次查詢的網路失敗換成 App 的例外：404 是這天尚未提供，其餘是帶著原因
+/// （逾時、頻率超限、其他）的查詢失敗。
 Never throwTimetableError(DioException e) {
   switch (e.response?.statusCode) {
     case 404:
       throw const TimetableDateUnavailableException();
     case 429:
-      throw DioException(
-        requestOptions: e.requestOptions,
-        response: e.response,
-        type: DioExceptionType.badResponse,
-        message: 'API 請求頻率超限，請稍後再試',
-      );
+      throw const TimetableQueryException(TimetableQueryFailure.rateLimited);
+  }
+  switch (e.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+      throw const TimetableQueryException(TimetableQueryFailure.timeout);
     default:
-      throw e;
+      throw TimetableQueryException(TimetableQueryFailure.other,
+          detail: e.message);
   }
 }
