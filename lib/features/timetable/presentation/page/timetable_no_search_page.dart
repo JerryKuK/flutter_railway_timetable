@@ -1,8 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../core/cubit/railway_type_cubit.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/theme/railway_theme.dart';
+import '../../../home/presentation/bloc/home_bloc.dart';
+import '../../../home/presentation/bloc/home_state.dart';
 import '../widget/timetable_header_widget.dart';
 
 /// 這次開 App 還沒查過就進時刻表分頁時的畫面：只有提示，不查詢。
@@ -11,7 +12,8 @@ class TimetableNoSearchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RailwayTypeCubit, RailwayType>(
+    return BlocSelector<HomeBloc, HomeState, RailwayType>(
+      selector: (state) => state.railwayType,
       builder: (context, railwayType) {
         final isHsr = railwayType == RailwayType.hsr;
         return Scaffold(

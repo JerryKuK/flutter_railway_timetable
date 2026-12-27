@@ -13,11 +13,10 @@ abstract class TransferSearchEvent with _$TransferSearchEvent {
       LoadTransferStations;
   const factory TransferSearchEvent.selectTransferStation(
       TransferStation transferStation) = SelectTransferStation;
-  /// 首頁載入好的車站清單，用來對出預設車站的代碼。
-  const factory TransferSearchEvent.stationsLoaded({
-    required List<Station> traStations,
-    required List<Station> hsrStations,
-  }) = StationsLoaded;
+  /// 取台鐵與高鐵的車站清單，建立時觸發一次；取失敗後旅客按重試也是它。
+  const factory TransferSearchEvent.loadStations() = LoadRailwayStations;
+  /// 轉乘查詢畫面出現在畫面上：切到轉乘那一格，或從其他分頁回來。
+  const factory TransferSearchEvent.shown() = TransferSearchShown;
   const factory TransferSearchEvent.selectDepartureStation(Station station) =
       SelectTransferDeparture;
   const factory TransferSearchEvent.selectArrivalStation(Station station) =

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../timetable/domain/entity/station.dart';
+import '../../../timetable/domain/repository/timetable_repository.dart';
 import '../../../timetable/domain/station_list.dart';
 import '../../domain/entity/transfer_direction.dart';
 import '../../domain/entity/transfer_memory.dart';
@@ -28,27 +29,30 @@ class TransferSearchBloc
     extends Bloc<TransferSearchEvent, TransferSearchState> {
   final TransferRepository _transferRepository;
   final TransferMemoryRepository _memoryRepository;
+  final TimetableRepository _timetableRepository;
 
   /// 記憶讀完（含沒有記憶、讀取失敗）才完成。選轉乘站與存檔都要等它。
   final _memoryRestored = Completer<void>();
   TransferMemory? _memory;
   bool _selectionChanged = false;
 
-  List<Station> _traStations = const [];
-  List<Station> _hsrStations = const [];
-
-  TransferSearchBloc(this._transferRepository, this._memoryRepository)
-      : super(const TransferSearchState(selection: _defaultSelection)) {
+  TransferSearchBloc(
+    this._transferRepository,
+    this._memoryRepository,
+    this._timetableRepository,
+  ) : super(const TransferSearchState(selection: _defaultSelection)) {
     on<RestoreMemory>(_onRestoreMemory);
     on<LoadTransferStations>(_onLoadTransferStations);
     on<SelectTransferStation>(_onSelectTransferStation);
     on<ChangeDirection>(_onChangeDirection);
-    on<StationsLoaded>(_onStationsLoaded);
+    on<LoadRailwayStations>(_onLoadStations);
+    on<TransferSearchShown>(_onShown);
     on<SelectTransferDeparture>(_onSelectDepartureStation);
     on<SelectTransferArrival>(_onSelectArrivalStation);
 
     add(const TransferSearchEvent.restoreMemory());
     add(const TransferSearchEvent.loadTransferStations());
+    add(const TransferSearchEvent.loadStations());
   }
 
   Future<void> _onRestoreMemory(
@@ -63,13 +67,13 @@ class TransferSearchBloc
     final memory = _memory;
     // 讀完之前旅客就改選過的話，以畫面上的選擇為準；轉乘站仍從 _memory 帶回
     if (memory != null && !_selectionChanged) {
-      emit(state.copyWith(
-        selection: _resolveStationIds(state.selection.copyWith(
+      emit(_withResolvedStationIds(state.copyWith(
+        selection: state.selection.copyWith(
           direction: memory.direction,
           departure: memory.departure,
           arrival: memory.arrival,
-        )),
-      ));
+        ),
+      )));
     }
     _memoryRestored.complete();
   }
@@ -128,28 +132,56 @@ class TransferSearchBloc
     );
   }
 
-  void _onStationsLoaded(
-    StationsLoaded event,
+  /// repository 有快取，首頁已經取過時不會再連網。
+  Future<void> _onLoadStations(
+    LoadRailwayStations event,
     Emitter<TransferSearchState> emit,
-  ) {
-    _traStations = event.traStations;
-    _hsrStations = event.hsrStations;
-    emit(state.copyWith(selection: _resolveStationIds(state.selection)));
+  ) async {
+    emit(state.copyWith(isLoadingStations: true, stationsError: null));
+    try {
+      final results = await Future.wait([
+        _timetableRepository.getStations(RailwayType.tra),
+        _timetableRepository.getStations(RailwayType.hsr),
+      ]);
+      emit(_withResolvedStationIds(state.copyWith(
+        traStations: results[0],
+        hsrStations: results[1],
+        isLoadingStations: false,
+      )));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingStations: false,
+        stationsError: e.toString(),
+      ));
+    }
   }
 
-  /// 還沒有代碼的車站用站名從車站清單對出來，已有代碼的不動。
-  TransferSelection _resolveStationIds(TransferSelection selection) {
+  void _onShown(
+    TransferSearchShown event,
+    Emitter<TransferSearchState> emit,
+  ) {
+    if (state.stationsError != null) {
+      add(const TransferSearchEvent.loadStations());
+    }
+  }
+
+  /// 還沒有代碼的車站用站名從 [state] 的車站清單對出來，已有代碼的不動。
+  TransferSearchState _withResolvedStationIds(TransferSearchState state) {
     Station resolve(Station station, RailwayType type) {
       if (station.stationId.isNotEmpty) return station;
-      final stations = type == RailwayType.hsr ? _hsrStations : _traStations;
+      final stations =
+          type == RailwayType.hsr ? state.hsrStations : state.traStations;
       return stations.findByName(station.stationName) ?? station;
     }
 
-    return selection.copyWith(
-      departure:
-          resolve(selection.departure, selection.direction.firstRailwayType),
-      arrival:
-          resolve(selection.arrival, selection.direction.secondRailwayType),
+    final selection = state.selection;
+    return state.copyWith(
+      selection: selection.copyWith(
+        departure:
+            resolve(selection.departure, selection.direction.firstRailwayType),
+        arrival:
+            resolve(selection.arrival, selection.direction.secondRailwayType),
+      ),
     );
   }
 

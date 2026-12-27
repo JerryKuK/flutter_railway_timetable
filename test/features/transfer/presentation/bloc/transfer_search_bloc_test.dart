@@ -2,7 +2,9 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_memory.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_selection.dart';
@@ -13,7 +15,7 @@ import 'package:flutter_railway_timetable/features/transfer/presentation/bloc/tr
 import 'package:flutter_railway_timetable/features/transfer/presentation/bloc/transfer_search_event.dart';
 import 'package:flutter_railway_timetable/features/transfer/presentation/bloc/transfer_search_state.dart';
 
-@GenerateMocks([TransferRepository, TransferMemoryRepository])
+@GenerateMocks([TransferRepository, TransferMemoryRepository, TimetableRepository])
 import 'transfer_search_bloc_test.mocks.dart';
 
 const _nangang = TransferStation(
@@ -51,12 +53,8 @@ const _remembered = TransferMemory(
   arrival: Station(stationId: '1020', stationName: '板橋'),
 );
 
-/// 轉乘站與車站清單都載入好的 BLoC。
+/// 等到轉乘站與車站清單都載入好。
 Future<void> _ready(TransferSearchBloc bloc) async {
-  bloc.add(const TransferSearchEvent.stationsLoaded(
-    traStations: _traStations,
-    hsrStations: _hsrStations,
-  ));
   await bloc.stream.firstWhere((s) =>
       s.transferStationsStatus == TransferStationsStatus.loaded &&
       s.selection.departure.stationId.isNotEmpty);
@@ -65,8 +63,17 @@ Future<void> _ready(TransferSearchBloc bloc) async {
 void main() {
   late MockTransferRepository mockRepo;
   late MockTransferMemoryRepository mockMemoryRepo;
+  late MockTimetableRepository mockTimetableRepo;
+
+  TransferSearchBloc newBloc() =>
+      TransferSearchBloc(mockRepo, mockMemoryRepo, mockTimetableRepo);
 
   setUp(() {
+    mockTimetableRepo = MockTimetableRepository();
+    when(mockTimetableRepo.getStations(RailwayType.tra))
+        .thenAnswer((_) async => _traStations);
+    when(mockTimetableRepo.getStations(RailwayType.hsr))
+        .thenAnswer((_) async => _hsrStations);
     mockRepo = MockTransferRepository();
     when(mockRepo.getTransferStations())
         .thenAnswer((_) async => [_nangang, _taipei, _liujia]);
@@ -77,7 +84,7 @@ void main() {
 
   group('TransferSearchBloc', () {
     test('一開始是台鐵轉乘高鐵、松山到左營，轉乘站清單載入中', () async {
-      final bloc = TransferSearchBloc(mockRepo, mockMemoryRepo);
+      final bloc = newBloc();
 
       expect(bloc.state.selection.direction, TransferDirection.traToHsr);
       expect(bloc.state.selection.departure.stationName, '松山');
@@ -90,7 +97,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '建立後取得轉乘站清單，順序不變，預設選臺北 : 臺北',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       verify: (bloc) {
         expect(
             bloc.state.transferStationsStatus, TransferStationsStatus.loaded);
@@ -105,33 +112,30 @@ void main() {
         when(mockRepo.getTransferStations())
             .thenAnswer((_) async => throw Exception('Network error'));
       },
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
-        await bloc.stream.firstWhere(
+        final failed = await bloc.stream.firstWhere(
             (s) => s.transferStationsStatus == TransferStationsStatus.failed);
+        expect(failed.selection.transferStation, isNull);
         when(mockRepo.getTransferStations())
             .thenAnswer((_) async => [_nangang, _taipei]);
         bloc.add(const TransferSearchEvent.loadTransferStations());
+        final afterRetry = await bloc.stream
+            .map((s) => s.transferStationsStatus)
+            .skipWhile((status) => status == TransferStationsStatus.failed)
+            .distinct()
+            .take(2)
+            .toList();
+        expect(afterRetry,
+            [TransferStationsStatus.loading, TransferStationsStatus.loaded]);
       },
-      expect: () => [
-        isA<TransferSearchState>().having((s) => s.transferStationsStatus,
-            'status', TransferStationsStatus.loading),
-        isA<TransferSearchState>()
-            .having((s) => s.transferStationsStatus, 'status',
-                TransferStationsStatus.failed)
-            .having((s) => s.selection.transferStation, 'transferStation', isNull),
-        isA<TransferSearchState>().having((s) => s.transferStationsStatus,
-            'status', TransferStationsStatus.loading),
-        isA<TransferSearchState>()
-            .having((s) => s.transferStationsStatus, 'status',
-                TransferStationsStatus.loaded)
-            .having((s) => s.selection.transferStation, 'transferStation', _taipei),
-      ],
+      verify: (bloc) =>
+          expect(bloc.state.selection.transferStation, _taipei),
     );
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '選轉乘站後換成那一對',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await bloc.stream.firstWhere(
             (s) => s.transferStationsStatus == TransferStationsStatus.loaded);
@@ -142,7 +146,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '車站清單載入後，預設車站的代碼用站名從第一段與第二段的清單對出來',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: _ready,
       verify: (bloc) {
         expect(bloc.state.selection.departure.stationId, '0990');
@@ -151,17 +155,14 @@ void main() {
     );
 
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '選出發站與到達站後更新，站名維持車站清單的寫法，再次收到車站清單不會蓋掉',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      '選出發站與到達站後更新，站名維持車站清單的寫法，重取車站清單不會蓋掉',
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(
             TransferSearchEvent.selectDepartureStation(_traStations[1]));
         bloc.add(TransferSearchEvent.selectArrivalStation(_hsrStations[0]));
-        bloc.add(const TransferSearchEvent.stationsLoaded(
-          traStations: _traStations,
-          hsrStations: _hsrStations,
-        ));
+        bloc.add(const TransferSearchEvent.loadStations());
       },
       verify: (bloc) {
         final selection = bloc.state.selection;
@@ -174,7 +175,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '切換方向後出發站與到達站互換，轉乘站不變',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(const TransferSearchEvent.selectTransferStation(_liujia));
@@ -193,7 +194,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '點目前的方向不會把車站互換',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(const TransferSearchEvent.changeDirection(
@@ -205,15 +206,13 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '車站清單還沒載入就切換方向，載入後代碼仍從對的鐵路系統對出來',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
-      act: (bloc) {
-        bloc.add(const TransferSearchEvent.changeDirection(
-            TransferDirection.hsrToTra));
-        bloc.add(const TransferSearchEvent.stationsLoaded(
-          traStations: _traStations,
-          hsrStations: _hsrStations,
-        ));
-      },
+      setUp: () => when(mockTimetableRepo.getStations(RailwayType.tra))
+          .thenAnswer((_) => Future.delayed(
+              const Duration(milliseconds: 20), () => _traStations)),
+      build: newBloc,
+      act: (bloc) => bloc.add(const TransferSearchEvent.changeDirection(
+          TransferDirection.hsrToTra)),
+      wait: const Duration(milliseconds: 50),
       verify: (bloc) {
         expect(bloc.state.selection.departure.stationId, '1070');
         expect(bloc.state.selection.arrival.stationId, '0990');
@@ -222,7 +221,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '三個車站都選定且不衝突時可以查',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: _ready,
       verify: (bloc) {
         expect(bloc.state.selection.hasStationIds, isTrue);
@@ -233,7 +232,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '出發站是轉乘站第一段那一側的車站時不能查，帶著原因',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(
@@ -248,7 +247,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '到達站是轉乘站第二段那一側的車站時不能查，帶著原因',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(TransferSearchEvent.selectArrivalStation(_hsrStations[0]));
@@ -263,7 +262,7 @@ void main() {
     // 台鐵板橋是 1020、高鐵板橋是 1010；高鐵桃園也是 1020
     blocTest<TransferSearchBloc, TransferSearchState>(
       '代碼相同但屬於不同側時可以查',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(const TransferSearchEvent.selectTransferStation(_banqiao));
@@ -277,7 +276,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '台鐵臺北到高鐵臺北代碼都是 1000，經別的轉乘站時可以查',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await _ready(bloc);
         bloc.add(const TransferSearchEvent.selectTransferStation(_banqiao));
@@ -294,11 +293,7 @@ void main() {
         when(mockRepo.getTransferStations())
             .thenAnswer((_) async => throw Exception('Network error'));
       },
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
-      act: (bloc) => bloc.add(const TransferSearchEvent.stationsLoaded(
-        traStations: _traStations,
-        hsrStations: _hsrStations,
-      )),
+      build: newBloc,
       verify: (bloc) {
         expect(bloc.state.selection.departure.stationId, '0990');
         expect(bloc.state.selection.canSearch, isFalse);
@@ -307,14 +302,76 @@ void main() {
     );
 
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '車站清單還沒取得、出發站與到達站沒有代碼時不能查',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      '車站清單取不到、出發站與到達站沒有代碼時不能查',
+      setUp: () => when(mockTimetableRepo.getStations(RailwayType.tra))
+          .thenAnswer((_) async => throw Exception('Network error')),
+      build: newBloc,
       verify: (bloc) {
         expect(
             bloc.state.transferStationsStatus, TransferStationsStatus.loaded);
         expect(bloc.state.selection.hasStationIds, isFalse);
         expect(bloc.state.selection.canSearch, isFalse);
       },
+    );
+  });
+
+  group('車站清單', () {
+    blocTest<TransferSearchBloc, TransferSearchState>(
+      '建立後自己向 repository 要台鐵與高鐵的車站清單',
+      build: newBloc,
+      act: _ready,
+      verify: (bloc) {
+        expect(bloc.state.traStations, _traStations);
+        expect(bloc.state.hsrStations, _hsrStations);
+        expect(bloc.state.isLoadingStations, isFalse);
+        expect(bloc.state.stationsError, isNull);
+      },
+    );
+
+    blocTest<TransferSearchBloc, TransferSearchState>(
+      '取失敗時記下錯誤，不再顯示載入中',
+      setUp: () => when(mockTimetableRepo.getStations(RailwayType.hsr))
+          .thenAnswer((_) async => throw Exception('Network error')),
+      build: newBloc,
+      verify: (bloc) {
+        expect(bloc.state.stationsError, isNotNull);
+        expect(bloc.state.isLoadingStations, isFalse);
+        expect(bloc.state.traStations, isEmpty);
+      },
+    );
+
+    for (final entry in {
+      '旅客按重試': const TransferSearchEvent.loadStations(),
+      '轉乘查詢畫面再出現': const TransferSearchEvent.shown(),
+    }.entries) {
+      blocTest<TransferSearchBloc, TransferSearchState>(
+        '取失敗後${entry.key}：重取，取到後對出預設車站的代碼',
+        setUp: () => when(mockTimetableRepo.getStations(RailwayType.hsr))
+            .thenAnswer((_) async => throw Exception('Network error')),
+        build: newBloc,
+        act: (bloc) async {
+          await bloc.stream.firstWhere((s) => s.stationsError != null);
+          when(mockTimetableRepo.getStations(RailwayType.hsr))
+              .thenAnswer((_) async => _hsrStations);
+          bloc.add(entry.value);
+        },
+        verify: (bloc) {
+          expect(bloc.state.stationsError, isNull);
+          expect(bloc.state.hsrStations, _hsrStations);
+          expect(bloc.state.selection.arrival.stationId, '1070');
+        },
+      );
+    }
+
+    blocTest<TransferSearchBloc, TransferSearchState>(
+      '轉乘查詢畫面再出現時，車站清單已經取到就不重取',
+      build: newBloc,
+      act: (bloc) async {
+        await _ready(bloc);
+        clearInteractions(mockTimetableRepo);
+        bloc.add(const TransferSearchEvent.shown());
+      },
+      verify: (_) => verifyNever(mockTimetableRepo.getStations(any)),
     );
   });
 
@@ -331,11 +388,7 @@ void main() {
       '有記憶時帶回方向與三個車站，不會因此再存一次',
       setUp: () => when(mockMemoryRepo.getLastSelection())
           .thenAnswer((_) async => _remembered),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
-      act: (bloc) => bloc.add(const TransferSearchEvent.stationsLoaded(
-        traStations: _traStations,
-        hsrStations: _hsrStations,
-      )),
+      build: newBloc,
       verify: (bloc) {
         expectRemembered(bloc);
         verifyNever(mockMemoryRepo.saveLastSelection(any));
@@ -347,11 +400,7 @@ void main() {
       setUp: () => when(mockMemoryRepo.getLastSelection()).thenAnswer(
           (_) => Future.delayed(
               const Duration(milliseconds: 20), () => _remembered)),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
-      act: (bloc) => bloc.add(const TransferSearchEvent.stationsLoaded(
-        traStations: _traStations,
-        hsrStations: _hsrStations,
-      )),
+      build: newBloc,
       wait: const Duration(milliseconds: 50),
       verify: expectRemembered,
     );
@@ -364,7 +413,7 @@ void main() {
         when(mockRepo.getTransferStations())
             .thenAnswer((_) async => throw Exception('Network error'));
       },
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await bloc.stream.firstWhere(
             (s) => s.transferStationsStatus == TransferStationsStatus.failed);
@@ -380,7 +429,7 @@ void main() {
       '記住的那一對不在清單裡時換成臺北 : 臺北，其他照記憶',
       setUp: () => when(mockMemoryRepo.getLastSelection()).thenAnswer(
           (_) async => _remembered.copyWith(transferHsrStationId: '1010')),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       verify: (bloc) {
         expect(bloc.state.selection.transferStation, _taipei);
         expect(bloc.state.selection.departure, _remembered.departure);
@@ -398,11 +447,7 @@ void main() {
                         const Station(stationId: '', stationName: '左營'),
                     arrival: const Station(stationId: '', stationName: '松山'),
                   ))),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
-      act: (bloc) => bloc.add(const TransferSearchEvent.stationsLoaded(
-        traStations: _traStations,
-        hsrStations: _hsrStations,
-      )),
+      build: newBloc,
       wait: const Duration(milliseconds: 50),
       verify: (bloc) {
         expect(bloc.state.selection.departure.stationId, '1070');
@@ -415,7 +460,7 @@ void main() {
       '讀記憶失敗時用預設',
       setUp: () => when(mockMemoryRepo.getLastSelection())
           .thenAnswer((_) async => throw Exception('db error')),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: _ready,
       verify: (bloc) {
         expect(bloc.state.selection.departure.stationName, '松山');
@@ -469,7 +514,7 @@ void main() {
     for (final MapEntry(key: name, value: (event, saved)) in changes.entries) {
       blocTest<TransferSearchBloc, TransferSearchState>(
         '$name後立刻存下整組選擇',
-        build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+        build: newBloc,
         act: (bloc) async {
           await _ready(bloc);
           bloc.add(event);
@@ -480,7 +525,7 @@ void main() {
 
     blocTest<TransferSearchBloc, TransferSearchState>(
       '清單載入與對出預設代碼不存',
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: _ready,
       verify: (_) => verifyNever(mockMemoryRepo.saveLastSelection(any)),
     );
@@ -493,7 +538,7 @@ void main() {
         when(mockRepo.getTransferStations())
             .thenAnswer((_) async => throw Exception('Network error'));
       },
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await bloc.stream.firstWhere(
             (s) => s.transferStationsStatus == TransferStationsStatus.failed);
@@ -520,7 +565,7 @@ void main() {
       setUp: () => when(mockMemoryRepo.getLastSelection()).thenAnswer(
           (_) => Future.delayed(
               const Duration(milliseconds: 20), () => _remembered)),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) =>
           bloc.add(TransferSearchEvent.selectDepartureStation(_traStations[2])),
       wait: const Duration(milliseconds: 50),
@@ -542,7 +587,7 @@ void main() {
       '存檔失敗不影響這次的選擇',
       setUp: () => when(mockMemoryRepo.saveLastSelection(any))
           .thenAnswer((_) async => throw Exception('db error')),
-      build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
+      build: newBloc,
       act: (bloc) async {
         await loaded(bloc);
         bloc.add(const TransferSearchEvent.selectTransferStation(_liujia));

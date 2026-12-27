@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/home/domain/repository/recent_search_repository.dart';
+import '../../features/home/presentation/bloc/home_bloc.dart';
+import '../../features/home/presentation/bloc/home_state.dart';
+import '../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../features/transfer/domain/repository/transfer_memory_repository.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
-import '../cubit/last_search_cubit.dart';
-import '../cubit/picked_date_time_cubit.dart';
-import '../cubit/railway_type_cubit.dart';
-import '../cubit/transfer_segment_cubit.dart';
 import '../di/injection.dart';
 import '../enums/railway_type.dart';
 import '../router/timetable_search.dart';
@@ -34,11 +34,12 @@ class AppShell extends StatelessWidget {
   /// 時刻表分頁顯示查詢結果時跟那一筆查詢（轉乘是第一段的鐵路系統），首頁停在
   /// 轉乘時跟第一段的鐵路系統，其餘跟旅客停的鐵路系統。
   RailwayType _tabBarRailwayType(
-      BuildContext context, int currentIndex, RailwayType railwayType) {
+      BuildContext context, int currentIndex, HomeState home) {
     final search = GoRouterState.of(context).extra as TimetableSearch?;
     if (search != null) return search.railwayType;
-    final isTransfer = context.watch<TransferSegmentCubit>().state;
-    if (!isTransfer || _tabs[currentIndex].path != '/home') return railwayType;
+    if (!home.isTransfer || _tabs[currentIndex].path != '/home') {
+      return home.railwayType;
+    }
     return context
         .watch<TransferSearchBloc>()
         .state
@@ -52,24 +53,31 @@ class AppShell extends StatelessWidget {
     final currentIndex = _currentIndex(context);
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => RailwayTypeCubit()),
-        BlocProvider(create: (_) => TransferSegmentCubit()),
-        BlocProvider(create: (_) => PickedDateTimeCubit()),
-        BlocProvider(create: (_) => LastSearchCubit()),
-        // 放在分頁之上，切到其他分頁再回首頁時方向與三個車站都還在。
-        // 建立時就會帶回記憶並取轉乘站清單；lazy 讓它等到第一次切到轉乘才建立。
+        // 兩個查詢表單都放在分頁之上：切到其他分頁再回首頁時，停在哪一格、車站、
+        // 選過的日期時間、最後一次查詢都還在。
+        BlocProvider(
+          create: (_) => HomeBloc(
+            getIt<RecentSearchRepository>(),
+            getIt<TimetableRepository>(),
+          ),
+        ),
+        // 建立時就會帶回記憶、取轉乘站清單與車站清單；lazy 讓它等到第一次切到轉乘才建立。
         BlocProvider(
           lazy: true,
           create: (_) => TransferSearchBloc(
             getIt<TransferRepository>(),
             getIt<TransferMemoryRepository>(),
+            getIt<TimetableRepository>(),
           ),
         ),
       ],
-      child: BlocBuilder<RailwayTypeCubit, RailwayType>(
-        builder: (context, railwayType) {
-          final theme = RailwayTheme.of(
-              _tabBarRailwayType(context, currentIndex, railwayType));
+      child: BlocBuilder<HomeBloc, HomeState>(
+        buildWhen: (prev, curr) =>
+            prev.railwayType != curr.railwayType ||
+            prev.isTransfer != curr.isTransfer,
+        builder: (context, home) {
+          final theme =
+              RailwayTheme.of(_tabBarRailwayType(context, currentIndex, home));
           return Scaffold(
             body: child,
             bottomNavigationBar: BottomNavigationBar(
@@ -92,7 +100,7 @@ class AppShell extends StatelessWidget {
                 context.go(
                   path,
                   extra: path == '/timetable'
-                      ? context.read<LastSearchCubit>().state
+                      ? context.read<HomeBloc>().state.lastSearch
                       : null,
                 );
               },
