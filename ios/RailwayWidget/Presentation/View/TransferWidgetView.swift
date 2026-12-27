@@ -49,15 +49,17 @@ struct TransferWidgetView: View {
         switch entry.screen {
         case .picker(let mode):         pickerView(mode: mode)
         case .transferPicker(let menu): transferPickerView(menu)
-        case .unset:                    unsetView
+        case .unset:                    routeView(isComplete: false)
+        case .routeSetup:               routeView(isComplete: true)
         case .timetable(let timetable): timetableView(timetable)
         }
     }
 
-    // MARK: - 未設定
-    private var unsetView: some View {
+    // MARK: - 未設定、路線設定
+    /// 三站一覽；三站選齊了才有「顯示班次」。
+    private func routeView(isComplete: Bool) -> some View {
         VStack(spacing: 0) {
-            routeHeader(caption: "尚未設定")
+            routeHeader(caption: isComplete ? "路線設定" : "尚未設定")
                 .padding(.bottom, 4)
 
             stationRow(.departure, tag: first.name, pal: first, name: "出發站", value: entry.route.departure?.name)
@@ -68,10 +70,13 @@ struct TransferWidgetView: View {
 
             Spacer(minLength: 0)
 
-            Text("選好三站後才會顯示班次")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                Text(isComplete ? "點選車站可更換" : "選好三站後才會顯示班次")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                if isComplete { showTimetableButton }
+            }
         }
         .padding(14)
     }
@@ -108,7 +113,7 @@ struct TransferWidgetView: View {
     // MARK: - 班次
     private func timetableView(_ timetable: TransferTimetable) -> some View {
         VStack(spacing: 0) {
-            routeHeader(caption: timetable.dateLabel)
+            routeHeader(caption: timetable.dateLabel, showsSetup: true)
                 .padding(.bottom, 6)
 
             legRow(timetable.firstLeg, pal: first, picks: .departure)
@@ -342,7 +347,7 @@ struct TransferWidgetView: View {
     }
 
     // MARK: - 共用元件
-    private func routeHeader(caption: String?) -> some View {
+    private func routeHeader(caption: String?, showsSetup: Bool = false) -> some View {
         HStack(spacing: 6) {
             badge
             Text("\(first.name)轉乘\(second.name)")
@@ -351,8 +356,10 @@ struct TransferWidgetView: View {
                 Text(caption)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                    .layoutPriority(-1)  // 空間不夠時先截斷這一段。
             }
             Spacer(minLength: 6)
+            if showsSetup { setupButton }
             reverseButton
         }
         .lineLimit(1)
@@ -385,6 +392,31 @@ struct TransferWidgetView: View {
                 in: Circle()
             )
             .accessibilityHidden(true)
+    }
+
+    private var setupButton: some View {
+        Button(intent: TransferOpenRouteSetupIntent()) {
+            Text("設定")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(first.text)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(first.tint, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("回到路線設定")
+    }
+
+    private var showTimetableButton: some View {
+        Button(intent: TransferShowTimetableIntent()) {
+            Text("顯示班次")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .frame(height: 22)
+                .background(first.fill, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private var reverseButton: some View {

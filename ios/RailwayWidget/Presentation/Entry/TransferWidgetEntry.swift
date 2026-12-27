@@ -55,6 +55,7 @@ struct TransferWidgetEntry: TimelineEntry {
         case picker(TransferPickerMode)
         case transferPicker(TransferStationMenu)
         case unset
+        case routeSetup
         case timetable(TransferTimetable)
     }
 
@@ -67,10 +68,14 @@ struct TransferWidgetEntry: TimelineEntry {
     let searchResult: TransferSearchResult?  // nil = 目前的路線還沒取到班次
     let searchError: String?  // WidgetErrorCode；nil = 上次沒有失敗
     let lastUpdate: String?  // 上次成功取到班次的 HH:mm；nil = 從沒成功過
+    let isInRouteSetup: Bool  // 按了「設定」還沒按「顯示班次」
 
     var screen: Screen {
-        guard let pickerMode else { return timetable.map(Screen.timetable) ?? .unset }
-        return pickerMode == .transfer ? .transferPicker(transferStationMenu) : .picker(pickerMode)
+        if let pickerMode {
+            return pickerMode == .transfer ? .transferPicker(transferStationMenu) : .picker(pickerMode)
+        }
+        guard let timetable else { return .unset }
+        return isInRouteSetup ? .routeSetup : .timetable(timetable)
     }
 
     /// 選出發站、到達站時可以選的車站：拿掉目前轉乘站在那一側的車站。
@@ -146,7 +151,8 @@ struct TransferWidgetEntry: TimelineEntry {
         TransferWidgetEntry(
             date: Date(), route: TransferRoute(), pickerMode: nil, pickerStations: [],
             transferStations: [], transferStationsError: nil,
-            searchResult: nil, searchError: nil, lastUpdate: nil
+            searchResult: nil, searchError: nil, lastUpdate: nil,
+            isInRouteSetup: false
         )
     }
 }
