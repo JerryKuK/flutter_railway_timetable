@@ -30,7 +30,11 @@ class TransferShowPickerAction : ActionCallback {
     companion object {
         fun applyShowPicker(context: Context, parameters: ActionParameters) {
             val picker = TransferPicker.valueOf(parameters[ActionKeys.mode] ?: return)
-            TransferWidgetPrefs.save(context, TransferWidgetPrefs.load(context).copy(picker = picker))
+            // 轉乘站清單每次開啟都重取，上次的失敗不留到這次。
+            TransferWidgetPrefs.save(
+                context,
+                TransferWidgetPrefs.load(context).copy(picker = picker, transferStationsError = null),
+            )
         }
 
         suspend fun loadTransferStations(
@@ -46,8 +50,9 @@ class TransferShowPickerAction : ActionCallback {
                 )
                 return
             }
+            // 後端回空清單也當成失敗。
             val fetched = try {
-                createRepository(baseUrl).getTransferStations()
+                createRepository(baseUrl).getTransferStations().ifEmpty { null }
             } catch (_: Exception) {
                 null
             }

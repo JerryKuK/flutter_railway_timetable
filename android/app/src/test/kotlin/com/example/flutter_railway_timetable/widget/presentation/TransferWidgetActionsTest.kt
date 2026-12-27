@@ -24,6 +24,7 @@ import com.example.flutter_railway_timetable.widget.domain.repository.ITransferR
 import com.example.flutter_railway_timetable.widget.testutil.InMemorySharedPreferences
 import com.example.flutter_railway_timetable.widget.testutil.contextWith
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -183,6 +184,45 @@ class TransferWidgetActionsTest {
             TransferWidgetState(transferStations = listOf(taipei)),
             TransferWidgetPrefs.load(context),
         )
+    }
+
+    @Test
+    fun `後端回空清單當成失敗，有上次存的就沿用`() = runBlocking {
+        saveBaseUrl()
+        coEvery { transferRepository.getTransferStations() } returns emptyList()
+
+        TransferShowPickerAction.loadTransferStations(context) { transferRepository }
+        assertEquals(
+            TransferWidgetState(transferStationsError = TransferStationsError.LOAD_FAILED),
+            TransferWidgetPrefs.load(context),
+        )
+
+        TransferWidgetPrefs.save(context, TransferWidgetState(transferStations = listOf(taipei)))
+        TransferShowPickerAction.loadTransferStations(context) { transferRepository }
+        assertEquals(
+            TransferWidgetState(transferStations = listOf(taipei)),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
+    @Test
+    fun `開轉乘站選單或重試時先清掉上次的失敗，保留上次存的清單`() {
+        TransferStationsError.entries.forEach { error ->
+            TransferWidgetPrefs.save(
+                context,
+                TransferWidgetState(transferStations = listOf(taipei), transferStationsError = error),
+            )
+
+            TransferShowPickerAction.applyShowPicker(
+                context,
+                actionParametersOf(ActionKeys.mode to TransferPicker.TRANSFER_STATION.name),
+            )
+
+            assertEquals(
+                TransferWidgetState(picker = TransferPicker.TRANSFER_STATION, transferStations = listOf(taipei)),
+                TransferWidgetPrefs.load(context),
+            )
+        }
     }
 
     @Test
@@ -555,6 +595,75 @@ class TransferWidgetActionsTest {
         )
     }
 
+    // 路線設定
+
+    @Test
+    fun `按設定進入路線設定畫面，路線與行程不變`() {
+        val state = TransferWidgetState(viaHsinchu, result = journey, updatedAt = "08:02")
+        TransferWidgetPrefs.save(context, state)
+
+        TransferShowRouteSetupAction.applyShowRouteSetup(context)
+
+        assertEquals(state.copy(isInRouteSetup = true), TransferWidgetPrefs.load(context))
+    }
+
+    @Test
+    fun `在路線設定畫面選站、選轉乘站、反向都不發請求，也不離開路線設定`() = runBlocking {
+        saveBaseUrl()
+        val tainan = WidgetStation("1060", "台南")
+        val xinwuri = TransferStation(WidgetStation("3340", "新烏日"), WidgetStation("1040", "台中"))
+        listOf<Pair<() -> Unit, TransferRoute>>(
+            { TransferSelectStationAction.applyStationSelection(context, selectParams(tainan, isFrom = false)) } to
+                viaHsinchu.copy(to = tainan),
+            { selectTransferStation(xinwuri) } to viaHsinchu.copy(transferStation = xinwuri),
+            { TransferReverseAction.applyReverse(context) } to viaHsinchu.reversed(),
+        ).forEach { (change, expected) ->
+            TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu, isInRouteSetup = true))
+
+            change()
+            refreshTransferJourney(context, { error("不可建立後端用戶端") }, now)
+
+            assertEquals(
+                TransferWidgetState(expected, isInRouteSetup = true),
+                TransferWidgetPrefs.load(context),
+            )
+        }
+    }
+
+    @Test
+    fun `按顯示班次後離開路線設定並取一次班次`() = runBlocking {
+        saveBaseUrl()
+        TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu, isInRouteSetup = true))
+        anyTrains() returns trains
+
+        TransferShowTimetableAction.applyShowTimetable(context)
+        refresh()
+
+        assertEquals(
+            TransferWidgetState(viaHsinchu, result = journey, updatedAt = "09:41"),
+            TransferWidgetPrefs.load(context),
+        )
+        coVerify(exactly = 1) {
+            transferRepository.getTransferTrains(any(), any(), any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `在路線設定畫面選轉乘站清空了出發站，就清掉路線設定的記號`() {
+        val traTaipei = WidgetStation("1000", "臺北")
+        TransferWidgetPrefs.save(
+            context,
+            TransferWidgetState(viaHsinchu.copy(from = traTaipei), isInRouteSetup = true),
+        )
+
+        selectTransferStation(taipei)
+
+        assertEquals(
+            TransferWidgetState(TransferRoute(transferStation = taipei, to = chiayi)),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
     @Test
     fun `所有操作只寫 transfer_widget_ 開頭的 key，台鐵與高鐵的狀態不變`() = runBlocking {
         val prefs = InMemorySharedPreferences()
@@ -582,6 +691,8 @@ class TransferWidgetActionsTest {
         TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = true))
         refreshTransferJourney(context, { transferRepository }, now)
         assertEquals("09:41", TransferWidgetPrefs.load(context).updatedAt)
+        TransferShowRouteSetupAction.applyShowRouteSetup(context)
+        TransferShowTimetableAction.applyShowTimetable(context)
 
         val (transfer, others) = prefs.all.toMap().entries.partition { it.key.startsWith("transfer_widget_") }
         assertEquals(before, others.associate { it.toPair() })

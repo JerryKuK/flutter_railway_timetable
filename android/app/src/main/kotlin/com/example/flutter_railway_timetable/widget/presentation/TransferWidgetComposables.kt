@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.Action
@@ -19,6 +18,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -58,25 +58,37 @@ private val thsrPalette = TransferPalette(
     onText = ColorProvider(day = Color.White, night = Color(0xFF331C06)),
 )
 
+// 固定的日夜兩色，不用 GlanceTheme 的動態色，底色才不會跟著桌布變。
+private val widgetBackground = ColorProvider(day = Color.White, night = Color(0xFF1C1B1F))
+private val primaryText = ColorProvider(day = Color(0xFF1F2937), night = Color(0xFFE6E1E5))
+private val secondaryText = ColorProvider(day = Color(0xFF6B7280), night = Color(0xFFA8A9B0))
+private val controlBackground = ColorProvider(day = Color(0xFFF3F4F6), night = Color(0xFF2E2F36))
+
 internal fun transferPalette(system: String) = if (system == "HSR") thsrPalette else traPalette
 
+// 未設定與路線設定共用；showTimetableAction 是 null 表示三站還沒選齊。
 @Composable
-internal fun TransferUnsetContent(
+internal fun TransferRouteContent(
     route: TransferRoute,
     reverseAction: Action,
     pickFromAction: Action,
     pickTransferStationAction: Action,
     pickToAction: Action,
+    showTimetableAction: Action?,
 ) {
     val first = route.direction.firstSystem
     val second = route.direction.secondSystem
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(widgetBackground)
             .padding(14.dp)
     ) {
-        RouteHeader(route.direction, "尚未設定", reverseAction)
+        RouteHeader(
+            direction = route.direction,
+            caption = if (showTimetableAction != null) "路線設定" else "尚未設定",
+            reverseAction = reverseAction
+        )
         Spacer(GlanceModifier.height(4.dp))
         StationRow(transferSystemName(first), first, "出發站", route.from?.name, pickFromAction)
         RowDivider()
@@ -90,7 +102,18 @@ internal fun TransferUnsetContent(
         RowDivider()
         StationRow(transferSystemName(second), second, "到達站", route.to?.name, pickToAction)
         Spacer(GlanceModifier.defaultWeight())
-        Text(text = "選好三站後才會顯示班次", style = captionStyle())
+        if (showTimetableAction == null) {
+            Text(text = "選好三站後才會顯示班次", style = captionStyle())
+        } else {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "點選車站可更換", style = captionStyle())
+                Spacer(GlanceModifier.defaultWeight())
+                ShowTimetableButton(transferPalette(first), showTimetableAction)
+            }
+        }
     }
 }
 
@@ -98,6 +121,7 @@ internal fun TransferUnsetContent(
 internal fun TransferTimetableContent(
     direction: TransferDirection,
     timetable: TransferScreen.Timetable,
+    setupAction: Action,
     reverseAction: Action,
     pickFromAction: Action,
     pickTransferStationAction: Action,
@@ -108,10 +132,10 @@ internal fun TransferTimetableContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(widgetBackground)
             .padding(14.dp)
     ) {
-        RouteHeader(direction, timetable.dateLabel, reverseAction)
+        RouteHeader(direction, timetable.dateLabel, reverseAction, setupAction)
         Spacer(GlanceModifier.height(6.dp))
         LegRow(timetable.firstLeg, fromAction = pickFromAction, toAction = null)
         Row(
@@ -143,18 +167,7 @@ internal fun TransferTimetableContent(
                     style = TextStyle(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSurface
-                    )
-                )
-            }
-            if (timetable.message != null) {
-                Text(
-                    text = timetable.message,
-                    maxLines = 1,
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = GlanceTheme.colors.onSurface
+                        color = primaryText
                     )
                 )
             }
@@ -179,7 +192,7 @@ private fun LegRow(leg: TransferLegRow, fromAction: Action?, toAction: Action?) 
                 style = TextStyle(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.onSurface
+                    color = primaryText
                 ),
                 modifier = GlanceModifier.padding(end = 8.dp)
             )
@@ -188,9 +201,13 @@ private fun LegRow(leg: TransferLegRow, fromAction: Action?, toAction: Action?) 
         Text(text = " → ", style = stationStyle())
         StationLink(leg.to, palette, toAction)
         Text(
-            text = leg.train.orEmpty(),
+            text = leg.message ?: leg.train.orEmpty(),
             maxLines = 1,
-            style = captionStyle(),
+            style = if (leg.message != null) {
+                TextStyle(fontSize = 11.sp, color = primaryText)
+            } else {
+                captionStyle()
+            },
             modifier = GlanceModifier.defaultWeight().padding(horizontal = 8.dp)
         )
         if (leg.arr != null) {
@@ -200,7 +217,7 @@ private fun LegRow(leg: TransferLegRow, fromAction: Action?, toAction: Action?) 
                 style = TextStyle(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.onSurface
+                    color = primaryText
                 )
             )
         }
@@ -213,26 +230,36 @@ private fun StationLink(text: String, palette: TransferPalette, action: Action?)
     if (action == null) {
         Text(text = text, maxLines = 1, style = stationStyle())
     } else {
-        Text(
-            text = text,
-            maxLines = 1,
-            style = TextStyle(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = palette.text,
-                textDecoration = TextDecoration.Underline
-            ),
-            modifier = GlanceModifier.clickable(action).padding(vertical = 4.dp)
-        )
+        // 點擊範圍撐滿整列高度；文字加上下內距會超出列高而偏低。
+        Box(
+            modifier = GlanceModifier.fillMaxHeight().clickable(action),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                maxLines = 1,
+                style = TextStyle(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.text,
+                    textDecoration = TextDecoration.Underline
+                )
+            )
+        }
     }
 }
 
 @Composable
 private fun stationStyle() =
-    TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface)
+    TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = primaryText)
 
 @Composable
-private fun RouteHeader(direction: TransferDirection, caption: String?, reverseAction: Action) {
+private fun RouteHeader(
+    direction: TransferDirection,
+    caption: String?,
+    reverseAction: Action,
+    setupAction: Action? = null,
+) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -244,12 +271,16 @@ private fun RouteHeader(direction: TransferDirection, caption: String?, reverseA
             style = TextStyle(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = GlanceTheme.colors.onSurface
+                color = primaryText
             )
         )
         Spacer(GlanceModifier.width(6.dp))
         Text(text = caption.orEmpty(), style = captionStyle())
         Spacer(GlanceModifier.defaultWeight())
+        if (setupAction != null) {
+            SetupButton(direction.firstSystem, setupAction)
+            Spacer(GlanceModifier.width(6.dp))
+        }
         ReverseButton(direction.firstSystem, reverseAction)
     }
 }
@@ -284,7 +315,7 @@ internal fun TransferEndStationPickerContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(widgetBackground)
             .padding(10.dp)
     ) {
         PickerHeader(
@@ -317,7 +348,7 @@ internal fun TransferStationPickerContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(widgetBackground)
             .padding(10.dp)
     ) {
         PickerHeader(direction, "選擇轉乘站", "僅列出可轉乘車站", dismissAction)
@@ -339,7 +370,7 @@ internal fun TransferStationPickerContent(
             ) {
                 Text(
                     text = picker.message,
-                    style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant)
+                    style = TextStyle(fontSize = 12.sp, color = secondaryText)
                 )
                 if (picker.canRetry) {
                     Spacer(GlanceModifier.height(8.dp))
@@ -375,7 +406,7 @@ private fun PickerHeader(
                 style = TextStyle(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.onSurface
+                    color = primaryText
                 )
             )
             Text(text = subtitle, style = captionStyle())
@@ -383,7 +414,7 @@ private fun PickerHeader(
         Box(
             modifier = GlanceModifier
                 .size(24.dp)
-                .background(GlanceTheme.colors.surfaceVariant)
+                .background(controlBackground)
                 .cornerRadius(12.dp)
                 .clickable(dismissAction)
                 .semantics { contentDescription = "關閉" },
@@ -394,7 +425,7 @@ private fun PickerHeader(
                 style = TextStyle(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.onSurfaceVariant
+                    color = secondaryText
                 )
             )
         }
@@ -413,6 +444,11 @@ private fun <T> ChipRows(
                 if (index > 0) Spacer(GlanceModifier.width(6.dp))
                 chip(item, GlanceModifier.defaultWeight())
             }
+            // 最後一列補空白格，膠囊才會跟上面同寬。
+            repeat(chunkSize - rowItems.size) {
+                Spacer(GlanceModifier.width(6.dp))
+                Spacer(GlanceModifier.defaultWeight())
+            }
         }
     }
 }
@@ -427,7 +463,7 @@ private fun StationChip(
 ) {
     Box(
         modifier = modifier
-            .background(if (isSelected) palette.text else GlanceTheme.colors.surfaceVariant)
+            .background(if (isSelected) palette.text else controlBackground)
             .cornerRadius(999.dp)
             .padding(vertical = 5.dp)
             .clickable(action),
@@ -439,7 +475,7 @@ private fun StationChip(
             style = TextStyle(
                 fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) palette.onText else GlanceTheme.colors.onSurface
+                color = if (isSelected) palette.onText else primaryText
             )
         )
     }
@@ -457,6 +493,43 @@ private fun TransferBadge(direction: TransferDirection) {
         contentDescription = null,
         modifier = GlanceModifier.size(22.dp)
     )
+}
+
+@Composable
+private fun SetupButton(firstSystem: String, action: Action) {
+    val palette = transferPalette(firstSystem)
+    Box(
+        modifier = GlanceModifier
+            .height(24.dp)
+            .background(palette.soft)
+            .cornerRadius(12.dp)
+            .padding(horizontal = 10.dp)
+            .clickable(action),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "設定",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.text)
+        )
+    }
+}
+
+@Composable
+private fun ShowTimetableButton(palette: TransferPalette, action: Action) {
+    Box(
+        modifier = GlanceModifier
+            .height(22.dp)
+            .background(palette.text)
+            .cornerRadius(11.dp)
+            .padding(horizontal = 12.dp)
+            .clickable(action),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "顯示班次",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.onText)
+        )
+    }
 }
 
 @Composable
@@ -502,7 +575,7 @@ private fun StationRow(
         Spacer(GlanceModifier.width(8.dp))
         Text(
             text = label,
-            style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant)
+            style = TextStyle(fontSize = 11.sp, color = secondaryText)
         )
         Spacer(GlanceModifier.defaultWeight())
         // Glance 沒有虛線底線，還沒選的用實線底線表示可以點。
@@ -512,7 +585,7 @@ private fun StationRow(
             style = TextStyle(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (value != null) GlanceTheme.colors.onSurface else palette.text,
+                color = if (value != null) primaryText else palette.text,
                 textDecoration = if (value != null) TextDecoration.None else TextDecoration.Underline
             )
         )
@@ -520,7 +593,7 @@ private fun StationRow(
         Image(
             provider = ImageProvider(R.drawable.widget_chevron_right),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+            colorFilter = ColorFilter.tint(secondaryText),
             modifier = GlanceModifier.width(7.dp).height(11.dp)
         )
     }
@@ -528,9 +601,9 @@ private fun StationRow(
 
 @Composable
 private fun RowDivider() {
-    Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.surfaceVariant))
+    Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(controlBackground))
 }
 
 @Composable
 private fun captionStyle() =
-    TextStyle(fontSize = 10.sp, color = GlanceTheme.colors.onSurfaceVariant)
+    TextStyle(fontSize = 10.sp, color = secondaryText)

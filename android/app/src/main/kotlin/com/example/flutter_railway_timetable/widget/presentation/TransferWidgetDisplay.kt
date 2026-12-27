@@ -30,7 +30,9 @@ internal sealed interface TransferScreen {
 
     data object Unset : TransferScreen
 
-    // 行程的欄位是 null 就不顯示；message 是查不到或失敗的文案。
+    data object RouteSetup : TransferScreen
+
+    // 行程的欄位是 null 就不顯示。
     data class Timetable(
         val dateLabel: String?,
         val firstLeg: TransferLegRow,
@@ -39,11 +41,11 @@ internal sealed interface TransferScreen {
         val secondLeg: TransferLegRow,
         val updatedLabel: String,
         val totalLabel: String?,
-        val message: String?,
     ) : TransferScreen
 }
 
 // 班次畫面的一段車程；train 是車種與車次，等連線時是「載入中…」。
+// message 是查不到或失敗的文案，顯示在 train 的位置，只放在第一段。
 internal data class TransferLegRow(
     val system: String,
     val from: String,
@@ -51,6 +53,7 @@ internal data class TransferLegRow(
     val dep: String?,
     val train: String?,
     val arr: String?,
+    val message: String? = null,
 )
 
 internal data class TransferStationOption(
@@ -69,7 +72,9 @@ internal fun transferScreen(state: TransferWidgetState): TransferScreen {
         TransferPicker.TO ->
             TransferScreen.EndStationPicker(false, route.direction.secondSystem, route.to?.id)
         TransferPicker.TRANSFER_STATION -> transferStationPicker(state)
-        null -> timetable(state) ?: TransferScreen.Unset
+        null ->
+            if (route.isComplete && state.isInRouteSetup) TransferScreen.RouteSetup
+            else timetable(state) ?: TransferScreen.Unset
     }
 }
 
@@ -106,7 +111,8 @@ private fun timetable(state: TransferWidgetState): TransferScreen.Timetable? {
 
     return TransferScreen.Timetable(
         dateLabel = journey?.let { TaipeiClock.monthDayWeekday(it.serviceDate) },
-        firstLeg = legRow(first, from.name, pair.on(first).name, journey?.firstLeg),
+        firstLeg = legRow(first, from.name, pair.on(first).name, journey?.firstLeg)
+            .copy(message = message),
         transferLabel = transferStationLabel(pair, route.direction),
         waitLabel = journey?.let { "轉乘 ${it.transferMinutes} 分" },
         secondLeg = legRow(second, pair.on(second).name, to.name, journey?.secondLeg),
@@ -114,7 +120,6 @@ private fun timetable(state: TransferWidgetState): TransferScreen.Timetable? {
         totalLabel = journey?.let {
             String.format(Locale.US, "%dh %02dm", it.totalMinutes / 60, it.totalMinutes % 60)
         },
-        message = message,
     )
 }
 
