@@ -101,7 +101,7 @@ class BackendApiClientTest {
     }
 
     @Test
-    fun `高鐵回應的車種用預設字樣標準`() = runBlocking {
+    fun `高鐵回應沒有車種名稱，車種留空`() = runBlocking {
         enqueueJson(
             """{"total":1,"trains":[{"train_no":"0617",
             "departure_time":"2026-05-09T16:20:00+08:00","arrival_time":"2026-05-09T16:28:00+08:00",
@@ -110,7 +110,7 @@ class BackendApiClientTest {
 
         val result = client.fetchSchedules("HSR", "0990", "1000", "2026-05-09", null, 3)
 
-        assertEquals(listOf(WidgetSchedule("16:20", "16:28", "標準", "#0617")), result)
+        assertEquals(listOf(WidgetSchedule("16:20", "16:28", "", "#0617")), result)
     }
 
     @Test
@@ -188,7 +188,7 @@ class BackendApiClientTest {
                "second_legs":[]},
               {"train_no":"1234","train_type_name_zh":"區間",
                "departure_time":"2026-12-27T16:50:00+08:00","arrival_time":"2026-12-27T16:58:00+08:00",
-               "second_legs":[{"train_no":"0845","transfer_minutes":13,"fares":{"standard":1080},
+               "second_legs":[{"train_no":"0845","transfer_minutes":13,"total_minutes":124,"fares":{"standard":1080},
                  "departure_time":"2026-12-27T17:11:00+08:00","arrival_time":"2026-12-27T18:54:00+08:00"}]}
             ]}
             """.trimIndent()
@@ -211,7 +211,7 @@ class BackendApiClientTest {
                 TransferTrain(WidgetSchedule("16:45", "16:52", "自強(3000)(EMU3000 型電車)", "#421"), emptyList()),
                 TransferTrain(
                     WidgetSchedule("16:50", "16:58", "區間", "#1234"),
-                    listOf(TransferConnection(WidgetSchedule("17:11", "18:54", "標準", "#0845"), 13)),
+                    listOf(TransferConnection(WidgetSchedule("17:11", "18:54", "", "#0845"), 13, 124)),
                 ),
             ),
             result,
@@ -219,12 +219,12 @@ class BackendApiClientTest {
     }
 
     @Test
-    fun `高鐵轉乘台鐵打對應的端點，第一段的車種是標準，after 為 null 時不送`() = runBlocking {
+    fun `高鐵轉乘台鐵打對應的端點，第一段沒有車種，after 為 null 時不送`() = runBlocking {
         enqueueJson(
             """
             {"trains":[{"train_no":"0802",
               "departure_time":"2026-12-28T06:10:00+08:00","arrival_time":"2026-12-28T07:52:00+08:00",
-              "second_legs":[{"train_no":"152","train_type_name_zh":"普悠瑪(普悠瑪)","transfer_minutes":8,
+              "second_legs":[{"train_no":"152","train_type_name_zh":"普悠瑪(普悠瑪)","transfer_minutes":8,"total_minutes":117,
                 "departure_time":"2026-12-28T08:00:00+08:00","arrival_time":"2026-12-28T08:07:00+08:00"}]}]}
             """.trimIndent()
         )
@@ -239,12 +239,30 @@ class BackendApiClientTest {
         assertEquals(
             listOf(
                 TransferTrain(
-                    WidgetSchedule("06:10", "07:52", "標準", "#0802"),
-                    listOf(TransferConnection(WidgetSchedule("08:00", "08:07", "普悠瑪(普悠瑪)", "#152"), 8)),
+                    WidgetSchedule("06:10", "07:52", "", "#0802"),
+                    listOf(TransferConnection(WidgetSchedule("08:00", "08:07", "普悠瑪(普悠瑪)", "#152"), 8, 117)),
                 ),
             ),
             result,
         )
+    }
+
+    @Test
+    fun `第二段缺全程分鐘數時當成接不上，不自己算`() = runBlocking {
+        enqueueJson(
+            """
+            {"trains":[{"train_no":"0802",
+              "departure_time":"2026-12-28T06:10:00+08:00","arrival_time":"2026-12-28T07:52:00+08:00",
+              "second_legs":[{"train_no":"152","train_type_name_zh":"區間","transfer_minutes":8,
+                "departure_time":"2026-12-28T08:00:00+08:00","arrival_time":"2026-12-28T08:07:00+08:00"}]}]}
+            """.trimIndent()
+        )
+
+        val result = client.fetchTransferTrains(
+            TransferDirection.THSR_TO_TRA, "1050", "1000", "0990", "2026-12-28", after = null
+        )
+
+        assertEquals(listOf(TransferTrain(WidgetSchedule("06:10", "07:52", "", "#0802"), emptyList())), result)
     }
 
     @Test

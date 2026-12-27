@@ -34,11 +34,12 @@ struct TransferWidgetEntryTests {
 
     private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transferStation: hsinchu, arrival: chiayi) }
 
-    private func journey(trainType: String = "區間", arrival: String = "10:24") -> TransferSearchResult {
+    private func journey(trainType: String = "區間", totalMinutes: Int = 130) -> TransferSearchResult {
         .journey(TransferJourney(
             firstLeg: TrainSchedule(departureTime: "08:15", arrivalTime: "08:52", trainType: trainType, trainNumber: "#171", fare: 0),
-            secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: arrival, trainType: "標準", trainNumber: "#0813", fare: 0),
+            secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:24", trainType: "", trainNumber: "#0813", fare: 0),
             transferMinutes: 12,
+            totalMinutes: totalMinutes,
             serviceDate: "2026-04-27"
         ))
     }
@@ -60,10 +61,10 @@ struct TransferWidgetEntryTests {
             waitLabel: "轉乘 12 分",
             secondLeg: TransferLegRow(
                 system: .hsr, from: "新竹", to: "嘉義",
-                content: .train(departure: "09:04", type: "標準", number: "#0813", arrival: "10:24")
+                content: .train(departure: "09:04", type: "", number: "#0813", arrival: "10:24")
             ),
             updateLabel: "更新於 08:02",
-            totalLabel: "2h 09m"
+            totalLabel: "2h 10m"
         )))
     }
 
@@ -130,7 +131,7 @@ struct TransferWidgetEntryTests {
 
     @Test("全程不到一小時照樣寫出 0h")
     func totalUnderOneHour() throws {
-        #expect(try timetable(entry(completeRoute, searchResult: journey(arrival: "09:00"))).totalLabel == "0h 45m")
+        #expect(try timetable(entry(completeRoute, searchResult: journey(totalMinutes: 45))).totalLabel == "0h 45m")
     }
 
     // MARK: - 四種畫面的判斷順序

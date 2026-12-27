@@ -43,6 +43,7 @@ class FindNextTransferJourneyUseCase(private val repository: ITransferRepository
             firstLeg = train.firstLeg,
             secondLeg = connection.secondLeg,
             transferMinutes = connection.transferMinutes,
+            totalMinutes = connection.totalMinutes,
             serviceDate = serviceDate,
         )
     }

@@ -9,10 +9,10 @@ struct FindNextTransferJourneyUseCaseTests {
 
     private static let empty = #"{"trains":[]}"#
 
-    /// 第一段 22:50 → 23:20；`second` 是接得上的第二段車次，每班都是 23:30 → 00:15、轉乘 10 分。
+    /// 第一段 22:50 → 23:20；`second` 是接得上的第二段車次，每班都是 23:30 → 00:15、轉乘 10 分、全程 87 分。
     private static func train(_ no: String, second: [String] = []) -> String {
         let legs = second.map {
-            #"{"train_no":"\#($0)","departure_time":"2026-12-09T23:30:00+08:00","arrival_time":"2026-12-10T00:15:00+08:00","transfer_minutes":10}"#
+            #"{"train_no":"\#($0)","departure_time":"2026-12-09T23:30:00+08:00","arrival_time":"2026-12-10T00:15:00+08:00","transfer_minutes":10,"total_minutes":87}"#
         }
         return #"{"train_no":"\#(no)","train_type_name_zh":"區間","departure_time":"2026-12-09T22:50:00+08:00","arrival_time":"2026-12-09T23:20:00+08:00","second_legs":[\#(legs.joined(separator: ","))]}"#
     }
@@ -32,8 +32,9 @@ struct FindNextTransferJourneyUseCaseTests {
     private func journey(first: String, second: String, serviceDate: String) -> TransferSearchResult {
         .journey(TransferJourney(
             firstLeg: TrainSchedule(departureTime: "22:50", arrivalTime: "23:20", trainType: "區間", trainNumber: first, fare: 0),
-            secondLeg: TrainSchedule(departureTime: "23:30", arrivalTime: "00:15", trainType: "標準", trainNumber: second, fare: 0),
+            secondLeg: TrainSchedule(departureTime: "23:30", arrivalTime: "00:15", trainType: "", trainNumber: second, fare: 0),
             transferMinutes: 10,
+            totalMinutes: 87,
             serviceDate: serviceDate
         ))
     }
@@ -93,18 +94,5 @@ struct FindNextTransferJourneyUseCaseTests {
             await #expect(throws: error) { try await run(fake) }
             #expect(fake.queries.count == 1)
         }
-    }
-
-    @Test("全程時間：第二段到站減第一段出發，跨過午夜時加一天", arguments: [
-        ("08:15", "10:24", 129), ("23:10", "00:55", 105),
-    ])
-    func totalMinutes(departure: String, arrival: String, expected: Int) {
-        let journey = TransferJourney(
-            firstLeg: TrainSchedule(departureTime: departure, arrivalTime: "23:30", trainType: "區間", trainNumber: "#1", fare: 0),
-            secondLeg: TrainSchedule(departureTime: "23:40", arrivalTime: arrival, trainType: "標準", trainNumber: "#2", fare: 0),
-            transferMinutes: 10,
-            serviceDate: "2026-12-09"
-        )
-        #expect(journey.totalMinutes == expected)
     }
 }

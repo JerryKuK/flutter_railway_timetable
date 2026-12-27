@@ -176,18 +176,21 @@ internal fun TrainRow(schedule: WidgetSchedule, palette: Palette) {
             modifier = GlanceModifier.width(52.dp)
         )
         Spacer(GlanceModifier.width(8.dp))
-        Box(
-            modifier = GlanceModifier
-                .background(chipBg)
-                .cornerRadius(6.dp)
-                .padding(horizontal = 8.dp, vertical = 3.dp)
-        ) {
-            Text(
-                text = schedule.type,
-                style = TextStyle(fontSize = 12.sp, color = ColorProvider(textSecondary))
-            )
+        // 高鐵沒有車種，不留空的底色。
+        if (schedule.type.isNotEmpty()) {
+            Box(
+                modifier = GlanceModifier
+                    .background(chipBg)
+                    .cornerRadius(6.dp)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = schedule.type,
+                    style = TextStyle(fontSize = 12.sp, color = ColorProvider(textSecondary))
+                )
+            }
+            Spacer(GlanceModifier.width(8.dp))
         }
-        Spacer(GlanceModifier.width(8.dp))
         Text(
             text = schedule.num,
             style = TextStyle(fontSize = 12.sp, color = ColorProvider(textSecondary)),

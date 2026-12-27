@@ -453,9 +453,9 @@ class TransferWidgetActionsTest {
         .parse("2026-12-27 09:41")!!
 
     private val firstLeg = WidgetSchedule("10:00", "10:08", "區間", "#1234")
-    private val secondLeg = WidgetSchedule("10:21", "11:48", "標準", "#0815")
-    private val trains = listOf(TransferTrain(firstLeg, listOf(TransferConnection(secondLeg, 13))))
-    private val journey = TransferJourney(firstLeg, secondLeg, 13, "2026-12-27")
+    private val secondLeg = WidgetSchedule("10:21", "11:48", "", "#0815")
+    private val trains = listOf(TransferTrain(firstLeg, listOf(TransferConnection(secondLeg, 13, 110))))
+    private val journey = TransferJourney(firstLeg, secondLeg, 13, 110, "2026-12-27")
     private val oldJourney = journey.copy(transferMinutes = 99)
 
     // 轉乘站兩側的代碼不同，才看得出 via 用的是哪一側。
@@ -651,7 +651,7 @@ class TransferWidgetActionsTest {
     @Test
     fun `連續取兩次班次，第一次晚回來時丟掉它的結果與錯誤`() = runBlocking {
         saveBaseUrl()
-        val staleTrains = listOf(TransferTrain(firstLeg, listOf(TransferConnection(secondLeg, 99))))
+        val staleTrains = listOf(TransferTrain(firstLeg, listOf(TransferConnection(secondLeg, 99, 110))))
         listOf<() -> List<TransferTrain>>(
             { staleTrains },
             { throw RuntimeException("timeout") },

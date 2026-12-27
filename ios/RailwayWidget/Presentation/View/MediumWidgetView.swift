@@ -166,13 +166,16 @@ struct MediumWidgetView: View {
                 .frame(width: 60, alignment: .leading)
                 .foregroundColor(.primary)
 
-            Text(s.trainType)
-                .font(.system(size: 10))
-                .foregroundColor(Color(.systemGray))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Color(.systemGray6))
-                .cornerRadius(8)
+            // 高鐵沒有車種，不留空的底色。
+            if !s.trainType.isEmpty {
+                Text(s.trainType)
+                    .font(.system(size: 10))
+                    .foregroundColor(Color(.systemGray))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color(.systemGray6))
+                    .cornerRadius(8)
+            }
 
             Text(s.trainNumber)
                 .font(.system(size: 11))

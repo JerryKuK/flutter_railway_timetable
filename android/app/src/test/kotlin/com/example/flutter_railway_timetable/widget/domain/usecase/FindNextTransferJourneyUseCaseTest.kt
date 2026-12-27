@@ -30,8 +30,8 @@ class FindNextTransferJourneyUseCaseTest {
 
     private val first = WidgetSchedule("22:00", "22:08", "區間", "#1")
     private val laterFirst = WidgetSchedule("22:10", "22:18", "自強", "#2")
-    private val second = WidgetSchedule("22:31", "23:50", "標準", "#801")
-    private val laterSecond = WidgetSchedule("22:46", "23:59", "標準", "#803")
+    private val second = WidgetSchedule("22:31", "23:50", "", "#801")
+    private val laterSecond = WidgetSchedule("22:46", "23:59", "", "#803")
 
     // 今天帶現在的台北時間，隔天不帶時間。
     private fun today() = coEvery {
@@ -52,11 +52,11 @@ class FindNextTransferJourneyUseCaseTest {
     @Test
     fun `取第一個第一段與它的第一個第二段，不查隔天`() = runBlocking {
         today() returns listOf(
-            TransferTrain(first, listOf(TransferConnection(second, 23), TransferConnection(laterSecond, 38))),
-            TransferTrain(laterFirst, listOf(TransferConnection(second, 13))),
+            TransferTrain(first, listOf(TransferConnection(second, 23, 112), TransferConnection(laterSecond, 38, 121))),
+            TransferTrain(laterFirst, listOf(TransferConnection(second, 13, 102))),
         )
 
-        assertEquals(TransferJourney(first, second, 23, "2026-12-31"), execute())
+        assertEquals(TransferJourney(first, second, 23, 112, "2026-12-31"), execute())
         verifyTomorrowNotQueried()
     }
 
@@ -64,10 +64,10 @@ class FindNextTransferJourneyUseCaseTest {
     fun `第一個第一段接不上時跳到下一個接得上的`() = runBlocking {
         today() returns listOf(
             TransferTrain(first, emptyList()),
-            TransferTrain(laterFirst, listOf(TransferConnection(laterSecond, 28))),
+            TransferTrain(laterFirst, listOf(TransferConnection(laterSecond, 28, 111))),
         )
 
-        assertEquals(TransferJourney(laterFirst, laterSecond, 28, "2026-12-31"), execute())
+        assertEquals(TransferJourney(laterFirst, laterSecond, 28, 111, "2026-12-31"), execute())
     }
 
     @Test
@@ -81,9 +81,9 @@ class FindNextTransferJourneyUseCaseTest {
     @Test
     fun `今天沒有第一段時查隔天且不帶時間，營運日是隔天`() = runBlocking {
         today() returns emptyList()
-        tomorrow() returns listOf(TransferTrain(first, listOf(TransferConnection(second, 23))))
+        tomorrow() returns listOf(TransferTrain(first, listOf(TransferConnection(second, 23, 112))))
 
-        assertEquals(TransferJourney(first, second, 23, "2027-01-01"), execute())
+        assertEquals(TransferJourney(first, second, 23, 112, "2027-01-01"), execute())
     }
 
     @Test
@@ -111,13 +111,5 @@ class FindNextTransferJourneyUseCaseTest {
 
         assertTrue(runCatching { execute() }.exceptionOrNull() is DateUnavailableException)
         verifyTomorrowNotQueried()
-    }
-
-    @Test
-    fun `全程是第二段到站減第一段出發，跨午夜時加一天`() {
-        assertEquals(110, TransferJourney(first, second, 23, "2026-12-31").totalMinutes)
-
-        val afterMidnight = second.copy(arr = "00:09")
-        assertEquals(129, TransferJourney(first, afterMidnight, 23, "2026-12-31").totalMinutes)
     }
 }

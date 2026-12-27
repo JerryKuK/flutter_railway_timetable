@@ -294,7 +294,7 @@ struct TransferWidgetActionsTests {
       "departure_time":"2026-12-09T08:15:00+08:00","arrival_time":"2026-12-09T08:52:00+08:00",
       "second_legs":[{
         "train_no":"0813","departure_time":"2026-12-09T09:04:00+08:00","arrival_time":"2026-12-09T10:40:00+08:00",
-        "transfer_minutes":12
+        "transfer_minutes":12,"total_minutes":145
       }]
     }]}
     """
@@ -302,14 +302,16 @@ struct TransferWidgetActionsTests {
         firstLeg: TrainSchedule(
             departureTime: "08:15", arrivalTime: "08:52", trainType: "自強(3000)(EMU3000 型電車)", trainNumber: "#171", fare: 0
         ),
-        secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:40", trainType: "標準", trainNumber: "#0813", fare: 0),
+        secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:40", trainType: "", trainNumber: "#0813", fare: 0),
         transferMinutes: 12,
+        totalMinutes: 145,
         serviceDate: "2026-12-09"
     ))
     private let old = TransferSearchResult.journey(TransferJourney(
         firstLeg: TrainSchedule(departureTime: "06:00", arrivalTime: "06:30", trainType: "區間", trainNumber: "#1", fare: 0),
-        secondLeg: TrainSchedule(departureTime: "06:40", arrivalTime: "08:00", trainType: "標準", trainNumber: "#2", fare: 0),
+        secondLeg: TrainSchedule(departureTime: "06:40", arrivalTime: "08:00", trainType: "", trainNumber: "#2", fare: 0),
         transferMinutes: 10,
+        totalMinutes: 120,
         serviceDate: "2026-12-09"
     ))
     private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transferStation: hsinchu, arrival: chiayi) }

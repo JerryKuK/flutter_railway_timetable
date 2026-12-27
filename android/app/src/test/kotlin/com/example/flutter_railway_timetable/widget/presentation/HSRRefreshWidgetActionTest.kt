@@ -25,9 +25,9 @@ class HSRRefreshWidgetActionTest {
     private val repository = mockk<ITrainScheduleRepository>()
     private val hsrRoute = WidgetRoute("臺北", "1000", "左營", "1070", "HSR")
     private val schedules = listOf(
-        WidgetSchedule("10:00", "11:30", "標準", "#617"),
-        WidgetSchedule("10:30", "12:00", "標準", "#619"),
-        WidgetSchedule("11:00", "12:30", "標準", "#621"),
+        WidgetSchedule("10:00", "11:30", "", "#617"),
+        WidgetSchedule("10:30", "12:00", "", "#619"),
+        WidgetSchedule("11:00", "12:30", "", "#621"),
     )
 
     private fun anyQuery() = coEvery { repository.getSchedules(any(), any(), any(), any(), any(), any()) }

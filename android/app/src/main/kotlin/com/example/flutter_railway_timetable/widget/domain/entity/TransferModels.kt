@@ -47,8 +47,8 @@ data class TransferRoute(
 // 第一段的一班車，與轉乘站接得上的第二段（可能一班都沒有）。
 data class TransferTrain(val firstLeg: WidgetSchedule, val connections: List<TransferConnection>)
 
-// 轉乘分鐘數直接用後端的值。
-data class TransferConnection(val secondLeg: WidgetSchedule, val transferMinutes: Int)
+// 轉乘分鐘數與全程分鐘數直接用後端的值。
+data class TransferConnection(val secondLeg: WidgetSchedule, val transferMinutes: Int, val totalMinutes: Int)
 
 // 取班次成功的結果：一趟行程，或查不到的種類。
 sealed interface TransferSearchResult
@@ -57,21 +57,10 @@ data class TransferJourney(
     val firstLeg: WidgetSchedule,
     val secondLeg: WidgetSchedule,
     val transferMinutes: Int,
+    val totalMinutes: Int,
     // 查詢的那一天，yyyy-MM-dd。
     val serviceDate: String,
-) : TransferSearchResult {
-    // 全程幾分鐘；到站時間比出發早就是跨過午夜。
-    val totalMinutes: Int
-        get() {
-            val minutes = minuteOfDay(secondLeg.arr) - minuteOfDay(firstLeg.dep)
-            return if (minutes < 0) minutes + 24 * 60 else minutes
-        }
-
-    private fun minuteOfDay(hourMinute: String): Int {
-        val (hour, minute) = hourMinute.split(":").map(String::toInt)
-        return hour * 60 + minute
-    }
-}
+) : TransferSearchResult
 
 enum class TransferNotFound : TransferSearchResult { NO_CONNECTION, NO_TRAINS }
 

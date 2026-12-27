@@ -64,7 +64,7 @@ class WidgetPrefsHSRPrefixTest {
 
         WidgetPrefsHSR.saveSchedules(
             context,
-            listOf(WidgetSchedule("10:00", "11:30", "標準", "#1234")),
+            listOf(WidgetSchedule("10:00", "11:30", "", "#1234")),
         )
 
         assertEquals("hsr_widget_schedules", keySlot.captured)

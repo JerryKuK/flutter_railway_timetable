@@ -65,6 +65,7 @@ data class BackendSecondLeg(
     @SerializedName("departure_time") val departureTime: String? = null,
     @SerializedName("arrival_time") val arrivalTime: String? = null,
     @SerializedName("transfer_minutes") val transferMinutes: Int? = null,
+    @SerializedName("total_minutes") val totalMinutes: Int? = null,
 )
 
 data class BackendTransferStationsResponse(
