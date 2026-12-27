@@ -97,6 +97,28 @@ struct TransferReverseIntent: AppIntent {
     }
 }
 
+/// 班次畫面的「設定」：進入路線設定畫面。
+struct TransferOpenRouteSetupIntent: AppIntent {
+    static var title: LocalizedStringResource = "路線設定（轉乘）"
+
+    func perform() async throws -> some IntentResult {
+        TransferWidgetActions(redraw: redrawTransferWidget).openRouteSetup()
+        redrawTransferWidget()
+        return .result()
+    }
+}
+
+/// 路線設定畫面的「顯示班次」：回到班次畫面並取一次。
+struct TransferShowTimetableIntent: AppIntent {
+    static var title: LocalizedStringResource = "顯示班次（轉乘）"
+
+    func perform() async throws -> some IntentResult {
+        await TransferWidgetActions(redraw: redrawTransferWidget).showTimetable()
+        redrawTransferWidget()
+        return .result()
+    }
+}
+
 /// 點「更新於」：取目前路線最新的一趟。
 struct TransferRefreshIntent: AppIntent {
     static var title: LocalizedStringResource = "更新班次（轉乘）"

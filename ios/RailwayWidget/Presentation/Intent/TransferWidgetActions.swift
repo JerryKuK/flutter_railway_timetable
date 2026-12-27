@@ -58,8 +58,21 @@ struct TransferWidgetActions {
         await changeRoute(to: store.loadRoute().reversed)
     }
 
-    /// 取目前路線的下一趟行程；路線不完整就不取。
+    /// 班次畫面的「設定」：進入路線設定畫面。
+    func openRouteSetup() {
+        store.saveIsInRouteSetup(true)
+    }
+
+    /// 路線設定畫面的「顯示班次」：先畫出班次畫面再取一次班次。
+    func showTimetable() async {
+        store.saveIsInRouteSetup(false)
+        redraw()
+        await refresh()
+    }
+
+    /// 取目前路線的下一趟行程；路線不完整或還在路線設定畫面就不取。
     func refresh() async {
+        guard !store.loadIsInRouteSetup() else { return }
         let route = store.loadRoute()
         guard let departure = route.departure, let transfer = route.transfer, let arrival = route.arrival else { return }
         do {

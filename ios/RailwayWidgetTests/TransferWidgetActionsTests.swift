@@ -460,6 +460,87 @@ struct TransferWidgetActionsTests {
         #expect(store.loadSearchResult() == found)
     }
 
+    // MARK: - 路線設定
+
+    @Test("按「設定」進入路線設定畫面：路線、行程、更新時間都不變")
+    func openRouteSetup() {
+        store.saveRoute(completeRoute)
+        store.saveSearchResult(old, lastUpdate: "07:00")
+
+        actions.openRouteSetup()
+
+        #expect(store.loadIsInRouteSetup())
+        #expect(store.loadRoute() == completeRoute)
+        #expect(store.loadSearchResult() == old)
+        #expect(store.loadLastUpdate() == "07:00")
+    }
+
+    @Test("在路線設定畫面選站、選轉乘站、反向都不發請求，也不離開；按「顯示班次」才離開並取一次")
+    func routeSetup_fetchesOnlyOnShowTimetable() async {
+        baseUrlStore.save("https://localhost:8443")
+        store.saveRoute(completeRoute)
+        store.saveSearchResult(old, lastUpdate: "07:00")
+        let fake = FakeTransport(body: Self.trainsJSON)
+        let actions = actions(transport: fake.send)
+        let tainan = TransferSideStation(stationId: "1060", name: "台南")
+
+        actions.openRouteSetup()
+        actions.openPicker(.arrival)
+        await actions.selectEndStation(tainan)
+        actions.openPicker(.transfer)
+        await actions.selectTransferStation(taipei)
+        await actions.reverse()
+
+        #expect(fake.requests.isEmpty)
+        #expect(store.loadIsInRouteSetup())
+        #expect(store.loadRoute() == TransferRoute(
+            direction: .thsrToTra, departure: tainan, transfer: taipei, arrival: songshan
+        ))
+        #expect(store.loadSearchResult() == nil)
+
+        await actions.showTimetable()
+
+        #expect(!store.loadIsInRouteSetup())
+        #expect(fake.requests.map { $0.url?.path } == ["/api/v1/transfers/thsr-to-tra/timetable"])
+        #expect(store.loadSearchResult() != nil)
+        #expect(store.loadLastUpdate() == "08:02")
+    }
+
+    @Test("路線沒變就按「顯示班次」：先離開並重畫，等連線時原本的行程還在")
+    func showTimetable_keepsJourneyWhileLoading() async {
+        baseUrlStore.save("https://localhost:8443")
+        store.saveRoute(completeRoute)
+        store.saveSearchResult(old, lastUpdate: "07:00")
+        actions.openRouteSetup()
+        let fake = FakeTransport(body: Self.trainsJSON)
+        var redraws = 0
+
+        await actions(redraw: {
+            redraws += 1
+            #expect(fake.requests.isEmpty)
+            #expect(!store.loadIsInRouteSetup())
+            #expect(store.loadSearchResult() == old)
+        }, transport: fake.send).showTimetable()
+
+        #expect(redraws == 1)
+        #expect(fake.requests.count == 1)
+        #expect(store.loadSearchResult() == found)
+    }
+
+    @Test("在路線設定畫面選轉乘站清空了出發站：清掉路線設定的記號")
+    func routeSetup_clearedWhenRouteBecomesIncomplete() async {
+        store.saveRoute(TransferRoute(
+            departure: TransferSideStation(stationId: "1000", name: "臺北"), transfer: hsinchu, arrival: chiayi
+        ))
+        actions.openRouteSetup()
+        actions.openPicker(.transfer)
+
+        await actions.selectTransferStation(taipei)
+
+        #expect(store.loadRoute() == TransferRoute(transfer: taipei, arrival: chiayi))
+        #expect(!store.loadIsInRouteSetup())
+    }
+
     @Test("所有操作只寫 transfer_widget_ 開頭的 key，台鐵與高鐵的 key 不變")
     func onlyWritesTransferKeys() async {
         let defaults = UserDefaults(suiteName: suite)!
@@ -486,6 +567,8 @@ struct TransferWidgetActionsTests {
         #expect(store.loadSearchError() != nil)
         await actions(transport: FakeTransport(body: Self.trainsJSON).send).refresh()
         #expect(store.loadSearchResult() != nil)
+        actions.openRouteSetup()
+        await actions.showTimetable()
 
         let added = Set(defaults.persistentDomain(forName: suite)!.keys).subtracting(keysBefore)
         #expect(!added.isEmpty)

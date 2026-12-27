@@ -19,12 +19,14 @@ struct TransferWidgetEntryTests {
     private func entry(
         _ route: TransferRoute, pickerMode: TransferPickerMode? = nil, pickerStations: [PickerStation] = [],
         transferStations: [TransferStation] = [], transferStationsError: TransferStationsError? = nil,
-        searchResult: TransferSearchResult? = nil, searchError: String? = nil, lastUpdate: String? = nil
+        searchResult: TransferSearchResult? = nil, searchError: String? = nil, lastUpdate: String? = nil,
+        isInRouteSetup: Bool = false
     ) -> TransferWidgetEntry {
         TransferWidgetEntry(
             date: Date(), route: route, pickerMode: pickerMode, pickerStations: pickerStations,
             transferStations: transferStations, transferStationsError: transferStationsError,
-            searchResult: searchResult, searchError: searchError, lastUpdate: lastUpdate
+            searchResult: searchResult, searchError: searchError, lastUpdate: lastUpdate,
+            isInRouteSetup: isInRouteSetup
         )
     }
 
@@ -129,6 +131,20 @@ struct TransferWidgetEntryTests {
     @Test("全程不到一小時照樣寫出 0h")
     func totalUnderOneHour() throws {
         #expect(try timetable(entry(completeRoute, searchResult: journey(arrival: "09:00"))).totalLabel == "0h 45m")
+    }
+
+    // MARK: - 四種畫面的判斷順序
+
+    @Test("依序判斷：選站畫面、未設定、路線設定、班次")
+    func screenOrder() throws {
+        let incomplete = TransferRoute(departure: songshan, transfer: hsinchu)
+
+        #expect(entry(incomplete, pickerMode: .departure, isInRouteSetup: true).screen == .picker(.departure))
+        #expect(entry(completeRoute, pickerMode: .arrival, isInRouteSetup: true).screen == .picker(.arrival))
+        #expect(entry(incomplete, isInRouteSetup: true).screen == .unset)
+        #expect(entry(completeRoute, isInRouteSetup: true).screen == .routeSetup)
+        #expect(entry(completeRoute, searchResult: journey(), isInRouteSetup: true).screen == .routeSetup)
+        #expect(try timetable(entry(completeRoute)).firstLeg.content == .message("載入中…"))
     }
 
     // MARK: - 未設定與選站

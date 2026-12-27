@@ -4,6 +4,7 @@ import Foundation
 struct TransferWidgetDataSource {
     private static let routeKey = "transfer_widget_route"
     private static let pickerModeKey = "transfer_widget_picker_mode"
+    private static let inRouteSetupKey = "transfer_widget_in_route_setup"
     private static let transferStationsKey = "transfer_widget_transfer_stations"
     private static let transferStationsErrorKey = "transfer_widget_transfer_stations_error"
     private static let searchResultKey = "transfer_widget_search_result"
@@ -39,6 +40,15 @@ struct TransferWidgetDataSource {
 
     func savePickerMode(_ mode: TransferPickerMode?) {
         defaults?.set(mode?.rawValue, forKey: Self.pickerModeKey)
+    }
+
+    /// 按了「設定」還沒按「顯示班次」；這段期間不取班次。
+    func loadIsInRouteSetup() -> Bool {
+        defaults?.bool(forKey: Self.inRouteSetupKey) ?? false
+    }
+
+    func saveIsInRouteSetup(_ isInRouteSetup: Bool) {
+        defaults?.set(isInRouteSetup, forKey: Self.inRouteSetupKey)
     }
 
     /// 上次取到的轉乘站清單；沒取到過是空的。
@@ -91,10 +101,11 @@ struct TransferWidgetDataSource {
         defaults?.string(forKey: Self.lastUpdateKey)
     }
 
-    /// 換路線：清掉屬於舊路線的結果與錯誤，更新時間保留。
+    /// 換路線：清掉屬於舊路線的結果與錯誤，更新時間保留；路線不完整就離開路線設定。
     func changeRoute(to route: TransferRoute) {
         saveRoute(route)
         defaults?.removeObject(forKey: Self.searchResultKey)
         defaults?.removeObject(forKey: Self.searchErrorKey)
+        if !route.isComplete { saveIsInRouteSetup(false) }
     }
 }
