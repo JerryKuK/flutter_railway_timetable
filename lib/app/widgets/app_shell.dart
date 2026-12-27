@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/di/injection.dart';
+import '../../core/enums/railway_type.dart';
+import '../../core/theme/railway_theme.dart';
 import '../../features/home/domain/entity/timetable_search.dart';
 import '../../features/home/domain/repository/recent_search_repository.dart';
 import '../../features/home/presentation/bloc/home_bloc.dart';
@@ -10,9 +13,6 @@ import '../../features/transfer/domain/repository/transfer_memory_repository.dar
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
 import '../../features/widget_config/domain/searched_route_recorder.dart';
-import '../di/injection.dart';
-import '../enums/railway_type.dart';
-import '../theme/railway_theme.dart';
 
 class AppShell extends StatelessWidget {
   final Widget child;

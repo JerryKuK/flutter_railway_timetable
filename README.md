@@ -131,12 +131,14 @@ fvm flutter build ios --dart-define-from-file=config/release.json
 
 ```
 lib/
-├── core/
-│   ├── config/      # 後端網址（ApiConfig）
-│   ├── di/          # 依賴注入
-│   ├── network/     # Dio 設定
+├── app/             # 組裝：可以引用 core 與所有 feature
+│   ├── di/          # 依賴注入的註冊
 │   ├── router/      # GoRouter 路由設定
-│   └── widgets/     # 共用元件（AppShell）
+│   └── widgets/     # 外框（AppShell）
+├── core/            # 不引用 feature
+│   ├── config/      # 後端網址（ApiConfig）
+│   ├── di/          # getIt
+│   └── network/     # Dio 設定
 └── features/
     ├── home/        # 首頁
     ├── timetable/   # 時刻表

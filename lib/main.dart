@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'app/di/configure_dependencies.dart';
+import 'app/router/app_router.dart';
 import 'core/config/api_config.dart';
 import 'core/di/injection.dart';
-import 'core/router/app_router.dart';
 import 'features/widget_config/data/widget_data_service.dart';
 
 void main() async {
