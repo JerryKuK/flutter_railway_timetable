@@ -7,11 +7,11 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourne
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -79,7 +79,7 @@ object TransferWidgetPrefs {
     private fun encodeTransferStation(pair: TransferStation) =
         JSONObject().put("tra", encodeStation(pair.tra)).put("thsr", encodeStation(pair.thsr))
 
-    private fun encodeStation(station: WidgetStation) =
+    private fun encodeStation(station: TransferSideStation) =
         JSONObject().put("id", station.id).put("name", station.name)
 
     private fun encodeJourney(journey: TransferJourney): String = JSONObject()
@@ -142,5 +142,5 @@ object TransferWidgetPrefs {
     )
 
     private fun decodeStation(obj: JSONObject) =
-        WidgetStation(id = obj.getString("id"), name = obj.getString("name"))
+        TransferSideStation(id = obj.getString("id"), name = obj.getString("name"))
 }

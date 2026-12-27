@@ -19,7 +19,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
 import com.example.flutter_railway_timetable.widget.domain.repository.ITransferRepository
 import com.example.flutter_railway_timetable.widget.testutil.InMemorySharedPreferences
 import com.example.flutter_railway_timetable.widget.testutil.contextWith
@@ -39,10 +39,10 @@ class TransferWidgetActionsTest {
 
     private val context = contextWith()
 
-    private val songshan = WidgetStation("0990", "松山")
-    private val chiayi = WidgetStation("1050", "嘉義")
+    private val songshan = TransferSideStation("0990", "松山")
+    private val chiayi = TransferSideStation("1050", "嘉義")
 
-    private fun selectParams(station: WidgetStation, isFrom: Boolean) = actionParametersOf(
+    private fun selectParams(station: TransferSideStation, isFrom: Boolean) = actionParametersOf(
         ActionKeys.stationId to station.id,
         ActionKeys.stationName to station.name,
         ActionKeys.isFrom to isFrom,
@@ -119,8 +119,8 @@ class TransferWidgetActionsTest {
     @Test
     fun `反向後轉乘方向切換、出發站與到達站互換、轉乘站不變`() {
         val xinwuri = TransferStation(
-            tra = WidgetStation("3340", "新烏日"),
-            thsr = WidgetStation("1040", "台中"),
+            tra = TransferSideStation("3340", "新烏日"),
+            thsr = TransferSideStation("1040", "台中"),
         )
         TransferWidgetPrefs.save(
             context,
@@ -152,8 +152,8 @@ class TransferWidgetActionsTest {
 
     // 開轉乘站選單
 
-    private val taipei = TransferStation(WidgetStation("1000", "臺北"), WidgetStation("1000", "台北"))
-    private val hsinchu = TransferStation(WidgetStation("1194", "六家"), WidgetStation("1030", "新竹"))
+    private val taipei = TransferStation(TransferSideStation("1000", "臺北"), TransferSideStation("1000", "台北"))
+    private val hsinchu = TransferStation(TransferSideStation("1194", "六家"), TransferSideStation("1030", "新竹"))
     private val transferRepository = mockk<ITransferRepository>()
 
     private fun saveBaseUrl() = ApiBaseUrlPrefs.save(context, "http://10.0.2.2:8080")
@@ -311,7 +311,7 @@ class TransferWidgetActionsTest {
 
     @Test
     fun `新的轉乘站在第一段那一側等於出發站時清空出發站`() {
-        val traTaipei = WidgetStation("1000", "臺北")
+        val traTaipei = TransferSideStation("1000", "臺北")
         TransferWidgetPrefs.save(context, TransferWidgetState(TransferRoute(from = traTaipei, to = chiayi)))
 
         selectTransferStation(taipei)
@@ -324,7 +324,7 @@ class TransferWidgetActionsTest {
 
     @Test
     fun `新的轉乘站在第二段那一側等於到達站時清空到達站`() {
-        val thsrHsinchu = WidgetStation("1030", "新竹")
+        val thsrHsinchu = TransferSideStation("1030", "新竹")
         TransferWidgetPrefs.save(context, TransferWidgetState(TransferRoute(from = songshan, to = thsrHsinchu)))
 
         selectTransferStation(hsinchu)
@@ -342,8 +342,8 @@ class TransferWidgetActionsTest {
             TransferWidgetState(
                 TransferRoute(
                     TransferDirection.THSR_TO_TRA,
-                    from = WidgetStation("1030", "新竹"),
-                    to = WidgetStation("1194", "六家"),
+                    from = TransferSideStation("1030", "新竹"),
+                    to = TransferSideStation("1194", "六家"),
                 )
             ),
         )
@@ -359,10 +359,10 @@ class TransferWidgetActionsTest {
     @Test
     fun `台鐵與高鐵代碼相同但不同側時不清空`() {
         // 台鐵臺北與高鐵台北都是 1000；這一對只有高鐵那一側是 1000，與台鐵的出發站無關。
-        val traTaipei = WidgetStation("1000", "臺北")
-        val pair = TransferStation(WidgetStation("1020", "板橋"), WidgetStation("1000", "台北"))
+        val traTaipei = TransferSideStation("1000", "臺北")
+        val pair = TransferStation(TransferSideStation("1020", "板橋"), TransferSideStation("1000", "台北"))
         // 高鐵桃園與台鐵板橋都是 1020。
-        val thsrTaoyuan = WidgetStation("1020", "桃園")
+        val thsrTaoyuan = TransferSideStation("1020", "桃園")
         TransferWidgetPrefs.save(context, TransferWidgetState(TransferRoute(from = traTaipei, to = thsrTaoyuan)))
 
         selectTransferStation(pair)
@@ -610,8 +610,8 @@ class TransferWidgetActionsTest {
     @Test
     fun `在路線設定畫面選站、選轉乘站、反向都不發請求，也不離開路線設定`() = runBlocking {
         saveBaseUrl()
-        val tainan = WidgetStation("1060", "台南")
-        val xinwuri = TransferStation(WidgetStation("3340", "新烏日"), WidgetStation("1040", "台中"))
+        val tainan = TransferSideStation("1060", "台南")
+        val xinwuri = TransferStation(TransferSideStation("3340", "新烏日"), TransferSideStation("1040", "台中"))
         listOf<Pair<() -> Unit, TransferRoute>>(
             { TransferSelectStationAction.applyStationSelection(context, selectParams(tainan, isFrom = false)) } to
                 viaHsinchu.copy(to = tainan),
@@ -650,7 +650,7 @@ class TransferWidgetActionsTest {
 
     @Test
     fun `在路線設定畫面選轉乘站清空了出發站，就清掉路線設定的記號`() {
-        val traTaipei = WidgetStation("1000", "臺北")
+        val traTaipei = TransferSideStation("1000", "臺北")
         TransferWidgetPrefs.save(
             context,
             TransferWidgetState(viaHsinchu.copy(from = traTaipei), isInRouteSetup = true),

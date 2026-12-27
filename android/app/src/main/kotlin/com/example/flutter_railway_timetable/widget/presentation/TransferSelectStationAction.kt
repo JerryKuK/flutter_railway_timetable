@@ -5,7 +5,7 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import com.example.flutter_railway_timetable.widget.data.prefs.TransferWidgetPrefs
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
 
 class TransferSelectStationAction : ActionCallback {
 
@@ -20,7 +20,7 @@ class TransferSelectStationAction : ActionCallback {
 
     companion object {
         fun applyStationSelection(context: Context, parameters: ActionParameters) {
-            val station = WidgetStation(
+            val station = TransferSideStation(
                 id = parameters[ActionKeys.stationId] ?: return,
                 name = parameters[ActionKeys.stationName] ?: return,
             )

@@ -6,7 +6,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirect
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
 import com.example.flutter_railway_timetable.widget.util.TaipeiClock
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -79,8 +79,8 @@ class BackendApiClient(baseUrl: String) {
         if (!response.isSuccessful) error("backend HTTP ${response.code()}")
         return response.body()?.transferStations.orEmpty().mapNotNull { pair ->
             TransferStation(
-                tra = pair.tra?.toWidgetStation() ?: return@mapNotNull null,
-                thsr = pair.thsr?.toWidgetStation() ?: return@mapNotNull null,
+                tra = pair.tra?.toTransferSideStation() ?: return@mapNotNull null,
+                thsr = pair.thsr?.toTransferSideStation() ?: return@mapNotNull null,
             )
         }
     }
@@ -100,8 +100,8 @@ class BackendApiClient(baseUrl: String) {
         num = "#${trainNo.orEmpty()}",
     )
 
-    private fun BackendStation.toWidgetStation(): WidgetStation? {
-        return WidgetStation(id = stationId ?: return null, name = nameZh ?: return null)
+    private fun BackendStation.toTransferSideStation(): TransferSideStation? {
+        return TransferSideStation(id = stationId ?: return null, name = nameZh ?: return null)
     }
 
     private companion object {

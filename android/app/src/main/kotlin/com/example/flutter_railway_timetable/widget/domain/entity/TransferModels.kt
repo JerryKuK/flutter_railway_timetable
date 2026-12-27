@@ -9,20 +9,20 @@ enum class TransferDirection(val firstSystem: String, val secondSystem: String) 
         get() = if (this == TRA_TO_THSR) THSR_TO_TRA else TRA_TO_THSR
 }
 
-data class WidgetStation(val id: String, val name: String)
+data class TransferSideStation(val id: String, val name: String)
 
 // 轉乘站是一對車站；兩個鐵路系統的代碼會撞號，所以兩側分開存。
-data class TransferStation(val tra: WidgetStation, val thsr: WidgetStation) {
+data class TransferStation(val tra: TransferSideStation, val thsr: TransferSideStation) {
     // 某個鐵路系統（"TR" 或 "HSR"）那一側的車站。
-    fun on(system: String): WidgetStation = if (system == "HSR") thsr else tra
+    fun on(system: String): TransferSideStation = if (system == "HSR") thsr else tra
 }
 
 // 車站是 null 表示還沒選。
 data class TransferRoute(
     val direction: TransferDirection = TransferDirection.TRA_TO_THSR,
-    val from: WidgetStation? = null,
+    val from: TransferSideStation? = null,
     val transferStation: TransferStation? = null,
-    val to: WidgetStation? = null,
+    val to: TransferSideStation? = null,
 ) {
     val isComplete: Boolean
         get() = from != null && transferStation != null && to != null

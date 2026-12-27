@@ -3,10 +3,10 @@ package com.example.flutter_railway_timetable.widget.data.network
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferConnection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -162,8 +162,8 @@ class BackendApiClientTest {
         assertEquals("/api/v1/transfers/stations", server.takeRequest().url.encodedPath)
         assertEquals(
             listOf(
-                TransferStation(WidgetStation("1194", "六家"), WidgetStation("1030", "新竹")),
-                TransferStation(WidgetStation("1000", "臺北"), WidgetStation("1000", "台北")),
+                TransferStation(TransferSideStation("1194", "六家"), TransferSideStation("1030", "新竹")),
+                TransferStation(TransferSideStation("1000", "臺北"), TransferSideStation("1000", "台北")),
             ),
             result,
         )

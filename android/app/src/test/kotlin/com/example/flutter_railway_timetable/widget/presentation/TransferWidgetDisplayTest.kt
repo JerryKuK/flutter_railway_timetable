@@ -6,18 +6,18 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourne
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TransferWidgetDisplayTest {
 
-    private val songshan = WidgetStation("0990", "松山")
-    private val chiayi = WidgetStation("1050", "嘉義")
+    private val songshan = TransferSideStation("0990", "松山")
+    private val chiayi = TransferSideStation("1050", "嘉義")
 
     @Test
     fun `路線不完整時是未設定畫面`() {
@@ -56,8 +56,8 @@ class TransferWidgetDisplayTest {
         )
     }
 
-    private val taipei = TransferStation(WidgetStation("1000", "臺北"), WidgetStation("1000", "台北"))
-    private val hsinchu = TransferStation(WidgetStation("1194", "六家"), WidgetStation("1030", "新竹"))
+    private val taipei = TransferStation(TransferSideStation("1000", "臺北"), TransferSideStation("1000", "台北"))
+    private val hsinchu = TransferStation(TransferSideStation("1194", "六家"), TransferSideStation("1030", "新竹"))
 
     private fun transferStationPicker(state: TransferWidgetState) =
         transferScreen(state.copy(picker = TransferPicker.TRANSFER_STATION)) as TransferScreen.TransferStationPicker
@@ -88,7 +88,7 @@ class TransferWidgetDisplayTest {
 
     @Test
     fun `轉乘站最多列 8 對`() {
-        val pairs = (1..9).map { TransferStation(WidgetStation("t$it", "台$it"), WidgetStation("h$it", "高$it")) }
+        val pairs = (1..9).map { TransferStation(TransferSideStation("t$it", "台$it"), TransferSideStation("h$it", "高$it")) }
 
         val options = transferStationPicker(TransferWidgetState(transferStations = pairs)).options
 
