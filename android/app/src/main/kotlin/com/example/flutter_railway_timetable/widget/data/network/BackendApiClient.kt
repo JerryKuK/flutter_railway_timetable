@@ -1,7 +1,10 @@
 package com.example.flutter_railway_timetable.widget.data.network
 
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferConnection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import com.example.flutter_railway_timetable.widget.util.TaipeiClock
@@ -33,14 +36,40 @@ class BackendApiClient(baseUrl: String) {
         if (!response.isSuccessful) error("backend HTTP ${response.code()}")
         val trains = response.body()?.trains.orEmpty()
         return trains.mapNotNull { train ->
-            val dep = train.departureTime?.let(::toTaipeiHourMinute) ?: return@mapNotNull null
-            val arr = train.arrivalTime?.let(::toTaipeiHourMinute) ?: return@mapNotNull null
-            WidgetSchedule(
-                dep = dep,
-                arr = arr,
-                // 高鐵的班次沒有車種名稱，沿用小工具的預設字樣。
-                type = if (system == "HSR") HSR_DEFAULT_TYPE else train.trainTypeNameZh.orEmpty(),
-                num = "#${train.trainNo.orEmpty()}",
+            toSchedule(system, train.trainNo, train.trainTypeNameZh, train.departureTime, train.arrivalTime)
+        }
+    }
+
+    suspend fun fetchTransferTrains(
+        direction: TransferDirection,
+        fromId: String,
+        viaId: String,
+        toId: String,
+        date: String,
+        after: String?,
+    ): List<TransferTrain> {
+        val path = when (direction) {
+            TransferDirection.TRA_TO_THSR -> "tra-to-thsr"
+            TransferDirection.THSR_TO_TRA -> "thsr-to-tra"
+        }
+        val response = service.getTransferTimetable(path, fromId, viaId, toId, date, after)
+        if (response.code() == 404) throw DateUnavailableException(date)
+        if (!response.isSuccessful) error("backend HTTP ${response.code()}")
+        return response.body()?.trains.orEmpty().mapNotNull { train ->
+            TransferTrain(
+                firstLeg = toSchedule(
+                    direction.firstSystem,
+                    train.trainNo, train.trainTypeNameZh, train.departureTime, train.arrivalTime,
+                ) ?: return@mapNotNull null,
+                connections = train.secondLegs.orEmpty().mapNotNull { leg ->
+                    TransferConnection(
+                        secondLeg = toSchedule(
+                            direction.secondSystem,
+                            leg.trainNo, leg.trainTypeNameZh, leg.departureTime, leg.arrivalTime,
+                        ) ?: return@mapNotNull null,
+                        transferMinutes = leg.transferMinutes ?: return@mapNotNull null,
+                    )
+                },
             )
         }
     }
@@ -55,6 +84,21 @@ class BackendApiClient(baseUrl: String) {
             )
         }
     }
+
+    // 缺出發或到達時間的班次無法顯示，回 null。
+    private fun toSchedule(
+        system: String,
+        trainNo: String?,
+        typeName: String?,
+        departureTime: String?,
+        arrivalTime: String?,
+    ): WidgetSchedule? = WidgetSchedule(
+        dep = departureTime?.let(::toTaipeiHourMinute) ?: return null,
+        arr = arrivalTime?.let(::toTaipeiHourMinute) ?: return null,
+        // 高鐵的班次沒有車種名稱，沿用小工具的預設字樣。
+        type = if (system == "HSR") HSR_DEFAULT_TYPE else typeName.orEmpty(),
+        num = "#${trainNo.orEmpty()}",
+    )
 
     private fun BackendStation.toWidgetStation(): WidgetStation? {
         return WidgetStation(id = stationId ?: return null, name = nameZh ?: return null)

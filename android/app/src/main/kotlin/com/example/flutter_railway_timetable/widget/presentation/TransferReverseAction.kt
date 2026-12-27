@@ -14,13 +14,13 @@ class TransferReverseAction : ActionCallback {
         parameters: ActionParameters
     ) {
         applyReverse(context)
-        redrawTransferWidget(context, glanceId)
+        redrawAndRefreshTransferJourney(context, glanceId)
     }
 
     companion object {
         fun applyReverse(context: Context) {
             val state = TransferWidgetPrefs.load(context)
-            TransferWidgetPrefs.save(context, state.copy(route = state.route.reversed()))
+            TransferWidgetPrefs.save(context, state.withRoute(state.route.reversed()))
         }
     }
 }

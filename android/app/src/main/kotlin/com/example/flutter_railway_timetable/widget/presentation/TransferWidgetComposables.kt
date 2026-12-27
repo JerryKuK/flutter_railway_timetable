@@ -76,25 +76,7 @@ internal fun TransferUnsetContent(
             .background(GlanceTheme.colors.widgetBackground)
             .padding(14.dp)
     ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TransferBadge(route.direction)
-            Spacer(GlanceModifier.width(6.dp))
-            Text(
-                text = transferTitle(route.direction),
-                style = TextStyle(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.onSurface
-                )
-            )
-            Spacer(GlanceModifier.width(6.dp))
-            Text(text = "尚未設定", style = captionStyle())
-            Spacer(GlanceModifier.defaultWeight())
-            ReverseButton(first, reverseAction)
-        }
+        RouteHeader(route.direction, "尚未設定", reverseAction)
         Spacer(GlanceModifier.height(4.dp))
         StationRow(transferSystemName(first), first, "出發站", route.from?.name, pickFromAction)
         RowDivider()
@@ -109,6 +91,182 @@ internal fun TransferUnsetContent(
         StationRow(transferSystemName(second), second, "到達站", route.to?.name, pickToAction)
         Spacer(GlanceModifier.defaultWeight())
         Text(text = "選好三站後才會顯示班次", style = captionStyle())
+    }
+}
+
+@Composable
+internal fun TransferTimetableContent(
+    direction: TransferDirection,
+    timetable: TransferScreen.Timetable,
+    reverseAction: Action,
+    pickFromAction: Action,
+    pickTransferStationAction: Action,
+    pickToAction: Action,
+    refreshAction: Action,
+) {
+    val secondPalette = transferPalette(direction.secondSystem)
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(GlanceTheme.colors.widgetBackground)
+            .padding(14.dp)
+    ) {
+        RouteHeader(direction, timetable.dateLabel, reverseAction)
+        Spacer(GlanceModifier.height(6.dp))
+        LegRow(timetable.firstLeg, fromAction = pickFromAction, toAction = null)
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().height(22.dp).padding(start = 46.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StationLink("經 ${timetable.transferLabel}", secondPalette, pickTransferStationAction)
+            if (timetable.waitLabel != null) {
+                Spacer(GlanceModifier.width(8.dp))
+                SystemTag(timetable.waitLabel, secondPalette)
+            }
+        }
+        LegRow(timetable.secondLeg, fromAction = null, toAction = pickToAction)
+        Spacer(GlanceModifier.defaultWeight())
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = timetable.updatedLabel,
+                style = captionStyle(),
+                modifier = GlanceModifier.clickable(refreshAction).padding(vertical = 4.dp)
+            )
+            Spacer(GlanceModifier.defaultWeight())
+            if (timetable.totalLabel != null) {
+                Text(text = "全程 ", style = captionStyle())
+                Text(
+                    text = timetable.totalLabel,
+                    style = TextStyle(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GlanceTheme.colors.onSurface
+                    )
+                )
+            }
+            if (timetable.message != null) {
+                Text(
+                    text = timetable.message,
+                    maxLines = 1,
+                    style = TextStyle(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = GlanceTheme.colors.onSurface
+                    )
+                )
+            }
+        }
+    }
+}
+
+// 空間不夠時只有車種與車次那一欄會被截斷。
+@Composable
+private fun LegRow(leg: TransferLegRow, fromAction: Action?, toAction: Action?) {
+    val palette = transferPalette(leg.system)
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().height(26.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SystemTag(transferSystemName(leg.system), palette)
+        Spacer(GlanceModifier.width(8.dp))
+        if (leg.dep != null) {
+            Text(
+                text = leg.dep,
+                maxLines = 1,
+                style = TextStyle(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GlanceTheme.colors.onSurface
+                ),
+                modifier = GlanceModifier.padding(end = 8.dp)
+            )
+        }
+        StationLink(leg.from, palette, fromAction)
+        Text(text = " → ", style = stationStyle())
+        StationLink(leg.to, palette, toAction)
+        Text(
+            text = leg.train.orEmpty(),
+            maxLines = 1,
+            style = captionStyle(),
+            modifier = GlanceModifier.defaultWeight().padding(horizontal = 8.dp)
+        )
+        if (leg.arr != null) {
+            Text(
+                text = "到 ${leg.arr}",
+                maxLines = 1,
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GlanceTheme.colors.onSurface
+                )
+            )
+        }
+    }
+}
+
+// 可以點的車站加底線並用鐵路系統的顏色；action 是 null 就只是文字。
+@Composable
+private fun StationLink(text: String, palette: TransferPalette, action: Action?) {
+    if (action == null) {
+        Text(text = text, maxLines = 1, style = stationStyle())
+    } else {
+        Text(
+            text = text,
+            maxLines = 1,
+            style = TextStyle(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+                textDecoration = TextDecoration.Underline
+            ),
+            modifier = GlanceModifier.clickable(action).padding(vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun stationStyle() =
+    TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface)
+
+@Composable
+private fun RouteHeader(direction: TransferDirection, caption: String?, reverseAction: Action) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TransferBadge(direction)
+        Spacer(GlanceModifier.width(6.dp))
+        Text(
+            text = transferTitle(direction),
+            style = TextStyle(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = GlanceTheme.colors.onSurface
+            )
+        )
+        Spacer(GlanceModifier.width(6.dp))
+        Text(text = caption.orEmpty(), style = captionStyle())
+        Spacer(GlanceModifier.defaultWeight())
+        ReverseButton(direction.firstSystem, reverseAction)
+    }
+}
+
+@Composable
+private fun SystemTag(text: String, palette: TransferPalette) {
+    Box(
+        modifier = GlanceModifier
+            .background(palette.soft)
+            .cornerRadius(6.dp)
+            .padding(horizontal = 7.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text,
+            maxLines = 1,
+            style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = palette.text)
+        )
     }
 }
 
@@ -340,17 +498,7 @@ private fun StationRow(
         modifier = GlanceModifier.fillMaxWidth().height(26.dp).clickable(action),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = GlanceModifier
-                .background(palette.soft)
-                .cornerRadius(6.dp)
-                .padding(horizontal = 7.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = tag,
-                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = palette.text)
-            )
-        }
+        SystemTag(tag, palette)
         Spacer(GlanceModifier.width(8.dp))
         Text(
             text = label,

@@ -4,10 +4,8 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import com.example.flutter_railway_timetable.widget.data.network.BackendApiClient
 import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.data.prefs.TransferWidgetPrefs
-import com.example.flutter_railway_timetable.widget.data.repository.TransferRepositoryImpl
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.repository.ITransferRepository
@@ -24,7 +22,7 @@ class TransferShowPickerAction : ActionCallback {
 
         // 先用上次存的清單打開選單，再取新的，等連線時畫面才不會沒反應。
         if (parameters[ActionKeys.mode] == TransferPicker.TRANSFER_STATION.name) {
-            loadTransferStations(context) { TransferRepositoryImpl(BackendApiClient(it)) }
+            loadTransferStations(context, ::transferRepository)
             redrawTransferWidget(context, glanceId)
         }
     }

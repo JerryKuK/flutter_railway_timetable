@@ -2,11 +2,16 @@ package com.example.flutter_railway_timetable.widget.presentation
 
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourney
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
+import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
+import com.example.flutter_railway_timetable.widget.util.TaipeiClock
+import java.util.Locale
 
 // 轉乘小工具同一時間只在其中一個畫面；判斷不依賴 Glance，方便單元測試。
 internal sealed interface TransferScreen {
@@ -24,7 +29,29 @@ internal sealed interface TransferScreen {
     ) : TransferScreen
 
     data object Unset : TransferScreen
+
+    // 行程的欄位是 null 就不顯示；message 是查不到或失敗的文案。
+    data class Timetable(
+        val dateLabel: String?,
+        val firstLeg: TransferLegRow,
+        val transferLabel: String,
+        val waitLabel: String?,
+        val secondLeg: TransferLegRow,
+        val updatedLabel: String,
+        val totalLabel: String?,
+        val message: String?,
+    ) : TransferScreen
 }
+
+// 班次畫面的一段車程；train 是車種與車次，等連線時是「載入中…」。
+internal data class TransferLegRow(
+    val system: String,
+    val from: String,
+    val to: String,
+    val dep: String?,
+    val train: String?,
+    val arr: String?,
+)
 
 internal data class TransferStationOption(
     val station: TransferStation,
@@ -42,10 +69,58 @@ internal fun transferScreen(state: TransferWidgetState): TransferScreen {
         TransferPicker.TO ->
             TransferScreen.EndStationPicker(false, route.direction.secondSystem, route.to?.id)
         TransferPicker.TRANSFER_STATION -> transferStationPicker(state)
-        // 班次畫面還沒做，三站選齊後也先留在未設定畫面。
-        null -> TransferScreen.Unset
+        null -> timetable(state) ?: TransferScreen.Unset
     }
 }
+
+// 路線不完整時回 null。
+private fun timetable(state: TransferWidgetState): TransferScreen.Timetable? {
+    val route = state.route
+    val from = route.from ?: return null
+    val pair = route.transferStation ?: return null
+    val to = route.to ?: return null
+    val first = route.direction.firstSystem
+    val second = route.direction.secondSystem
+
+    val message = when {
+        state.error != null -> WidgetErrorText.display(state.error)
+        state.result == TransferNotFound.NO_CONNECTION -> "3 小時內沒有接得上的班次"
+        state.result == TransferNotFound.NO_TRAINS -> "暫無班次資料"
+        else -> null
+    }
+    // 更新失敗時存著的還是上次的行程，要讓給錯誤文案。
+    val journey = if (message == null) state.result as? TransferJourney else null
+
+    fun legRow(system: String, from: String, to: String, leg: WidgetSchedule?) = TransferLegRow(
+        system = system,
+        from = from,
+        to = to,
+        dep = leg?.dep,
+        train = when {
+            leg != null -> trainLabel(leg)
+            message == null -> "載入中…"
+            else -> null
+        },
+        arr = leg?.arr,
+    )
+
+    return TransferScreen.Timetable(
+        dateLabel = journey?.let { TaipeiClock.monthDayWeekday(it.serviceDate) },
+        firstLeg = legRow(first, from.name, pair.on(first).name, journey?.firstLeg),
+        transferLabel = transferStationLabel(pair, route.direction),
+        waitLabel = journey?.let { "轉乘 ${it.transferMinutes} 分" },
+        secondLeg = legRow(second, pair.on(second).name, to.name, journey?.secondLeg),
+        updatedLabel = state.updatedAt?.let { "更新於 $it" } ?: "點此更新",
+        totalLabel = journey?.let {
+            String.format(Locale.US, "%dh %02dm", it.totalMinutes / 60, it.totalMinutes % 60)
+        },
+        message = message,
+    )
+}
+
+// 台鐵車種名稱最後一組括號是車型說明，留著會把車次擠掉。
+private fun trainLabel(leg: WidgetSchedule): String =
+    "${leg.type.replace(Regex("\\([^()]*\\)$"), "")} ${leg.num}".trim()
 
 private fun transferStationPicker(state: TransferWidgetState): TransferScreen.TransferStationPicker {
     val route = state.route
