@@ -15,6 +15,9 @@ struct BackendAPIClient {
         try await URLSession.shared.data(for: request)
     }
 
+    /// 一個請求最多等多久沒有回應。系統預設是 60 秒，桌面小工具的操作等不了那麼久。
+    private static let requestTimeout: TimeInterval = 8
+
     private let baseURL: String
     private let transport: Transport
 
@@ -91,7 +94,9 @@ struct BackendAPIClient {
         var components = URLComponents(string: baseURL + path)!
         components.queryItems = query
 
-        let (data, response) = try await transport(URLRequest(url: components.url!))
+        var request = URLRequest(url: components.url!)
+        request.timeoutInterval = Self.requestTimeout
+        let (data, response) = try await transport(request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { throw BackendAPIError.dateUnavailable }
         guard (200..<300).contains(status) else { throw BackendAPIError.httpError(status) }
