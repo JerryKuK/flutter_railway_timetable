@@ -2,11 +2,14 @@ package com.example.flutter_railway_timetable.widget.presentation
 
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourney
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
+import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -131,5 +134,111 @@ class TransferWidgetDisplayTest {
     fun `標題寫明轉乘方向`() {
         assertEquals("台鐵轉乘高鐵", transferTitle(TransferDirection.TRA_TO_THSR))
         assertEquals("高鐵轉乘台鐵", transferTitle(TransferDirection.THSR_TO_TRA))
+    }
+
+    // 班次畫面
+
+    private val route = TransferRoute(from = songshan, transferStation = hsinchu, to = chiayi)
+    private val journey = TransferJourney(
+        firstLeg = WidgetSchedule("16:45", "16:52", "自強(3000)(EMU3000 型電車)", "#421"),
+        secondLeg = WidgetSchedule("17:11", "18:54", "標準", "#0845"),
+        transferMinutes = 19,
+        serviceDate = "2026-04-27",
+    )
+
+    private fun timetable(state: TransferWidgetState) = transferScreen(state) as TransferScreen.Timetable
+
+    @Test
+    fun `三站選齊後是班次畫面，兩段各一列，中間是轉乘站與轉乘幾分`() {
+        assertEquals(
+            TransferScreen.Timetable(
+                dateLabel = "4/27 週一",
+                firstLeg = TransferLegRow("TR", "松山", "六家", "16:45", "自強(3000) #421", "16:52"),
+                transferLabel = "六家 : 新竹",
+                waitLabel = "轉乘 19 分",
+                secondLeg = TransferLegRow("HSR", "新竹", "嘉義", "17:11", "標準 #0845", "18:54"),
+                updatedLabel = "更新於 08:02",
+                totalLabel = "2h 09m",
+                message = null,
+            ),
+            transferScreen(TransferWidgetState(route, result = journey, updatedAt = "08:02")),
+        )
+    }
+
+    @Test
+    fun `高鐵轉乘台鐵時第一段是高鐵，轉乘站的高鐵站名在前`() {
+        val screen = timetable(
+            TransferWidgetState(
+                route.reversed(),
+                result = journey.copy(firstLeg = journey.secondLeg, secondLeg = journey.firstLeg),
+            )
+        )
+
+        assertEquals(TransferLegRow("HSR", "嘉義", "新竹", "17:11", "標準 #0845", "18:54"), screen.firstLeg)
+        assertEquals("新竹 : 六家", screen.transferLabel)
+        assertEquals(TransferLegRow("TR", "六家", "松山", "16:45", "自強(3000) #421", "16:52"), screen.secondLeg)
+    }
+
+    @Test
+    fun `台鐵車種名稱去掉最後一組括號`() {
+        mapOf(
+            "自強(3000)(EMU3000 型電車)" to "自強(3000) #1",
+            "普悠瑪(普悠瑪)" to "普悠瑪 #1",
+            "自強(推拉式自強號且無自行車車廂)" to "自強 #1",
+            "區間" to "區間 #1",
+            "" to "#1",
+        ).forEach { (type, expected) ->
+            val leg = WidgetSchedule("16:45", "16:52", type, "#1")
+
+            assertEquals(
+                expected,
+                timetable(TransferWidgetState(route, result = journey.copy(firstLeg = leg))).firstLeg.train,
+            )
+        }
+    }
+
+    @Test
+    fun `還沒有任何結果時兩段都顯示載入中，三個車站都還在`() {
+        assertEquals(
+            TransferScreen.Timetable(
+                dateLabel = null,
+                firstLeg = TransferLegRow("TR", "松山", "六家", null, "載入中…", null),
+                transferLabel = "六家 : 新竹",
+                waitLabel = null,
+                secondLeg = TransferLegRow("HSR", "新竹", "嘉義", null, "載入中…", null),
+                updatedLabel = "點此更新",
+                totalLabel = null,
+                message = null,
+            ),
+            transferScreen(TransferWidgetState(route)),
+        )
+        assertEquals("更新於 08:02", timetable(TransferWidgetState(route, updatedAt = "08:02")).updatedLabel)
+    }
+
+    @Test
+    fun `錯誤與兩種查不到各有文案，不顯示班次，三個車站都還在`() {
+        val state = TransferWidgetState(route, updatedAt = "08:02")
+        mapOf(
+            // 更新失敗時存著上次的行程，畫面顯示錯誤。
+            state.copy(result = journey, error = WidgetErrorText.ERR_NO_BASE_URL) to "請先開啟 App",
+            state.copy(error = WidgetErrorText.ERR_DATE_UNAVAILABLE) to "這天的時刻表尚未提供",
+            state.copy(error = WidgetErrorText.ERR_QUERY_FAILED) to "查詢失敗，請稍後再試",
+            state.copy(result = TransferNotFound.NO_CONNECTION) to "3 小時內沒有接得上的班次",
+            state.copy(result = TransferNotFound.NO_TRAINS) to "暫無班次資料",
+        ).forEach { (failed, message) ->
+            assertEquals(
+                TransferScreen.Timetable(
+                    dateLabel = null,
+                    firstLeg = TransferLegRow("TR", "松山", "六家", null, null, null),
+                    transferLabel = "六家 : 新竹",
+                    waitLabel = null,
+                    secondLeg = TransferLegRow("HSR", "新竹", "嘉義", null, null, null),
+                    updatedLabel = "更新於 08:02",
+                    totalLabel = null,
+                    message = message,
+                ),
+                transferScreen(failed),
+            )
+        }
     }
 }

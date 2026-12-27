@@ -1,7 +1,10 @@
 package com.example.flutter_railway_timetable.widget.data.network
 
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferConnection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import kotlinx.coroutines.runBlocking
@@ -173,5 +176,88 @@ class BackendApiClientTest {
         val result = runCatching { client.fetchTransferStations() }
 
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `台鐵轉乘高鐵打對應的端點，回應轉成第一段與接得上的第二段`() = runBlocking {
+        enqueueJson(
+            """
+            {"total":2,"page":1,"per_page":20,"service_date":"2026-12-27","trains":[
+              {"train_no":"421","train_type_name_zh":"自強(3000)(EMU3000 型電車)",
+               "departure_time":"2026-12-27T16:45:00+08:00","arrival_time":"2026-12-27T16:52:00+08:00",
+               "second_legs":[]},
+              {"train_no":"1234","train_type_name_zh":"區間",
+               "departure_time":"2026-12-27T16:50:00+08:00","arrival_time":"2026-12-27T16:58:00+08:00",
+               "second_legs":[{"train_no":"0845","transfer_minutes":13,"fares":{"standard":1080},
+                 "departure_time":"2026-12-27T17:11:00+08:00","arrival_time":"2026-12-27T18:54:00+08:00"}]}
+            ]}
+            """.trimIndent()
+        )
+
+        val result = client.fetchTransferTrains(
+            TransferDirection.TRA_TO_THSR, "0990", "1000", "1050", "2026-12-27", after = "16:45"
+        )
+
+        val url = server.takeRequest().url
+        assertEquals("/api/v1/transfers/tra-to-thsr/timetable", url.encodedPath)
+        assertEquals("0990", url.queryParameter("from"))
+        assertEquals("1000", url.queryParameter("via"))
+        assertEquals("1050", url.queryParameter("to"))
+        assertEquals("2026-12-27", url.queryParameter("date"))
+        assertEquals("16:45", url.queryParameter("after"))
+        assertNull("每頁筆數用後端預設", url.queryParameter("per_page"))
+        assertEquals(
+            listOf(
+                TransferTrain(WidgetSchedule("16:45", "16:52", "自強(3000)(EMU3000 型電車)", "#421"), emptyList()),
+                TransferTrain(
+                    WidgetSchedule("16:50", "16:58", "區間", "#1234"),
+                    listOf(TransferConnection(WidgetSchedule("17:11", "18:54", "標準", "#0845"), 13)),
+                ),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `高鐵轉乘台鐵打對應的端點，第一段的車種是標準，after 為 null 時不送`() = runBlocking {
+        enqueueJson(
+            """
+            {"trains":[{"train_no":"0802",
+              "departure_time":"2026-12-28T06:10:00+08:00","arrival_time":"2026-12-28T07:52:00+08:00",
+              "second_legs":[{"train_no":"152","train_type_name_zh":"普悠瑪(普悠瑪)","transfer_minutes":8,
+                "departure_time":"2026-12-28T08:00:00+08:00","arrival_time":"2026-12-28T08:07:00+08:00"}]}]}
+            """.trimIndent()
+        )
+
+        val result = client.fetchTransferTrains(
+            TransferDirection.THSR_TO_TRA, "1050", "1000", "0990", "2026-12-28", after = null
+        )
+
+        val url = server.takeRequest().url
+        assertEquals("/api/v1/transfers/thsr-to-tra/timetable", url.encodedPath)
+        assertNull(url.queryParameter("after"))
+        assertEquals(
+            listOf(
+                TransferTrain(
+                    WidgetSchedule("06:10", "07:52", "標準", "#0802"),
+                    listOf(TransferConnection(WidgetSchedule("08:00", "08:07", "普悠瑪(普悠瑪)", "#152"), 8)),
+                ),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `轉乘時刻表 404 是尚未提供，其他非 2xx 是一般例外`() = runBlocking {
+        suspend fun fetchFailure() = runCatching {
+            client.fetchTransferTrains(TransferDirection.TRA_TO_THSR, "0990", "1000", "1050", "2028-12-27", null)
+        }.exceptionOrNull()
+
+        enqueueJson("""{"error":"no timetable"}""", code = 404)
+        assertTrue(fetchFailure() is DateUnavailableException)
+
+        enqueueJson("""{"error":"upstream timeout"}""", code = 503)
+        val failure = fetchFailure()
+        assertTrue(failure != null && failure !is DateUnavailableException)
     }
 }

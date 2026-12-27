@@ -16,7 +16,7 @@ class TransferSelectTransferStationAction : ActionCallback {
         parameters: ActionParameters
     ) {
         applySelection(context, parameters)
-        redrawTransferWidget(context, glanceId)
+        redrawAndRefreshTransferJourney(context, glanceId)
     }
 
     companion object {
@@ -33,10 +33,7 @@ class TransferSelectTransferStationAction : ActionCallback {
             )
 
             val state = TransferWidgetPrefs.load(context)
-            TransferWidgetPrefs.save(
-                context,
-                state.copy(route = state.route.withTransferStation(pair), picker = null),
-            )
+            TransferWidgetPrefs.save(context, state.withRoute(state.route.withTransferStation(pair)))
         }
     }
 }

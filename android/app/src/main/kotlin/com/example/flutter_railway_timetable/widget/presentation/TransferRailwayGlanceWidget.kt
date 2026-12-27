@@ -80,6 +80,16 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
                         pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
                         pickToAction = showPickerAction(TransferPicker.TO),
                     )
+
+                    is TransferScreen.Timetable -> TransferTimetableContent(
+                        direction = state.route.direction,
+                        timetable = screen,
+                        reverseAction = actionRunCallback<TransferReverseAction>(),
+                        pickFromAction = showPickerAction(TransferPicker.FROM),
+                        pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
+                        pickToAction = showPickerAction(TransferPicker.TO),
+                        refreshAction = actionRunCallback<TransferRefreshAction>(),
+                    )
                 }
             }
         }

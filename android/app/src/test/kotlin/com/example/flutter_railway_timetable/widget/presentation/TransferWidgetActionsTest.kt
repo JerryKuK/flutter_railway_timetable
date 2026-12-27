@@ -6,13 +6,19 @@ import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.data.prefs.TransferWidgetPrefs
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsHSR
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
+import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferConnection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferJourney
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferNotFound
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
+import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import com.example.flutter_railway_timetable.widget.domain.repository.ITransferRepository
 import com.example.flutter_railway_timetable.widget.testutil.InMemorySharedPreferences
@@ -24,6 +30,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 class TransferWidgetActionsTest {
 
@@ -324,6 +333,228 @@ class TransferWidgetActionsTest {
         )
     }
 
+    // 取班次
+
+    private val now = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("Asia/Taipei") }
+        .parse("2026-12-27 09:41")!!
+
+    private val firstLeg = WidgetSchedule("10:00", "10:08", "區間", "#1234")
+    private val secondLeg = WidgetSchedule("10:21", "11:48", "標準", "#0815")
+    private val trains = listOf(TransferTrain(firstLeg, listOf(TransferConnection(secondLeg, 13))))
+    private val journey = TransferJourney(firstLeg, secondLeg, 13, "2026-12-27")
+    private val oldJourney = journey.copy(transferMinutes = 99)
+
+    // 轉乘站兩側的代碼不同，才看得出 via 用的是哪一側。
+    private val viaHsinchu = TransferRoute(from = songshan, transferStation = hsinchu, to = chiayi)
+
+    private fun trainsOf(direction: TransferDirection, from: String, via: String, to: String) = coEvery {
+        transferRepository.getTransferTrains(direction, from, via, to, "2026-12-27", "09:41")
+    }
+
+    private fun anyTrains() = coEvery {
+        transferRepository.getTransferTrains(any(), any(), any(), any(), any(), any())
+    }
+
+    private suspend fun refresh() = refreshTransferJourney(context, { transferRepository }, now)
+
+    @Test
+    fun `選齊三站後取班次，存下行程與更新時間`() = runBlocking {
+        saveBaseUrl()
+        TransferWidgetPrefs.save(
+            context,
+            TransferWidgetState(viaHsinchu.copy(to = null), TransferPicker.TO),
+        )
+        trainsOf(TransferDirection.TRA_TO_THSR, "0990", "1194", "1050") returns trains
+
+        TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = false))
+        refresh()
+
+        assertEquals(
+            TransferWidgetState(viaHsinchu, result = journey, updatedAt = "09:41"),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
+    @Test
+    fun `三站還沒選齊時不發請求，狀態不變`() = runBlocking {
+        saveBaseUrl()
+        listOf(
+            viaHsinchu.copy(from = null),
+            viaHsinchu.copy(transferStation = null),
+            viaHsinchu.copy(to = null),
+        ).forEach { route ->
+            TransferWidgetPrefs.save(context, TransferWidgetState(route))
+
+            refreshTransferJourney(context, { error("不可建立後端用戶端") }, now)
+
+            assertEquals(TransferWidgetState(route), TransferWidgetPrefs.load(context))
+        }
+    }
+
+    @Test
+    fun `反向後取新轉乘方向的班次，via 是高鐵那一側的代碼`() = runBlocking {
+        saveBaseUrl()
+        TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu, result = oldJourney))
+        trainsOf(TransferDirection.THSR_TO_TRA, "1050", "1030", "0990") returns trains
+
+        TransferReverseAction.applyReverse(context)
+        refresh()
+
+        assertEquals(
+            TransferWidgetState(viaHsinchu.reversed(), result = journey, updatedAt = "09:41"),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
+    @Test
+    fun `改動路線的操作先清掉行程、查不到的種類與錯誤，更新時間保留`() {
+        val changes = listOf<() -> Unit>(
+            { TransferSelectStationAction.applyStationSelection(context, selectParams(songshan, isFrom = true)) },
+            { TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = false)) },
+            { selectTransferStation(taipei) },
+            { TransferReverseAction.applyReverse(context) },
+        )
+        val before = TransferWidgetState(viaHsinchu, updatedAt = "08:02")
+        listOf(
+            before.copy(result = oldJourney),
+            before.copy(result = TransferNotFound.NO_TRAINS),
+            before.copy(error = WidgetErrorText.ERR_QUERY_FAILED),
+        ).forEach { state ->
+            changes.forEach { change ->
+                TransferWidgetPrefs.save(context, state)
+
+                change()
+
+                val after = TransferWidgetPrefs.load(context)
+                assertEquals(TransferWidgetState(after.route, updatedAt = "08:02"), after)
+            }
+        }
+    }
+
+    @Test
+    fun `開關選站畫面不清掉行程`() {
+        val state = TransferWidgetState(viaHsinchu, result = journey, updatedAt = "08:02")
+        TransferWidgetPrefs.save(context, state)
+
+        TransferShowPickerAction.applyShowPicker(context, actionParametersOf(ActionKeys.mode to TransferPicker.TO.name))
+        TransferDismissPickerAction.applyDismiss(context)
+
+        assertEquals(state, TransferWidgetPrefs.load(context))
+    }
+
+    @Test
+    fun `更新成功時換成新的行程與更新時間並清掉錯誤`() = runBlocking {
+        saveBaseUrl()
+        TransferWidgetPrefs.save(
+            context,
+            TransferWidgetState(
+                viaHsinchu,
+                result = oldJourney,
+                error = WidgetErrorText.ERR_QUERY_FAILED,
+                updatedAt = "08:02",
+            ),
+        )
+        anyTrains() returns trains
+
+        refresh()
+
+        assertEquals(
+            TransferWidgetState(viaHsinchu, result = journey, updatedAt = "09:41"),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
+    @Test
+    fun `兩種查不到都算成功，寫入更新時間並清掉錯誤`() = runBlocking {
+        saveBaseUrl()
+        mapOf(
+            listOf(TransferTrain(firstLeg, emptyList())) to TransferNotFound.NO_CONNECTION,
+            emptyList<TransferTrain>() to TransferNotFound.NO_TRAINS,
+        ).forEach { (response, notFound) ->
+            TransferWidgetPrefs.save(
+                context,
+                TransferWidgetState(viaHsinchu, error = WidgetErrorText.ERR_QUERY_FAILED, updatedAt = "08:02"),
+            )
+            anyTrains() returns response
+
+            refresh()
+
+            assertEquals(
+                TransferWidgetState(viaHsinchu, result = notFound, updatedAt = "09:41"),
+                TransferWidgetPrefs.load(context),
+            )
+        }
+    }
+
+    @Test
+    fun `尚未提供與查詢失敗各存下錯誤碼，更新時間不變`() = runBlocking {
+        saveBaseUrl()
+        mapOf(
+            DateUnavailableException("2026-12-27") to WidgetErrorText.ERR_DATE_UNAVAILABLE,
+            RuntimeException("network down") to WidgetErrorText.ERR_QUERY_FAILED,
+        ).forEach { (failure, code) ->
+            val state = TransferWidgetState(viaHsinchu, updatedAt = "08:02")
+            TransferWidgetPrefs.save(context, state)
+            anyTrains() throws failure
+
+            refresh()
+
+            assertEquals(state.copy(error = code), TransferWidgetPrefs.load(context))
+        }
+    }
+
+    @Test
+    fun `取班次時沒有後端網址就存下錯誤碼，不發請求，更新時間不變`() = runBlocking {
+        val state = TransferWidgetState(viaHsinchu, updatedAt = "08:02")
+        TransferWidgetPrefs.save(context, state)
+        var created = false
+
+        refreshTransferJourney(context, { created = true; transferRepository }, now)
+
+        assertEquals(state.copy(error = WidgetErrorText.ERR_NO_BASE_URL), TransferWidgetPrefs.load(context))
+        assertFalse("沒有後端網址時不可建立後端用戶端", created)
+    }
+
+    @Test
+    fun `等班次的期間路線改了，丟掉這次的結果與錯誤`() = runBlocking {
+        saveBaseUrl()
+        listOf<() -> List<TransferTrain>>(
+            { trains },
+            { throw RuntimeException("network down") },
+        ).forEach { response ->
+            TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu))
+            anyTrains() coAnswers {
+                TransferReverseAction.applyReverse(context)
+                response()
+            }
+
+            refresh()
+
+            assertEquals(TransferWidgetState(viaHsinchu.reversed()), TransferWidgetPrefs.load(context))
+        }
+    }
+
+    @Test
+    fun `等班次的期間打開的選站畫面不會被關掉`() = runBlocking {
+        saveBaseUrl()
+        TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu))
+        anyTrains() coAnswers {
+            TransferShowPickerAction.applyShowPicker(
+                context,
+                actionParametersOf(ActionKeys.mode to TransferPicker.TO.name),
+            )
+            trains
+        }
+
+        refresh()
+
+        assertEquals(
+            TransferWidgetState(viaHsinchu, TransferPicker.TO, result = journey, updatedAt = "09:41"),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
     @Test
     fun `所有操作只寫 transfer_widget_ 開頭的 key，台鐵與高鐵的狀態不變`() = runBlocking {
         val prefs = InMemorySharedPreferences()
@@ -346,6 +577,11 @@ class TransferWidgetActionsTest {
         selectTransferStation(taipei, context)
         TransferReverseAction.applyReverse(context)
         TransferDismissPickerAction.applyDismiss(context)
+        coEvery { transferRepository.getTransferTrains(any(), any(), any(), any(), any(), any()) } returns trains
+        TransferSelectStationAction.applyStationSelection(context, selectParams(songshan, isFrom = false))
+        TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = true))
+        refreshTransferJourney(context, { transferRepository }, now)
+        assertEquals("09:41", TransferWidgetPrefs.load(context).updatedAt)
 
         val (transfer, others) = prefs.all.toMap().entries.partition { it.key.startsWith("transfer_widget_") }
         assertEquals(before, others.associate { it.toPair() })
