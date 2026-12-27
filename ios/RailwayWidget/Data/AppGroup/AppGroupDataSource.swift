@@ -31,6 +31,12 @@ struct AppGroupDataSource {
         defaults?.set(String(data: data, encoding: .utf8), forKey: routeKey)
     }
 
+    /// 換車站：存下新路線並清空舊路線的班次（ADR-0004）；錯誤與最後更新時間不動。
+    func changeRoute(to route: WidgetRoute) {
+        saveRoute(route)
+        saveSchedules([])
+    }
+
     // MARK: - Picker Mode
     func loadPickerMode() -> String {
         defaults?.string(forKey: pickerModeKey) ?? "none"
