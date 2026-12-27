@@ -29,6 +29,9 @@ class StationPickerModal extends StatefulWidget {
   final String title;
   final List<Station> stations;
   final RailwayType railwayType;
+
+  /// 底部視窗的捲動控制器；接在把手與標題列上，拖它們就能調整視窗高度。
+  final ScrollController sheetScrollController;
   final String? selectedStationId;
   final bool isLoading;
   final String? errorMessage;
@@ -39,6 +42,7 @@ class StationPickerModal extends StatefulWidget {
     required this.title,
     required this.stations,
     required this.railwayType,
+    required this.sheetScrollController,
     this.selectedStationId,
     this.isLoading = false,
     this.errorMessage,
@@ -201,8 +205,14 @@ class _StationPickerModalState extends State<StationPickerModal> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildHandle(),
-          _buildHeader(context),
+          SingleChildScrollView(
+            controller: widget.sheetScrollController,
+            physics: const ClampingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [_buildHandle(), _buildHeader(context)],
+            ),
+          ),
           _buildSearchBox(),
           const Divider(height: 1, thickness: 1, color: _surfaceColor),
           Expanded(child: _buildContent()),
@@ -561,6 +571,7 @@ Future<Station?> showStationPickerModal(
         title: title,
         stations: stations,
         railwayType: railwayType,
+        sheetScrollController: scrollController,
         selectedStationId: selectedStationId,
         isLoading: isLoading,
         errorMessage: errorMessage,

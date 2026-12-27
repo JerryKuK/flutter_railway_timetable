@@ -161,6 +161,22 @@ void main() {
     });
   });
 
+  group('視窗高度', () {
+    double sheetHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(StationPickerModal)).height;
+
+    testWidgets('開啟時是畫面的 75%，往上拖標題列最高到 95%', (tester) async {
+      await _openPicker(tester);
+      expect(sheetHeight(tester), closeTo(844 * 0.75, 1));
+
+      await tester.drag(find.text('選擇出發站'), const Offset(0, -600));
+      await tester.pumpAndSettle();
+
+      expect(sheetHeight(tester), closeTo(844 * 0.95, 1));
+      expect(_inList('基隆'), findsOneWidget);
+    });
+  });
+
   group('顏色', () {
     Color checkColor(WidgetTester tester) =>
         tester.widget<Icon>(find.byIcon(Icons.check)).color!;
