@@ -119,6 +119,7 @@ JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 - 程式碼遵循 clean code 原則。
 - 三個平台都採 Clean Architecture 分層：data、domain、presentation。
+- Flutter 的 `lib/app/` 是組裝層，可以引用 core 與所有 feature；`lib/core/` 不引用 feature，core 與 feature 都不引用 `lib/app/`。
 - Flutter 的狀態管理用 BLoC，依賴注入用 get_it，資料物件用 freezed，API 用戶端用 Retrofit。
 
 ## Agent skills
