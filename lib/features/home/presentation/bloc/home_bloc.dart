@@ -8,6 +8,26 @@ import '../../domain/repository/recent_search_repository.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
+/// 剛開啟時的首頁：車站是該鐵路系統的預設路線。
+HomeState _initialState({
+  required String date,
+  required String time,
+  required RailwayType railwayType,
+  required bool isTransfer,
+}) {
+  final route = defaultRoute(railwayType);
+  return HomeState(
+    date: date,
+    time: time,
+    railwayType: railwayType,
+    isTransfer: isTransfer,
+    departureStation: route.departure.stationName,
+    departureStationId: route.departure.stationId,
+    arrivalStation: route.arrival.stationName,
+    arrivalStationId: route.arrival.stationId,
+  );
+}
+
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final RecentSearchRepository _recentSearchRepository;
   final TimetableRepository _traRepository;
@@ -23,17 +43,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     bool initialIsTransfer = false,
     /// 這次開 App 期間旅客選過的日期與時間；沒選過時用 [initialDate]、[initialTime]。
     ({String date, String time})? pickedDateTime,
-  }) : super(HomeState(
+  }) : super(_initialState(
           date: pickedDateTime?.date ?? initialDate,
           time: pickedDateTime?.time ?? initialTime,
           railwayType: initialRailwayType,
           isTransfer: initialIsTransfer,
-          departureStation:
-              defaultRoute(initialRailwayType).departure.stationName,
-          departureStationId:
-              defaultRoute(initialRailwayType).departure.stationId,
-          arrivalStation: defaultRoute(initialRailwayType).arrival.stationName,
-          arrivalStationId: defaultRoute(initialRailwayType).arrival.stationId,
         )) {
     on<SwitchRailwayType>(_onSwitchRailwayType);
     on<SwitchToTransfer>(_onSwitchToTransfer);
