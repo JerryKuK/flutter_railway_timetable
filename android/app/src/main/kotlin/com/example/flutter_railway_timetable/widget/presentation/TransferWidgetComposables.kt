@@ -147,17 +147,6 @@ internal fun TransferTimetableContent(
                     )
                 )
             }
-            if (timetable.message != null) {
-                Text(
-                    text = timetable.message,
-                    maxLines = 1,
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = GlanceTheme.colors.onSurface
-                    )
-                )
-            }
         }
     }
 }
@@ -188,9 +177,13 @@ private fun LegRow(leg: TransferLegRow, fromAction: Action?, toAction: Action?) 
         Text(text = " → ", style = stationStyle())
         StationLink(leg.to, palette, toAction)
         Text(
-            text = leg.train.orEmpty(),
+            text = leg.message ?: leg.train.orEmpty(),
             maxLines = 1,
-            style = captionStyle(),
+            style = if (leg.message != null) {
+                TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurface)
+            } else {
+                captionStyle()
+            },
             modifier = GlanceModifier.defaultWeight().padding(horizontal = 8.dp)
         )
         if (leg.arr != null) {

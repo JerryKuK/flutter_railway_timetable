@@ -186,6 +186,45 @@ class TransferWidgetActionsTest {
     }
 
     @Test
+    fun `後端回空清單當成失敗，有上次存的就沿用`() = runBlocking {
+        saveBaseUrl()
+        coEvery { transferRepository.getTransferStations() } returns emptyList()
+
+        TransferShowPickerAction.loadTransferStations(context) { transferRepository }
+        assertEquals(
+            TransferWidgetState(transferStationsError = TransferStationsError.LOAD_FAILED),
+            TransferWidgetPrefs.load(context),
+        )
+
+        TransferWidgetPrefs.save(context, TransferWidgetState(transferStations = listOf(taipei)))
+        TransferShowPickerAction.loadTransferStations(context) { transferRepository }
+        assertEquals(
+            TransferWidgetState(transferStations = listOf(taipei)),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
+    @Test
+    fun `開轉乘站選單或重試時先清掉上次的失敗，保留上次存的清單`() {
+        TransferStationsError.entries.forEach { error ->
+            TransferWidgetPrefs.save(
+                context,
+                TransferWidgetState(transferStations = listOf(taipei), transferStationsError = error),
+            )
+
+            TransferShowPickerAction.applyShowPicker(
+                context,
+                actionParametersOf(ActionKeys.mode to TransferPicker.TRANSFER_STATION.name),
+            )
+
+            assertEquals(
+                TransferWidgetState(picker = TransferPicker.TRANSFER_STATION, transferStations = listOf(taipei)),
+                TransferWidgetPrefs.load(context),
+            )
+        }
+    }
+
+    @Test
     fun `沒存過清單又失敗時記下載入失敗，重試成功後清掉`() = runBlocking {
         saveBaseUrl()
         coEvery { transferRepository.getTransferStations() } throws RuntimeException("network down")
