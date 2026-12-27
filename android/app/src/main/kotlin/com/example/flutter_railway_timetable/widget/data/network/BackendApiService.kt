@@ -19,6 +19,9 @@ interface BackendApiService {
         @Query("after") after: String?,
         @Query("per_page") perPage: Int,
     ): Response<BackendTimetableResponse>
+
+    @GET("api/v1/transfers/stations")
+    suspend fun getTransferStations(): Response<BackendTransferStationsResponse>
 }
 
 // 只宣告用到的欄位；Gson 不會因多出的欄位失敗。
@@ -31,4 +34,18 @@ data class BackendTrain(
     @SerializedName("train_type_name_zh") val trainTypeNameZh: String? = null,
     @SerializedName("departure_time") val departureTime: String? = null,
     @SerializedName("arrival_time") val arrivalTime: String? = null,
+)
+
+data class BackendTransferStationsResponse(
+    @SerializedName("transfer_stations") val transferStations: List<BackendTransferStation>? = null,
+)
+
+data class BackendTransferStation(
+    @SerializedName("tra") val tra: BackendStation? = null,
+    @SerializedName("thsr") val thsr: BackendStation? = null,
+)
+
+data class BackendStation(
+    @SerializedName("station_id") val stationId: String? = null,
+    @SerializedName("name_zh") val nameZh: String? = null,
 )
