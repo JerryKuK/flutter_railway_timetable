@@ -1,13 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/enums/railway_type.dart';
+import '../../../../core/network/timetable_response_mapping.dart';
 import '../../domain/entity/station.dart';
 import '../../domain/entity/train_page.dart';
 import '../../domain/repository/timetable_repository.dart';
 import '../../domain/station_list.dart';
 import '../datasource/thsr_api_service.dart';
 import '../datasource/tra_api_service.dart';
-import 'timetable_response_mapping.dart';
 
 @LazySingleton(as: TimetableRepository)
 class TimetableRepositoryImpl implements TimetableRepository {

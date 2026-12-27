@@ -1,5 +1,5 @@
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
-import '../../domain/exception/timetable_date_unavailable_exception.dart';
+import '../../../../core/domain/exception/timetable_date_unavailable_exception.dart';
 import 'query_failure_message.dart';
 
 /// 一頁的項目，加上符合條件的總筆數。

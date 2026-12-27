@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../../domain/entity/train.dart';
+import '../../../../core/domain/entity/train.dart';
 
 class TrainCardWidget extends StatelessWidget {
   final Train train;

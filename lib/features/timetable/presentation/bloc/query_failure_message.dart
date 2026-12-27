@@ -1,4 +1,4 @@
-import '../../domain/exception/timetable_query_exception.dart';
+import '../../../../core/domain/exception/timetable_query_exception.dart';
 
 const _otherFailure = '連線失敗，請稍後再試';
 

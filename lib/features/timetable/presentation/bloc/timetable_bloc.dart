@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import '../../domain/entity/train.dart';
+import '../../../../core/domain/entity/train.dart';
 import '../../domain/repository/timetable_repository.dart';
 import 'paged_query.dart';
 import 'timetable_event.dart';

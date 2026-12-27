@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:flutter_railway_timetable/core/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/core/router/timetable_search.dart';
 import 'package:flutter_railway_timetable/features/home/domain/entity/recent_search.dart';
@@ -12,7 +13,6 @@ import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_b
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_event.dart';
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_state.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
-import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart';
