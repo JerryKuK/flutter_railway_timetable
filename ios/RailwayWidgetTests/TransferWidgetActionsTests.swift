@@ -601,10 +601,9 @@ struct TransferWidgetActionsTests {
         let defaults = UserDefaults(suiteName: suite)!
         let tr = AppGroupDataSource(system: .tr, suiteName: suite)
         let hsr = AppGroupDataSource(system: .hsr, suiteName: suite)
-        tr.saveRoute(RailwayWidgetEntry.trPlaceholderRoute)
-        tr.savePickerMode(.from)
-        hsr.saveRoute(RailwayWidgetEntry.hsrPlaceholderRoute)
-        hsr.savePickerMode(.to)
+        tr.update { $0.route = RailwayWidgetEntry.trPlaceholderRoute; $0.pickerMode = .from }
+        hsr.update { $0.route = RailwayWidgetEntry.hsrPlaceholderRoute; $0.pickerMode = .to }
+        let (trBefore, hsrBefore) = (tr.load(), hsr.load())
         baseUrlStore.save("https://localhost:8443")
         let keysBefore = Set(defaults.persistentDomain(forName: suite)!.keys)
 
@@ -628,10 +627,8 @@ struct TransferWidgetActionsTests {
         let added = Set(defaults.persistentDomain(forName: suite)!.keys).subtracting(keysBefore)
         #expect(!added.isEmpty)
         #expect(added.allSatisfy { $0.hasPrefix("transfer_widget_") })
-        #expect(tr.loadRoute() == RailwayWidgetEntry.trPlaceholderRoute)
-        #expect(tr.loadPickerMode() == .from)
-        #expect(hsr.loadRoute() == RailwayWidgetEntry.hsrPlaceholderRoute)
-        #expect(hsr.loadPickerMode() == .to)
+        #expect(tr.load() == trBefore)
+        #expect(hsr.load() == hsrBefore)
     }
 
     @Test("舊版存下的行程每段多一個 fare 欄位，照樣讀得回來")

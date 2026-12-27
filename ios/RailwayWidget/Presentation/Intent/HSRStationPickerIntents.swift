@@ -31,7 +31,7 @@ struct HSRSelectStationIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        RailwayWidgetActions(system: .hsr).selectStation(id: stationId, name: stationName)
+        RailwayWidgetActions(system: .hsr).selectStation(RouteStation(id: stationId, name: stationName))
         WidgetCenter.shared.reloadTimelines(ofKind: "HSRWidget")
         return .result()
     }

@@ -1,10 +1,10 @@
 import Testing
 import Foundation
 
-@Suite("AppGroupDataSource — key prefix isolation")
+@Suite("台鐵／高鐵小工具的儲存層：狀態存在哪些 key、什麼格式")
 struct AppGroupDataSourceTests {
 
-    // Each test uses a unique suite to avoid cross-test contamination.
+    // 每個測試用獨立的 suite，互不影響。
     private func freshSuite() -> String { "test.\(UUID().uuidString)" }
 
     private let sampleTRRoute = WidgetRoute(
@@ -14,223 +14,129 @@ struct AppGroupDataSourceTests {
         system: .hsr, fromId: "1000", fromName: "臺北", toId: "1070", toName: "左營"
     )
 
-    // MARK: - Task 1.1 — init(system: .tr) writes only to tr_widget_* keys
-
-    @Test("init(system: .tr) writes route to key 'tr_widget_route'")
-    func tr_saveRoute_writesToTRPrefixedKey() throws {
+    @Test("舊版照原本格式存的五個 key，讀成一個狀態")
+    func load_readsStoredKeys() throws {
         let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
-        ds.saveRoute(sampleTRRoute)
+        let d = try #require(UserDefaults(suiteName: suite))
+        d.set(#"{"system":"TR","fromId":"1000","fromName":"臺北","toId":"4400","toName":"高雄"}"#, forKey: "tr_widget_route")
+        d.set("to", forKey: "tr_widget_picker_mode")
+        d.set(
+            try JSONSerialization.data(withJSONObject: [["dep": "08:00", "arr": "12:00", "type": "自強", "num": "#171"]]),
+            forKey: "tr_widget_schedules"
+        )
+        d.set("ERR_HTTP_500", forKey: "tr_widget_last_error")
+        d.set("07:30", forKey: "tr_widget_last_update")
 
-        let raw = UserDefaults(suiteName: suite)?.string(forKey: "tr_widget_route")
-        #expect(raw != nil, "Expected tr_widget_route to be populated")
-
-        // Confirm the generic legacy key is NOT touched
-        let legacy = UserDefaults(suiteName: suite)?.string(forKey: "widget_route")
-        #expect(legacy == nil, "Legacy widget_route key must remain untouched")
+        #expect(AppGroupDataSource(system: .tr, suiteName: suite).load() == RailwayWidgetState(
+            route: sampleTRRoute, pickerMode: .to,
+            schedules: [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00", trainType: "自強", trainNumber: "#171")],
+            lastError: "ERR_HTTP_500", lastUpdate: "07:30"
+        ))
     }
 
-    @Test("init(system: .tr) picker_mode / schedules / last_error all use tr_widget_* prefix")
-    func tr_allFourKeys_useTRPrefix() throws {
-        let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
+    @Test("什麼都沒存過：讀到空的狀態")
+    func load_nothingStored() {
+        #expect(AppGroupDataSource(system: .hsr, suiteName: freshSuite()).load() == RailwayWidgetState())
+    }
 
-        ds.savePickerMode(.from)
-        ds.saveSchedules([
-            TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                          trainType: "自強", trainNumber: "#171")
+    @Test("改狀態：五個 key 的名稱與格式不變，另一個鐵路系統的資料不受影響")
+    func update_writesSameKeysAndFormats() throws {
+        let suite = freshSuite()
+        AppGroupDataSource(system: .tr, suiteName: suite).update { $0.lastUpdate = "06:00" }
+
+        AppGroupDataSource(system: .hsr, suiteName: suite).update { state in
+            state.route = sampleHSRRoute
+            state.pickerMode = .from
+            state.schedules = [TrainSchedule(departureTime: "09:06", arrivalTime: "11:09", trainType: "", trainNumber: "#617")]
+            state.lastError = "ERR_TEST"
+            state.lastUpdate = "08:42"
+        }
+
+        let d = try #require(UserDefaults(suiteName: suite))
+        let route = try #require(d.string(forKey: "hsr_widget_route")?.data(using: .utf8))
+        #expect(try JSONSerialization.jsonObject(with: route) as? [String: String] == [
+            "system": "HSR", "fromId": "1000", "fromName": "臺北", "toId": "1070", "toName": "左營",
         ])
-        ds.saveLastError("ERR_TEST")
-
-        let d = UserDefaults(suiteName: suite)
-        #expect(d?.string(forKey: "tr_widget_picker_mode") == "from")
-        #expect(d?.data(forKey: "tr_widget_schedules") != nil)
-        #expect(d?.string(forKey: "tr_widget_last_error") == "ERR_TEST")
-
-        // Legacy keys remain untouched
-        #expect(d?.string(forKey: "widget_picker_mode") == nil)
-        #expect(d?.data(forKey: "widget_schedules") == nil)
-        #expect(d?.string(forKey: "widget_last_error") == nil)
+        #expect(d.string(forKey: "hsr_widget_picker_mode") == "from")
+        let schedules = try #require(d.data(forKey: "hsr_widget_schedules"))
+        #expect(try JSONSerialization.jsonObject(with: schedules) as? [[String: String]] == [
+            ["dep": "09:06", "arr": "11:09", "type": "", "num": "#617"],
+        ])
+        #expect(d.string(forKey: "hsr_widget_last_error") == "ERR_TEST")
+        #expect(d.string(forKey: "hsr_widget_last_update") == "08:42")
+        #expect(AppGroupDataSource(system: .tr, suiteName: suite).load() == RailwayWidgetState(lastUpdate: "06:00"))
     }
 
-    // MARK: - Task 1.2 — init(system: .hsr) writes only to hsr_widget_* keys and never collides with TR
-
-    @Test("init(system: .hsr) writes route to key 'hsr_widget_route'")
-    func hsr_saveRoute_writesToHSRPrefixedKey() throws {
+    @Test("只寫有改到的 key：開選站畫面不會重寫路線、班次、錯誤與更新時間")
+    func update_writesOnlyChangedKeys() throws {
         let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .hsr, suiteName: suite)
-        ds.saveRoute(sampleHSRRoute)
+        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
 
-        let raw = UserDefaults(suiteName: suite)?.string(forKey: "hsr_widget_route")
-        #expect(raw != nil, "Expected hsr_widget_route to be populated")
-        #expect(UserDefaults(suiteName: suite)?.string(forKey: "tr_widget_route") == nil,
-                "TR key must remain untouched when only HSR datasource writes")
+        ds.update { $0.pickerMode = .from }
+
+        let d = try #require(UserDefaults(suiteName: suite))
+        #expect(d.string(forKey: "tr_widget_picker_mode") == "from")
+        for key in ["tr_widget_route", "tr_widget_schedules", "tr_widget_last_error", "tr_widget_last_update"] {
+            #expect(d.object(forKey: key) == nil, "\(key) 沒有改到，不該被寫")
+        }
     }
 
-    @Test("tr & hsr datasources on same suite never overwrite each other")
+    @Test("把錯誤改回沒有值：key 被拿掉；選站模式關著時存 none")
+    func update_clearedValues() throws {
+        let suite = freshSuite()
+        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
+        ds.update { $0.lastError = "ERR_TEST"; $0.pickerMode = .to }
+
+        ds.update { $0.lastError = nil; $0.pickerMode = nil }
+
+        let d = try #require(UserDefaults(suiteName: suite))
+        #expect(d.object(forKey: "tr_widget_last_error") == nil)
+        #expect(d.string(forKey: "tr_widget_picker_mode") == "none")
+        #expect(d.object(forKey: "tr_widget_route") == nil, "沒選過車站時不寫路線")
+    }
+
+    @Test("台鐵與高鐵存在同一個 suite：各讀各的，沒有前綴的舊 key 不會被寫到")
     func trAndHSR_doNotCollide() throws {
         let suite = freshSuite()
-        let trDS = AppGroupDataSource(system: .tr, suiteName: suite)
-        let hsrDS = AppGroupDataSource(system: .hsr, suiteName: suite)
+        let tr = AppGroupDataSource(system: .tr, suiteName: suite)
+        let hsr = AppGroupDataSource(system: .hsr, suiteName: suite)
 
-        trDS.saveRoute(sampleTRRoute)
-        hsrDS.saveRoute(sampleHSRRoute)
+        tr.update { $0.route = sampleTRRoute; $0.lastUpdate = "08:00" }
+        hsr.update { $0.route = sampleHSRRoute; $0.lastUpdate = "17:30" }
 
-        let trReadBack = trDS.loadRoute()
-        let hsrReadBack = hsrDS.loadRoute()
-
-        #expect(trReadBack == sampleTRRoute, "TR datasource must read back the TR route it wrote")
-        #expect(hsrReadBack == sampleHSRRoute, "HSR datasource must read back the HSR route it wrote")
-    }
-
-    @Test("hsr saveSchedules does not touch tr_widget_schedules")
-    func hsr_saveSchedules_doesNotTouchTRSchedules() throws {
-        let suite = freshSuite()
-        let trDS = AppGroupDataSource(system: .tr, suiteName: suite)
-        let hsrDS = AppGroupDataSource(system: .hsr, suiteName: suite)
-
-        let trSched = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                      trainType: "自強", trainNumber: "#171")]
-        let hsrSched = [TrainSchedule(departureTime: "09:06", arrivalTime: "11:09",
-                                       trainType: "", trainNumber: "#617")]
-
-        trDS.saveSchedules(trSched)
-        hsrDS.saveSchedules(hsrSched)
-
-        #expect(trDS.loadSchedules().first?.trainNumber == "#171")
-        #expect(hsrDS.loadSchedules().first?.trainNumber == "#617")
-    }
-
-    // MARK: - lastUpdate persistence
-
-    @Test("saveLastUpdate / loadLastUpdate round-trips on TR")
-    func tr_saveLoadLastUpdate_roundTrip() throws {
-        let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
-        ds.saveLastUpdate("08:42")
-        #expect(ds.loadLastUpdate() == "08:42")
-        let raw = UserDefaults(suiteName: suite)?.string(forKey: "tr_widget_last_update")
-        #expect(raw == "08:42", "Expected tr_widget_last_update to hold the written string")
-    }
-
-    @Test("loadLastUpdate returns nil when key never written")
-    func loadLastUpdate_defaultNil() throws {
-        let suite = freshSuite()
-        let trDS = AppGroupDataSource(system: .tr, suiteName: suite)
-        let hsrDS = AppGroupDataSource(system: .hsr, suiteName: suite)
-        #expect(trDS.loadLastUpdate() == nil)
-        #expect(hsrDS.loadLastUpdate() == nil)
-    }
-
-    @Test("TR and HSR lastUpdate are isolated")
-    func trAndHsrLastUpdate_isolated() throws {
-        let suite = freshSuite()
-        let trDS = AppGroupDataSource(system: .tr, suiteName: suite)
-        let hsrDS = AppGroupDataSource(system: .hsr, suiteName: suite)
-
-        trDS.saveLastUpdate("08:00")
-        hsrDS.saveLastUpdate("17:30")
-
-        #expect(trDS.loadLastUpdate() == "08:00")
-        #expect(hsrDS.loadLastUpdate() == "17:30")
-    }
-
-    // MARK: - saveRefreshResult / saveRefreshError batch invariants
-
-    @Test("saveRefreshResult writes schedules + lastUpdate, clears lastError, and leaves the route alone")
-    func saveRefreshResult_writesAllFieldsAndClearsError() throws {
-        let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
-
-        ds.saveLastError("OLD_ERROR")
-        let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                       trainType: "自強", trainNumber: "#171")]
-        ds.saveRefreshResult(schedules: schedules, lastUpdate: "09:15")
-
-        #expect(ds.loadRoute() == nil, "查詢結果不寫路線")
-        #expect(ds.loadSchedules().first?.trainNumber == "#171")
-        #expect(ds.loadLastUpdate() == "09:15")
-        #expect(ds.loadLastError() == nil, "lastError must be cleared after a successful refresh")
-    }
-
-    @Test("saveRefreshError preserves lastUpdate, clears schedules, writes error")
-    func saveRefreshError_preservesLastUpdate() throws {
-        let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
-
-        let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                       trainType: "自強", trainNumber: "#171")]
-        ds.saveRoute(sampleTRRoute)
-        ds.saveRefreshResult(schedules: schedules, lastUpdate: "08:00")
-        ds.saveRefreshError("ERR_TEST")
-
-        #expect(ds.loadLastUpdate() == "08:00", "lastUpdate must survive a failed refresh")
-        #expect(ds.loadSchedules().isEmpty, "schedules must be cleared on error")
-        #expect(ds.loadLastError() == "ERR_TEST")
-        #expect(ds.loadRoute() == sampleTRRoute, "route is unrelated to refresh outcome and must remain")
-    }
-
-    // MARK: - 換車站
-
-    @Test("換車站：存下新路線並清空舊路線的班次，最後更新時間不變")
-    func changeRoute_clearsSchedulesOfOldRoute() throws {
-        let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
-        let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                       trainType: "自強", trainNumber: "#171")]
-        ds.saveRoute(sampleTRRoute)
-        ds.saveRefreshResult(schedules: schedules, lastUpdate: "08:00")
-        let toTaichung = WidgetRoute(system: .tr, fromId: "1000", fromName: "臺北", toId: "3300", toName: "臺中")
-
-        ds.changeRoute(to: toTaichung)
-
-        #expect(ds.loadRoute() == toTaichung)
-        #expect(ds.loadSchedules().isEmpty, "舊路線的班次不能留在新路線底下")
-        #expect(ds.loadLastUpdate() == "08:00", "選站不改最後更新時間")
-    }
-
-    @Test("換車站：上次的錯誤維持原值（高鐵）")
-    func changeRoute_keepsLastError() throws {
-        let suite = freshSuite()
-        let ds = AppGroupDataSource(system: .hsr, suiteName: suite)
-        ds.saveRoute(sampleHSRRoute)
-        ds.saveRefreshError("ERR_TEST")
-        let toTaichung = WidgetRoute(system: .hsr, fromId: "1000", fromName: "臺北", toId: "1040", toName: "臺中")
-
-        ds.changeRoute(to: toTaichung)
-
-        #expect(ds.loadRoute() == toTaichung)
-        #expect(ds.loadLastError() == "ERR_TEST", "換車站不清上次的錯誤，與 Android 相同")
+        #expect(tr.load() == RailwayWidgetState(route: sampleTRRoute, lastUpdate: "08:00"))
+        #expect(hsr.load() == RailwayWidgetState(route: sampleHSRRoute, lastUpdate: "17:30"))
+        let d = try #require(UserDefaults(suiteName: suite))
+        for key in ["widget_route", "widget_picker_mode", "widget_schedules", "widget_last_error", "widget_last_update"] {
+            #expect(d.object(forKey: key) == nil)
+        }
     }
 
     // MARK: - 選站模式
 
-    @Test("選站模式存進去的字串不變：from、to，關著是 none")
+    @Test("選站模式存進去的字串不變：from、to")
     func pickerMode_storedStrings() {
         let suite = freshSuite()
         let ds = AppGroupDataSource(system: .tr, suiteName: suite)
         let d = UserDefaults(suiteName: suite)
 
-        ds.savePickerMode(.from)
+        ds.update { $0.pickerMode = .from }
         #expect(d?.string(forKey: "tr_widget_picker_mode") == "from")
-        #expect(ds.loadPickerMode() == .from)
+        #expect(ds.load().pickerMode == .from)
 
-        ds.savePickerMode(.to)
+        ds.update { $0.pickerMode = .to }
         #expect(d?.string(forKey: "tr_widget_picker_mode") == "to")
-        #expect(ds.loadPickerMode() == .to)
-
-        ds.savePickerMode(nil)
-        #expect(d?.string(forKey: "tr_widget_picker_mode") == "none")
-        #expect(ds.loadPickerMode() == nil)
+        #expect(ds.load().pickerMode == .to)
     }
 
-    @Test("沒存過或存的是認不得的字串：選站畫面是關著的")
+    @Test("存的是 none 或認不得的字串：選站畫面是關著的")
     func pickerMode_unknownIsClosed() {
         let suite = freshSuite()
         let ds = AppGroupDataSource(system: .hsr, suiteName: suite)
-        #expect(ds.loadPickerMode() == nil)
 
-        UserDefaults(suiteName: suite)?.set("sideways", forKey: "hsr_widget_picker_mode")
-        #expect(ds.loadPickerMode() == nil)
+        for stored in ["none", "sideways"] {
+            UserDefaults(suiteName: suite)?.set(stored, forKey: "hsr_widget_picker_mode")
+            #expect(ds.load().pickerMode == nil)
+        }
     }
 }

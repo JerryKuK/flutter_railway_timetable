@@ -12,12 +12,6 @@ struct HSRRailwayTimelineProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<RailwayWidgetEntry>) -> Void) {
-        let route = dataSource.loadRoute() ?? RailwayWidgetEntry.hsrPlaceholderRoute
-        let pickerMode = dataSource.loadPickerMode()
-        let schedules = dataSource.loadSchedules()
-        let lastError = dataSource.loadLastError()
-        let lastUpdate = dataSource.loadLastUpdate()
-
         let pickerStations: [PickerStation]
         if let db = widgetDb {
             let useCase = GetPickerStationsUseCase(repository: PickerStationRepositoryImpl(db: db))
@@ -27,9 +21,7 @@ struct HSRRailwayTimelineProvider: TimelineProvider {
         }
 
         let entry = RailwayWidgetEntry(
-            date: Date(), route: route, schedules: schedules,
-            pickerMode: pickerMode, lastError: lastError,
-            pickerStations: pickerStations, lastUpdate: lastUpdate
+            date: Date(), system: .hsr, state: dataSource.load(), pickerStations: pickerStations
         )
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
