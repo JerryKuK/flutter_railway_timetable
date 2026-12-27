@@ -47,8 +47,9 @@ struct TransferWidgetView: View {
 
     var body: some View {
         switch entry.screen {
-        case .picker(let mode): pickerView(mode: mode)
-        case .unset:            unsetView
+        case .picker(let mode):         pickerView(mode: mode)
+        case .transferPicker(let menu): transferPickerView(menu)
+        case .unset:                    unsetView
         }
     }
 
@@ -68,12 +69,11 @@ struct TransferWidgetView: View {
             .lineLimit(1)
             .padding(.bottom, 4)
 
-            endStationRow(.departure, name: "出發站", station: entry.route.departure)
+            stationRow(.departure, tag: first.name, pal: first, name: "出發站", value: entry.route.departure?.name)
             divider
-            // 選轉乘站還沒有反應，所以不是按鈕。
-            stationRow(tag: "轉乘", pal: second, name: "轉乘站", value: transferName)
+            stationRow(.transfer, tag: "轉乘", pal: second, name: "轉乘站", value: entry.route.transfer?.label(entry.route.direction))
             divider
-            endStationRow(.arrival, name: "到達站", station: entry.route.arrival)
+            stationRow(.arrival, tag: second.name, pal: second, name: "到達站", value: entry.route.arrival?.name)
 
             Spacer(minLength: 0)
 
@@ -85,22 +85,16 @@ struct TransferWidgetView: View {
         .padding(14)
     }
 
-    /// 「第一段站名 : 第二段站名」；還沒選時是 nil。
-    private var transferName: String? {
-        entry.route.transfer.map {
-            "\($0.side(entry.route.direction.first).name) : \($0.side(entry.route.direction.second).name)"
-        }
-    }
-
-    private func endStationRow(_ mode: TransferPickerMode, name: String, station: TransferSideStation?) -> some View {
-        let pal = TransferPalette.of(entry.route.system(for: mode))
-        return Button(intent: TransferShowPickerIntent(mode: mode)) {
-            stationRow(tag: pal.name, pal: pal, name: name, value: station?.name)
+    private func stationRow(
+        _ mode: TransferPickerMode, tag: String, pal: TransferPalette, name: String, value: String?
+    ) -> some View {
+        Button(intent: TransferShowPickerIntent(mode: mode)) {
+            stationRowLabel(tag: tag, pal: pal, name: name, value: value)
         }
         .buttonStyle(.plain)
     }
 
-    private func stationRow(tag: String, pal: TransferPalette, name: String, value: String?) -> some View {
+    private func stationRowLabel(tag: String, pal: TransferPalette, name: String, value: String?) -> some View {
         HStack(spacing: 8) {
             Text(tag)
                 .font(.system(size: 10, weight: .bold))
@@ -127,33 +121,21 @@ struct TransferWidgetView: View {
 
     // MARK: - 選出發站、到達站
     private func pickerView(mode: TransferPickerMode) -> some View {
-        let system = entry.route.system(for: mode)
+        let isDeparture = mode == .departure
+        let system = isDeparture ? entry.route.direction.first : entry.route.direction.second
         let pal = TransferPalette.of(system)
         let layout = PickerLayout.of(system)
-        let isDeparture = mode == .departure
         let selected = isDeparture ? entry.route.departure : entry.route.arrival
 
         return VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                badge
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("選擇\(isDeparture ? "出發" : "到達")站")
-                        .font(.system(size: 12, weight: .bold))
-                    Text("\(pal.name) · 點選下方車站")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                dismissButton
-            }
-            .padding(.bottom, 6)
+            pickerHeader(title: "選擇\(isDeparture ? "出發" : "到達")站", subtitle: "\(pal.name) · 點選下方車站")
 
             let columns = Array(
                 repeating: GridItem(.flexible(), spacing: layout.chipSpacing),
                 count: layout.columnCount
             )
             LazyVGrid(columns: columns, spacing: 5) {
-                ForEach(entry.pickerStations.prefix(layout.chipCount), id: \.stationId) { station in
+                ForEach(entry.selectableStations.prefix(layout.chipCount), id: \.stationId) { station in
                     stationChip(station, isSelected: station.stationId == selected?.stationId, pal: pal)
                 }
             }
@@ -165,16 +147,84 @@ struct TransferWidgetView: View {
 
     private func stationChip(_ station: PickerStation, isSelected: Bool, pal: TransferPalette) -> some View {
         Button(intent: TransferSelectStationIntent(stationName: station.name, stationId: station.stationId)) {
-            Text(station.name)
-                .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-                .background(isSelected ? pal.fill : Color(.systemGray6), in: Capsule())
+            chipLabel(station.name, isSelected: isSelected, pal: pal)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: - 選轉乘站
+    private func transferPickerView(_ menu: TransferStationMenu) -> some View {
+        VStack(spacing: 0) {
+            pickerHeader(title: "選擇轉乘站", subtitle: "僅列出可轉乘車站")
+
+            switch menu {
+            case .options(let options):
+                // 一對站名比單一站名長，每列只放 3 個。
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
+                    ForEach(options, id: \.label) { transferChip($0) }
+                }
+                Spacer(minLength: 0)
+            case .message(let text, let canRetry):
+                VStack(spacing: 8) {
+                    Text(text)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    if canRetry { retryButton }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .padding(10)
+    }
+
+    private func transferChip(_ option: TransferStationOption) -> some View {
+        Button(intent: TransferSelectTransferStationIntent(station: option.station)) {
+            chipLabel((option.isSelected ? "✓ " : "") + option.label, isSelected: option.isSelected, pal: first)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(option.label)
+        .accessibilityAddTraits(option.isSelected ? .isSelected : [])
+    }
+
+    /// 重試就是再開一次選單。
+    private var retryButton: some View {
+        Button(intent: TransferShowPickerIntent(mode: .transfer)) {
+            Text("重試")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(first.text)
+                .padding(.horizontal, 14)
+                .frame(height: 24)
+                .background(first.tint, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 選站畫面共用
+    private func pickerHeader(title: String, subtitle: String) -> some View {
+        HStack(spacing: 8) {
+            badge
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 12, weight: .bold))
+                Text(subtitle)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            dismissButton
+        }
+        .padding(.bottom, 6)
+    }
+
+    private func chipLabel(_ text: String, isSelected: Bool, pal: TransferPalette) -> some View {
+        Text(text)
+            .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
+            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(isSelected ? pal.fill : Color(.systemGray6), in: Capsule())
     }
 
     private var dismissButton: some View {

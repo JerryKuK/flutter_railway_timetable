@@ -89,6 +89,54 @@ struct BackendAPIClientTests {
     }
 }
 
+@Suite("BackendAPIClient — 向後端查轉乘站清單")
+struct BackendTransferStationsTests {
+
+    private func client(_ fake: FakeTransport) -> BackendAPIClient {
+        BackendAPIClient(baseURL: "https://localhost:8443", transport: fake.send)
+    }
+
+    @Test("打 /api/v1/transfers/stations，不帶參數；轉成成對的車站，順序照後端")
+    func mapsPairsInOrder() async throws {
+        let fake = FakeTransport(body: """
+        {
+          "transfer_stations": [
+            {
+              "tra": { "station_id": "1194", "name_zh": "六家", "name_en": "Liujia" },
+              "thsr": { "station_id": "1030", "name_zh": "新竹", "name_en": "Hsinchu" }
+            },
+            {
+              "tra": { "station_id": "1000", "name_zh": "臺北" },
+              "thsr": { "station_id": "1000", "name_zh": "台北" }
+            }
+          ]
+        }
+        """)
+
+        let result = try await client(fake).fetchTransferStations()
+
+        #expect(fake.requests.map { $0.url?.absoluteString } == ["https://localhost:8443/api/v1/transfers/stations"])
+        #expect(result == [
+            TransferStation(
+                tra: TransferSideStation(stationId: "1194", name: "六家"),
+                thsr: TransferSideStation(stationId: "1030", name: "新竹")
+            ),
+            TransferStation(
+                tra: TransferSideStation(stationId: "1000", name: "臺北"),
+                thsr: TransferSideStation(stationId: "1000", name: "台北")
+            ),
+        ])
+    }
+
+    @Test("非 2xx：丟出 httpError 帶狀態碼")
+    func non2xx_throwsHttpError() async throws {
+        let fake = FakeTransport(status: 503, body: #"{"error":"boom"}"#)
+        await #expect(throws: BackendAPIError.httpError(503)) {
+            try await client(fake).fetchTransferStations()
+        }
+    }
+}
+
 @Suite("BackendAPIClient — 解析後端的班次 JSON")
 struct BackendDecodeTests {
 
