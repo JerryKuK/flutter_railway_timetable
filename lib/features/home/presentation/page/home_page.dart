@@ -297,12 +297,12 @@ class _HomeView extends StatelessWidget {
       context,
       title: isDeparture ? '選擇出發站' : '選擇到達站',
       stations: stations,
+      railwayType: state.railwayType,
       selectedStationId: isDeparture
           ? state.departureStationId
           : state.arrivalStationId,
       isLoading: state.isLoadingStations,
       errorMessage: state.stationsError,
-      showCityFilter: !isHsr,
       onRetry: () {
         Navigator.of(context).pop();
         bloc.add(const HomeEvent.loadStations());

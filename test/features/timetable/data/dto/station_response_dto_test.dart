@@ -63,18 +63,30 @@ void main() {
       "name_en": "Taipei",
       "latitude": 25.0477,
       "longitude": 121.5170,
-      "booking_code": "TPE"
+      "booking_code": "TPE",
+      "city": "臺北市"
     }
   ]
 }
 ''';
 
-    test('取出車站代碼與中文站名', () {
+    test('取出車站代碼、中文站名與縣市', () {
       final dto = ThsrStationsResponseDto.fromJson(
           jsonDecode(body) as Map<String, dynamic>);
 
       expect(dto.stations.single.stationId, '1000');
       expect(dto.stations.single.nameZh, '台北');
+      expect(dto.stations.single.city, '臺北市');
+    });
+
+    test('後端還沒提供縣市時，縣市是空字串', () {
+      final dto = ThsrStationsResponseDto.fromJson({
+        'stations': [
+          {'station_id': '1000', 'name_zh': '台北'},
+        ],
+      });
+
+      expect(dto.stations.single.city, '');
     });
   });
 }

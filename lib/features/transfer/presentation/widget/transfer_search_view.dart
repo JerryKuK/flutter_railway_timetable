@@ -220,11 +220,11 @@ class TransferSearchView extends StatelessWidget {
       context,
       title: isDeparture ? '選擇出發站' : '選擇到達站',
       stations: isHsr ? hsrStations : traStations,
+      railwayType: railwayType,
       selectedStationId:
           (isDeparture ? selection.departure : selection.arrival).stationId,
       isLoading: isLoadingStations,
       errorMessage: stationsError,
-      showCityFilter: !isHsr,
       onRetry: () {
         Navigator.of(context).pop();
         onStationsRetry();

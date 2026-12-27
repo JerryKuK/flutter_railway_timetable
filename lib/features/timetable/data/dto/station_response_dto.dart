@@ -57,7 +57,15 @@ class ThsrStationDto {
   final String stationId;
   final String nameZh;
 
-  const ThsrStationDto({required this.stationId, required this.nameZh});
+  /// 車站所在的縣市；後端取不出來、或後端版本還沒提供這個欄位時是空字串。
+  @JsonKey(defaultValue: '')
+  final String city;
+
+  const ThsrStationDto({
+    required this.stationId,
+    required this.nameZh,
+    required this.city,
+  });
 
   factory ThsrStationDto.fromJson(Map<String, dynamic> json) =>
       _$ThsrStationDtoFromJson(json);
