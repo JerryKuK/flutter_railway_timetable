@@ -1,7 +1,9 @@
 package com.example.flutter_railway_timetable.widget.data.network
 
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
+import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -139,5 +141,37 @@ class BackendApiClientTest {
             fail("503 must not be treated as date unavailable")
         } catch (_: Exception) {
         }
+    }
+
+    @Test
+    fun `轉乘站清單打轉乘站端點，轉成成對的車站且順序照後端`() = runBlocking {
+        enqueueJson(
+            """
+            {"transfer_stations":[
+              {"tra":{"station_id":"1194","name_zh":"六家"},"thsr":{"station_id":"1030","name_zh":"新竹"}},
+              {"tra":{"station_id":"1000","name_zh":"臺北"},"thsr":{"station_id":"1000","name_zh":"台北"}}
+            ]}
+            """.trimIndent()
+        )
+
+        val result = client.fetchTransferStations()
+
+        assertEquals("/api/v1/transfers/stations", server.takeRequest().url.encodedPath)
+        assertEquals(
+            listOf(
+                TransferStation(WidgetStation("1194", "六家"), WidgetStation("1030", "新竹")),
+                TransferStation(WidgetStation("1000", "臺北"), WidgetStation("1000", "台北")),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `轉乘站清單非 2xx 時丟出例外`() = runBlocking {
+        enqueueJson("""{"error":"upstream timeout"}""", code = 503)
+
+        val result = runCatching { client.fetchTransferStations() }
+
+        assertTrue(result.isFailure)
     }
 }

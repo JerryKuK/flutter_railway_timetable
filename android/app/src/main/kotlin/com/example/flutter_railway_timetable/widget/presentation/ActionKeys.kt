@@ -11,4 +11,10 @@ object ActionKeys {
     val stationId = ActionParameters.Key<String>("stationId")
     val isFrom = ActionParameters.Key<Boolean>("isFrom")
     val mode = ActionParameters.Key<String>("mode")
+
+    // 轉乘小工具選轉乘站時，兩側的車站一起帶。
+    val traStationId = ActionParameters.Key<String>("traStationId")
+    val traStationName = ActionParameters.Key<String>("traStationName")
+    val thsrStationId = ActionParameters.Key<String>("thsrStationId")
+    val thsrStationName = ActionParameters.Key<String>("thsrStationName")
 }

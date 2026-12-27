@@ -1,7 +1,9 @@
 package com.example.flutter_railway_timetable.widget.data.network
 
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
+import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
 import com.example.flutter_railway_timetable.widget.util.TaipeiClock
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -41,6 +43,21 @@ class BackendApiClient(baseUrl: String) {
                 num = "#${train.trainNo.orEmpty()}",
             )
         }
+    }
+
+    suspend fun fetchTransferStations(): List<TransferStation> {
+        val response = service.getTransferStations()
+        if (!response.isSuccessful) error("backend HTTP ${response.code()}")
+        return response.body()?.transferStations.orEmpty().mapNotNull { pair ->
+            TransferStation(
+                tra = pair.tra?.toWidgetStation() ?: return@mapNotNull null,
+                thsr = pair.thsr?.toWidgetStation() ?: return@mapNotNull null,
+            )
+        }
+    }
+
+    private fun BackendStation.toWidgetStation(): WidgetStation? {
+        return WidgetStation(id = stationId ?: return null, name = nameZh ?: return null)
     }
 
     private companion object {

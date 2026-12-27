@@ -6,8 +6,10 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirect
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetStation
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -15,6 +17,8 @@ import org.json.JSONObject
 object TransferWidgetPrefs {
     private const val KEY_ROUTE = "transfer_widget_route"
     private const val KEY_PICKER_MODE = "transfer_widget_picker_mode"
+    private const val KEY_TRANSFER_STATIONS = "transfer_widget_transfer_stations"
+    private const val KEY_TRANSFER_STATIONS_ERROR = "transfer_widget_transfer_stations_error"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -22,9 +26,13 @@ object TransferWidgetPrefs {
     fun load(context: Context): TransferWidgetState {
         val prefs = prefs(context)
         val pickerMode = prefs.getString(KEY_PICKER_MODE, null)
+        val stationsError = prefs.getString(KEY_TRANSFER_STATIONS_ERROR, null)
         return TransferWidgetState(
             route = prefs.getString(KEY_ROUTE, null)?.let(::decodeRoute) ?: TransferRoute(),
             picker = TransferPicker.entries.find { it.name == pickerMode },
+            transferStations = prefs.getString(KEY_TRANSFER_STATIONS, null)
+                ?.let(::decodeTransferStations).orEmpty(),
+            transferStationsError = TransferStationsError.entries.find { it.name == stationsError },
         )
     }
 
@@ -33,6 +41,11 @@ object TransferWidgetPrefs {
         prefs(context).edit {
             putString(KEY_ROUTE, encodeRoute(state.route))
             putString(KEY_PICKER_MODE, state.picker?.name)
+            putString(
+                KEY_TRANSFER_STATIONS,
+                JSONArray(state.transferStations.map(::encodeTransferStation)).toString()
+            )
+            putString(KEY_TRANSFER_STATIONS_ERROR, state.transferStationsError?.name)
         }
     }
 
@@ -40,11 +53,12 @@ object TransferWidgetPrefs {
     private fun encodeRoute(route: TransferRoute): String = JSONObject()
         .put("direction", route.direction.name)
         .put("from", route.from?.let(::encodeStation))
-        .put("transferStation", route.transferStation?.let {
-            JSONObject().put("tra", encodeStation(it.tra)).put("thsr", encodeStation(it.thsr))
-        })
+        .put("transferStation", route.transferStation?.let(::encodeTransferStation))
         .put("to", route.to?.let(::encodeStation))
         .toString()
+
+    private fun encodeTransferStation(pair: TransferStation) =
+        JSONObject().put("tra", encodeStation(pair.tra)).put("thsr", encodeStation(pair.thsr))
 
     private fun encodeStation(station: WidgetStation) =
         JSONObject().put("id", station.id).put("name", station.name)
@@ -55,12 +69,7 @@ object TransferWidgetPrefs {
         TransferRoute(
             direction = TransferDirection.entries.first { it.name == direction },
             from = obj.optJSONObject("from")?.let(::decodeStation),
-            transferStation = obj.optJSONObject("transferStation")?.let {
-                TransferStation(
-                    tra = decodeStation(it.getJSONObject("tra")),
-                    thsr = decodeStation(it.getJSONObject("thsr")),
-                )
-            },
+            transferStation = obj.optJSONObject("transferStation")?.let(::decodeTransferStation),
             to = obj.optJSONObject("to")?.let(::decodeStation),
         )
     } catch (_: JSONException) {
@@ -68,6 +77,18 @@ object TransferWidgetPrefs {
     } catch (_: NoSuchElementException) {
         null
     }
+
+    private fun decodeTransferStations(json: String): List<TransferStation>? = try {
+        val pairs = JSONArray(json)
+        (0 until pairs.length()).map { decodeTransferStation(pairs.getJSONObject(it)) }
+    } catch (_: JSONException) {
+        null
+    }
+
+    private fun decodeTransferStation(obj: JSONObject) = TransferStation(
+        tra = decodeStation(obj.getJSONObject("tra")),
+        thsr = decodeStation(obj.getJSONObject("thsr")),
+    )
 
     private fun decodeStation(obj: JSONObject) =
         WidgetStation(id = obj.getString("id"), name = obj.getString("name"))
