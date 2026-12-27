@@ -40,15 +40,6 @@ struct TransferRoute: Codable, Equatable {
     /// 三站都選了。
     var isComplete: Bool { departure != nil && transfer != nil && arrival != nil }
 
-    /// 選站畫面要列哪個鐵路系統的車站；選轉乘站時兩個都有，所以是 nil。
-    func system(for mode: TransferPickerMode) -> RailwaySystem? {
-        switch mode {
-        case .departure: return direction.first
-        case .arrival:   return direction.second
-        case .transfer:  return nil
-        }
-    }
-
     /// 換轉乘站：出發站或到達站正好是新的那一對在同一側的車站時，清成還沒選。
     func withTransfer(_ station: TransferStation) -> TransferRoute {
         var route = self

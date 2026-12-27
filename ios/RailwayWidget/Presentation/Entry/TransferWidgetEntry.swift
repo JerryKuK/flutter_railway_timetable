@@ -47,6 +47,17 @@ extension TransferStation {
     }
 }
 
+extension TransferRoute {
+    /// 選站畫面要列哪個鐵路系統的車站；選轉乘站時兩個都有，所以是 nil。
+    func system(for mode: TransferPickerMode) -> RailwaySystem? {
+        switch mode {
+        case .departure: return direction.first
+        case .arrival:   return direction.second
+        case .transfer:  return nil
+        }
+    }
+}
+
 struct TransferWidgetEntry: TimelineEntry {
     private static let maxTransferStations = 8
 
