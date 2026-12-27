@@ -10,11 +10,8 @@ import '../widget/recent_search_list_widget.dart';
 import '../widget/station_picker_modal.dart';
 import '../widget/railway_type_segment_widget.dart';
 import '../../../../core/enums/railway_type.dart';
-import '../../../../core/router/timetable_search.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../../transfer/presentation/widget/transfer_search_view.dart';
-import '../../../widget_config/data/widget_data_service.dart';
-import '../../../widget_config/domain/usecase/update_widget_stations_use_case.dart';
 
 /// 首頁分頁。查詢表單的狀態在殼層提供的 [HomeBloc]，這裡只排版與換頁。
 class HomePage extends StatefulWidget {
@@ -45,20 +42,7 @@ class _HomeView extends StatelessWidget {
       listenWhen: (prev, curr) =>
           prev.searchesSubmitted != curr.searchesSubmitted,
       listener: (context, state) {
-        final search = state.lastSearch!;
-        if (search is SingleRailwaySearch) {
-          final repo = WidgetDataService.stationRepository;
-          if (repo != null) {
-            UpdateWidgetStationsUseCase(repo).execute(
-              fromName: state.departureStation,
-              fromId: state.departureStationId,
-              toName: state.arrivalStation,
-              toId: state.arrivalStationId,
-              system: state.railwayType == RailwayType.hsr ? 'HSR' : 'TR',
-            ).then((_) => WidgetDataService.refreshWidget()).catchError((_) {});
-          }
-        }
-        context.go('/timetable', extra: search);
+        context.go('/timetable', extra: state.lastSearch!);
       },
       child: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {

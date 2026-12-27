@@ -17,6 +17,8 @@ import 'package:flutter_railway_timetable/features/timetable/domain/entity/train
     as _i2;
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
     as _i3;
+import 'package:flutter_railway_timetable/features/widget_config/domain/searched_route_recorder.dart'
+    as _i9;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -154,6 +156,33 @@ class MockRecentSearchRepository extends _i1.Mock
               #departureStationId: departureStationId,
               #arrivalStation: arrivalStation,
               #arrivalStationId: arrivalStationId,
+            }),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+}
+
+/// A class which mocks [SearchedRouteRecorder].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockSearchedRouteRecorder extends _i1.Mock
+    implements _i9.SearchedRouteRecorder {
+  MockSearchedRouteRecorder() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i4.Future<void> record({
+    required _i5.RailwayType? railwayType,
+    required _i6.Station? departure,
+    required _i6.Station? arrival,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#record, [], {
+              #railwayType: railwayType,
+              #departure: departure,
+              #arrival: arrival,
             }),
             returnValue: _i4.Future<void>.value(),
             returnValueForMissingStub: _i4.Future<void>.value(),

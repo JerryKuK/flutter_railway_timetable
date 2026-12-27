@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart';
 import '../../domain/entity/widget_station.dart';
 import '../../domain/repository/i_widget_station_repository.dart';
-import '../../domain/usecase/update_widget_stations_use_case.dart';
 import '../database/widget_station_database.dart';
 
 // Must match PickerStationDefaults in PickerStation.swift exactly.
@@ -18,20 +17,16 @@ const _hsrDefaults = [
   ('雲林', '1047'), ('嘉義', '1050'), ('臺南', '1060'), ('左營', '1070'),
 ];
 
+/// 桌面小工具的選站畫面放得下的車站數：台鐵 10 站，高鐵是全部 12 站。
+int _maxStations(String system) => system == 'HSR' ? 12 : 10;
+
 class WidgetStationRepositoryImpl implements IWidgetStationRepository {
   final WidgetStationDatabase _db;
 
   WidgetStationRepositoryImpl(this._db);
 
-  @override
-  Future<bool> tableExists() async {
-    final rows = await _db.customSelect(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='widget_stations'",
-    ).get();
-    return rows.isNotEmpty;
-  }
-
-  @override
+  /// [system] 的清單，照桌面小工具會看到的順序。App 自己不讀（原生端直接讀資料庫），
+  /// 測試用它看排出來的結果。
   Future<List<WidgetStation>> getStations(String system) async {
     final rows = await (_db.select(_db.widgetStations)
           ..where((t) => t.system.equals(system))
@@ -84,6 +79,8 @@ class WidgetStationRepositoryImpl implements IWidgetStationRepository {
             ..where((t) => t.system.equals(system))
             ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
           .get();
+      // 清單還沒準備好時不動，免得寫出一份殘缺的清單。
+      if (existing.length < _maxStations(system)) return;
 
       // Build new order: from first, to second, then remaining (preserving old order)
       final newOrder = <(String name, String id)>[];
@@ -95,7 +92,7 @@ class WidgetStationRepositoryImpl implements IWidgetStationRepository {
         }
       }
 
-      final trimmed = newOrder.take(UpdateWidgetStationsUseCase.maxStations(system)).toList();
+      final trimmed = newOrder.take(_maxStations(system)).toList();
 
       // Delete all rows for this system, then reinsert in new order
       await (_db.delete(_db.widgetStations)

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
@@ -15,13 +17,15 @@ import 'package:flutter_railway_timetable/features/transfer/domain/entity/transf
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_selection.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart';
+import 'package:flutter_railway_timetable/features/widget_config/domain/searched_route_recorder.dart';
 
-@GenerateMocks([RecentSearchRepository, TimetableRepository])
+@GenerateMocks([RecentSearchRepository, TimetableRepository, SearchedRouteRecorder])
 import 'home_bloc_test.mocks.dart';
 
 void main() {
   late MockRecentSearchRepository mockRepo;
   late MockTimetableRepository mockTimetableRepo;
+  late MockSearchedRouteRecorder mockRecorder;
   late HomeBloc homeBloc;
 
   // 測試裡的時鐘：2026/04/19 08:30，個別測試可以往後撥。
@@ -52,6 +56,12 @@ void main() {
     tNow = DateTime(2026, 4, 19, 8, 30);
     mockRepo = MockRecentSearchRepository();
     mockTimetableRepo = MockTimetableRepository();
+    mockRecorder = MockSearchedRouteRecorder();
+    when(mockRecorder.record(
+      railwayType: anyNamed('railwayType'),
+      departure: anyNamed('departure'),
+      arrival: anyNamed('arrival'),
+    )).thenAnswer((_) async {});
     when(mockRepo.getRecentSearches()).thenAnswer((_) async => []);
     when(mockRepo.getLastStationSelection(any)).thenAnswer((_) async => null);
     when(mockRepo.saveLastStationSelection(
@@ -66,6 +76,7 @@ void main() {
     homeBloc = HomeBloc(
       mockRepo,
       mockTimetableRepo,
+      mockRecorder,
       now: () => tNow,
     );
   });
@@ -88,6 +99,7 @@ void main() {
       });
       final bloc = HomeBloc(
         mockRepo, mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -102,6 +114,7 @@ void main() {
       when(mockRepo.getLastStationSelection(any)).thenAnswer((_) async => null);
       final bloc = HomeBloc(
         mockRepo, mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -345,6 +358,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -359,6 +373,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -375,6 +390,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -386,7 +402,7 @@ void main() {
 
     test('首頁出現時，上次車站清單載入失敗就重取', () async {
       when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(Exception('Network error'));
-      final bloc = HomeBloc(mockRepo, mockTimetableRepo, now: () => tNow);
+      final bloc = HomeBloc(mockRepo, mockTimetableRepo, mockRecorder, now: () => tNow);
       await bloc.stream.firstWhere((s) => s.stationsError != null);
       when(mockTimetableRepo.getStations(RailwayType.tra)).thenAnswer((_) async => tTraStations);
 
@@ -399,7 +415,7 @@ void main() {
     });
 
     test('首頁出現時，車站清單已經載入就不重取', () async {
-      final bloc = HomeBloc(mockRepo, mockTimetableRepo, now: () => tNow);
+      final bloc = HomeBloc(mockRepo, mockTimetableRepo, mockRecorder, now: () => tNow);
       await bloc.stream.firstWhere((s) => s.traStations.isNotEmpty);
       clearInteractions(mockTimetableRepo);
 
@@ -417,6 +433,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -433,6 +450,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -454,6 +472,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
+        mockRecorder,
         now: () => tNow,
       );
       await Future.delayed(Duration.zero);
@@ -545,6 +564,75 @@ void main() {
             .having((s) => s.searchesSubmitted, 'searchesSubmitted', 1),
       ],
       verify: (_) => verifyNever(mockRepo.saveSearch(any)),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '台鐵按下查詢：記下剛查的路線',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.saveSearch(any)).thenAnswer((_) async {});
+      },
+      act: (bloc) => bloc.add(const HomeEvent.search()),
+      verify: (bloc) {
+        final recorded = verify(mockRecorder.record(
+          railwayType: captureAnyNamed('railwayType'),
+          departure: captureAnyNamed('departure'),
+          arrival: captureAnyNamed('arrival'),
+        )).captured;
+        expect(recorded, [
+          RailwayType.tra,
+          const Station(stationId: '1000', stationName: '臺北'),
+          const Station(stationId: '9000', stationName: '高雄'),
+        ]);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '高鐵按下查詢：也交出去，要不要重排由記路線的那一頭決定',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.getLastStationSelection('hsr'))
+            .thenAnswer((_) async => null);
+        when(mockRepo.saveSearch(any)).thenAnswer((_) async {});
+      },
+      act: (bloc) async {
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        await bloc.stream.firstWhere((s) => s.railwayType == RailwayType.hsr);
+        bloc.add(const HomeEvent.search());
+      },
+      verify: (_) {
+        verify(mockRecorder.record(
+          railwayType: RailwayType.hsr,
+          departure: anyNamed('departure'),
+          arrival: anyNamed('arrival'),
+        )).called(1);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '記路線還沒做完，查詢照樣送出',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.saveSearch(any)).thenAnswer((_) async {});
+        when(mockRecorder.record(
+          railwayType: anyNamed('railwayType'),
+          departure: anyNamed('departure'),
+          arrival: anyNamed('arrival'),
+        )).thenAnswer((_) => Completer<void>().future);
+      },
+      act: (bloc) => bloc.add(const HomeEvent.search()),
+      verify: (bloc) => expect(bloc.state.searchesSubmitted, 1),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '轉乘按下查詢：不記路線',
+      build: () => homeBloc,
+      act: (bloc) => bloc.add(const HomeEvent.searchTransfer(tSelection)),
+      verify: (_) => verifyNever(mockRecorder.record(
+        railwayType: anyNamed('railwayType'),
+        departure: anyNamed('departure'),
+        arrival: anyNamed('arrival'),
+      )),
     );
 
     blocTest<HomeBloc, HomeState>(

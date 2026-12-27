@@ -38,6 +38,10 @@ import 'package:flutter_railway_timetable/features/transfer/domain/repository/tr
     as _i83;
 import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_repository.dart'
     as _i1066;
+import 'package:flutter_railway_timetable/features/widget_config/data/widget_data_service.dart'
+    as _i202;
+import 'package:flutter_railway_timetable/features/widget_config/domain/searched_route_recorder.dart'
+    as _i853;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 
@@ -51,11 +55,15 @@ extension GetItInjectableX on _i174.GetIt {
     final appModule = _$AppModule();
     gh.singleton<_i916.ApiConfig>(() => appModule.apiConfig);
     gh.lazySingleton<_i974.AppDatabase>(() => appModule.appDatabase);
+    gh.lazySingleton<_i202.WidgetDataService>(() => _i202.WidgetDataService());
     gh.lazySingleton<_i83.TransferMemoryRepository>(
       () => _i403.DriftTransferMemoryRepository(gh<_i974.AppDatabase>()),
     );
     gh.lazySingleton<_i433.RecentSearchRepository>(
       () => _i117.DriftRecentSearchRepository(gh<_i974.AppDatabase>()),
+    );
+    gh.lazySingleton<_i853.SearchedRouteRecorder>(
+      () => appModule.searchedRouteRecorder(gh<_i202.WidgetDataService>()),
     );
     gh.lazySingleton<_i361.Dio>(() => appModule.dio(gh<_i916.ApiConfig>()));
     gh.lazySingleton<_i525.TraApiService>(

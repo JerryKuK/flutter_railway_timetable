@@ -10,8 +10,10 @@ import 'package:flutter_railway_timetable/features/home/domain/repository/recent
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_bloc.dart';
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_event.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
+import 'package:flutter_railway_timetable/features/widget_config/domain/searched_route_recorder.dart';
 
-@GenerateMocks([TimetableRepository, RecentSearchRepository])
+@GenerateMocks(
+    [TimetableRepository, RecentSearchRepository, SearchedRouteRecorder])
 import 'app_router_test.mocks.dart';
 
 void main() {
@@ -47,8 +49,11 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(
       home: BlocProvider(
-        create: (_) => HomeBloc(mockRecentSearchRepository, mockRepository)
-          ..add(HomeEvent.switchRailwayType(selected)),
+        create: (_) => HomeBloc(
+          mockRecentSearchRepository,
+          mockRepository,
+          MockSearchedRouteRecorder(),
+        )..add(HomeEvent.switchRailwayType(selected)),
         child: timetableTabPage(null),
       ),
     ));

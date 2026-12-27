@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_railway_timetable/features/widget_config/data/database/widget_station_database.dart';
@@ -13,15 +14,6 @@ void main() {
   });
 
   tearDown(() async => db.close());
-
-  // MARK: - tableExists
-
-  group('tableExists', () {
-    test('returns true after database is opened (Drift creates tables on open)', () async {
-      final exists = await repo.tableExists();
-      expect(exists, isTrue);
-    });
-  });
 
   // MARK: - initDefaultsIfNeeded
 
@@ -119,6 +111,27 @@ void main() {
       expect(tr[0].name, '七堵');
       expect(tr[1].name, '基隆');
       expect(tr.length, 10);
+    });
+  });
+
+  group('setFront：清單不足上限', () {
+    test('台鐵一站都沒有時不動，不會寫出只有兩站的清單', () async {
+      await repo.setFront(fromName: '高雄', fromId: '4400', toName: '板橋', toId: '1020', system: 'TR');
+
+      expect(await repo.getStations('TR'), isEmpty);
+    });
+
+    test('台鐵少一站（9 站）時也不動', () async {
+      await repo.initDefaultsIfNeeded();
+      await (db.delete(db.widgetStations)
+            ..where((t) => t.system.equals('TR') & t.name.equals('基隆')))
+          .go();
+
+      await repo.setFront(fromName: '高雄', fromId: '4400', toName: '板橋', toId: '1020', system: 'TR');
+
+      expect((await repo.getStations('TR')).map((s) => s.name), [
+        '臺北', '板橋', '桃園', '新竹', '臺中', '臺南', '高雄', '花蓮', '臺東',
+      ]);
     });
   });
 }

@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/router/timetable_search.dart';
+import '../../../../features/timetable/domain/entity/station.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../../../features/timetable/domain/station_list.dart';
+import '../../../../features/widget_config/domain/searched_route_recorder.dart';
 import '../../domain/entity/recent_search.dart';
 import '../../domain/repository/recent_search_repository.dart';
 import 'home_event.dart';
@@ -32,12 +36,14 @@ String _queryDate(String date) => date.replaceAll('/', '-');
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final RecentSearchRepository _recentSearchRepository;
   final TimetableRepository _timetableRepository;
+  final SearchedRouteRecorder _searchedRouteRecorder;
   final DateTime Function() _now;
 
   /// 由殼層提供，這次開 App 期間只有一個。[now] 取得現在的時間，測試時換成固定的時鐘。
   HomeBloc(
     this._recentSearchRepository,
-    this._timetableRepository, {
+    this._timetableRepository,
+    this._searchedRouteRecorder, {
     DateTime Function() now = DateTime.now,
   })  : _now = now,
         super(_initialState(now())) {
@@ -154,6 +160,18 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         destinationName: state.arrivalStation,
         date: _queryDate(state.date),
         time: state.time,
+      ),
+    ));
+    // 不等它做完：桌面小工具的車站順序慢一點更新，不該拖住換頁。
+    unawaited(_searchedRouteRecorder.record(
+      railwayType: state.railwayType,
+      departure: Station(
+        stationId: state.departureStationId,
+        stationName: state.departureStation,
+      ),
+      arrival: Station(
+        stationId: state.arrivalStationId,
+        stationName: state.arrivalStation,
       ),
     ));
   }
