@@ -75,8 +75,7 @@ struct BackendAPIClient {
             departureTime: TaipeiClock.trainTime(dep),
             arrivalTime: TaipeiClock.trainTime(arr),
             trainType: train.trainTypeNameZh ?? "",
-            trainNumber: "#\(train.trainNo)",
-            fare: 0
+            trainNumber: "#\(train.trainNo)"
         )
     }
 

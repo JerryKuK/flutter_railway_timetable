@@ -25,7 +25,6 @@ class WidgetPrefsHSRPrefixTest {
         every { context.getSharedPreferences(any(), any()) } returns prefs
         every { prefs.edit() } returns editor
         every { editor.putString(any(), any()) } returns editor
-        every { editor.remove(any()) } returns editor
     }
 
     @Test
@@ -68,36 +67,6 @@ class WidgetPrefsHSRPrefixTest {
         )
 
         assertEquals("hsr_widget_schedules", keySlot.captured)
-    }
-
-    @Test
-    fun `saveLastError with value writes hsr_widget_last_error key`() {
-        val keySlot = slot<String>()
-        every { editor.putString(capture(keySlot), any()) } returns editor
-
-        WidgetPrefsHSR.saveLastError(context, "查詢失敗，請稍後再試")
-
-        assertEquals("hsr_widget_last_error", keySlot.captured)
-    }
-
-    @Test
-    fun `saveLastError null removes hsr_widget_last_error key`() {
-        val keySlot = slot<String>()
-        every { editor.remove(capture(keySlot)) } returns editor
-
-        WidgetPrefsHSR.saveLastError(context, null)
-
-        assertEquals("hsr_widget_last_error", keySlot.captured)
-    }
-
-    @Test
-    fun `saveLastUpdate writes hsr_widget_last_update key`() {
-        val keySlot = slot<String>()
-        every { editor.putString(capture(keySlot), any()) } returns editor
-
-        WidgetPrefsHSR.saveLastUpdate(context, "10:15")
-
-        assertEquals("hsr_widget_last_update", keySlot.captured)
     }
 
     @Test

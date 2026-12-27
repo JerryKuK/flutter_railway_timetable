@@ -195,22 +195,22 @@ struct BackendTransferTrainsTests {
         #expect(fake.lastQuery == ["from": "0990", "via": "1194", "to": "1050", "date": "2026-12-27", "after": "17:00"])
         #expect(result == [
             TransferTrain(
-                firstLeg: TrainSchedule(departureTime: "17:03", arrivalTime: "17:10", trainType: "區間", trainNumber: "#1227", fare: 0),
+                firstLeg: TrainSchedule(departureTime: "17:03", arrivalTime: "17:10", trainType: "區間", trainNumber: "#1227"),
                 connections: []
             ),
             TransferTrain(
                 firstLeg: TrainSchedule(
                     departureTime: "17:08", arrivalTime: "17:15",
-                    trainType: "自強(3000)(EMU3000 型電車)", trainNumber: "#223", fare: 0
+                    trainType: "自強(3000)(EMU3000 型電車)", trainNumber: "#223"
                 ),
                 connections: [
                     TransferConnection(
-                        secondLeg: TrainSchedule(departureTime: "17:21", arrivalTime: "18:48", trainType: "", trainNumber: "#0667", fare: 0),
+                        secondLeg: TrainSchedule(departureTime: "17:21", arrivalTime: "18:48", trainType: "", trainNumber: "#0667"),
                         transferMinutes: 6,
                         totalMinutes: 100
                     ),
                     TransferConnection(
-                        secondLeg: TrainSchedule(departureTime: "17:46", arrivalTime: "19:13", trainType: "", trainNumber: "#0669", fare: 0),
+                        secondLeg: TrainSchedule(departureTime: "17:46", arrivalTime: "19:13", trainType: "", trainNumber: "#0669"),
                         transferMinutes: 31,
                         totalMinutes: 125
                     ),
@@ -239,9 +239,9 @@ struct BackendTransferTrainsTests {
         #expect(fake.lastQuery == ["from": "1050", "via": "1000", "to": "0990", "date": "2026-12-28"])
         #expect(result == [
             TransferTrain(
-                firstLeg: TrainSchedule(departureTime: "20:00", arrivalTime: "21:39", trainType: "", trainNumber: "#0854", fare: 0),
+                firstLeg: TrainSchedule(departureTime: "20:00", arrivalTime: "21:39", trainType: "", trainNumber: "#0854"),
                 connections: [TransferConnection(
-                    secondLeg: TrainSchedule(departureTime: "21:40", arrivalTime: "21:46", trainType: "區間", trainNumber: "#1268", fare: 0),
+                    secondLeg: TrainSchedule(departureTime: "21:40", arrivalTime: "21:46", trainType: "區間", trainNumber: "#1268"),
                     transferMinutes: 1,
                     totalMinutes: 106
                 )]
@@ -320,8 +320,8 @@ struct BackendDecodeTests {
         """
         let result = try await fetch(.tr, body: body)
         #expect(result == [
-            TrainSchedule(departureTime: "08:30", arrivalTime: "12:05", trainType: "自強(3000)", trainNumber: "#123", fare: 0),
-            TrainSchedule(departureTime: "23:50", arrivalTime: "00:40", trainType: "區間", trainNumber: "#1", fare: 0),
+            TrainSchedule(departureTime: "08:30", arrivalTime: "12:05", trainType: "自強(3000)", trainNumber: "#123"),
+            TrainSchedule(departureTime: "23:50", arrivalTime: "00:40", trainType: "區間", trainNumber: "#1"),
         ])
     }
 
@@ -354,7 +354,7 @@ struct BackendDecodeTests {
         """
         let result = try await fetch(.hsr, body: body)
         #expect(result == [
-            TrainSchedule(departureTime: "09:06", arrivalTime: "11:09", trainType: "", trainNumber: "#617", fare: 0),
+            TrainSchedule(departureTime: "09:06", arrivalTime: "11:09", trainType: "", trainNumber: "#617"),
         ])
     }
 }

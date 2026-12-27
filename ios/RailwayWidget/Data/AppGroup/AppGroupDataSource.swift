@@ -74,7 +74,7 @@ struct AppGroupDataSource {
         return arr.compactMap { d in
             guard let dep = d["dep"], let arr = d["arr"],
                   let type_ = d["type"], let num = d["num"] else { return nil }
-            return TrainSchedule(departureTime: dep, arrivalTime: arr, trainType: type_, trainNumber: num, fare: 0)
+            return TrainSchedule(departureTime: dep, arrivalTime: arr, trainType: type_, trainNumber: num)
         }
     }
 

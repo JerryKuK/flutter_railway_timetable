@@ -24,7 +24,6 @@ class WidgetPrefsTrBackwardCompatTest {
         every { context.getSharedPreferences(any(), any()) } returns prefs
         every { prefs.edit() } returns editor
         every { editor.putString(any(), any()) } returns editor
-        every { editor.remove(any()) } returns editor
     }
 
     @Test
@@ -63,26 +62,6 @@ class WidgetPrefsTrBackwardCompatTest {
         WidgetPrefsTR.saveSchedules(context, listOf(WidgetSchedule("08:00", "10:00", "自強", "#100")))
 
         assertEquals("widget_schedules", keySlot.captured)
-    }
-
-    @Test
-    fun `saveLastError null with default prefix removes widget_last_error key`() {
-        val keySlot = slot<String>()
-        every { editor.remove(capture(keySlot)) } returns editor
-
-        WidgetPrefsTR.saveLastError(context, null)
-
-        assertEquals("widget_last_error", keySlot.captured)
-    }
-
-    @Test
-    fun `saveLastUpdate with default prefix writes widget_last_update key`() {
-        val keySlot = slot<String>()
-        every { editor.putString(capture(keySlot), any()) } returns editor
-
-        WidgetPrefsTR.saveLastUpdate(context, "08:30")
-
-        assertEquals("widget_last_update", keySlot.captured)
     }
 
     @Test

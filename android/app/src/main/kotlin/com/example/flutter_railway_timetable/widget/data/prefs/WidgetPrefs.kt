@@ -82,19 +82,8 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
     fun loadLastError(context: Context): String? =
         prefs(context).getString(keyLastError(), null)
 
-    fun saveLastError(context: Context, error: String?) {
-        prefs(context).edit {
-            if (error != null) putString(keyLastError(), error)
-            else remove(keyLastError())
-        }
-    }
-
     fun loadLastUpdate(context: Context): String =
         prefs(context).getString(keyLastUpdate(), "") ?: ""
-
-    fun saveLastUpdate(context: Context, time: String) {
-        prefs(context).edit { putString(keyLastUpdate(), time) }
-    }
 
     fun loadPickerMode(context: Context): String =
         prefs(context).getString(keyPickerMode(), "home") ?: "home"

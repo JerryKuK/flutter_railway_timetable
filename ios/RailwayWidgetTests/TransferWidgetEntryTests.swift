@@ -36,8 +36,8 @@ struct TransferWidgetEntryTests {
 
     private func journey(trainType: String = "區間", totalMinutes: Int = 130) -> TransferSearchResult {
         .journey(TransferJourney(
-            firstLeg: TrainSchedule(departureTime: "08:15", arrivalTime: "08:52", trainType: trainType, trainNumber: "#171", fare: 0),
-            secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:24", trainType: "", trainNumber: "#0813", fare: 0),
+            firstLeg: TrainSchedule(departureTime: "08:15", arrivalTime: "08:52", trainType: trainType, trainNumber: "#171"),
+            secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:24", trainType: "", trainNumber: "#0813"),
             transferMinutes: 12,
             totalMinutes: totalMinutes,
             serviceDate: "2026-04-27"

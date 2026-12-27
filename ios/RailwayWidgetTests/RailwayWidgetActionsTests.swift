@@ -24,7 +24,7 @@ struct RailwayWidgetActionsTests {
         system: .tr, fromId: "1000", fromName: "臺北", toId: "4400", toName: "高雄"
     )
     private let oldTrain = TrainSchedule(
-        departureTime: "06:00", arrivalTime: "10:00", trainType: "自強", trainNumber: "#101", fare: 0
+        departureTime: "06:00", arrivalTime: "10:00", trainType: "自強", trainNumber: "#101"
     )
 
     // MARK: - 選站
@@ -112,8 +112,8 @@ struct RailwayWidgetActionsTests {
     ]}
     """
     private let found = [
-        TrainSchedule(departureTime: "08:15", arrivalTime: "12:10", trainType: "自強", trainNumber: "#171", fare: 0),
-        TrainSchedule(departureTime: "08:40", arrivalTime: "13:20", trainType: "莒光", trainNumber: "#173", fare: 0),
+        TrainSchedule(departureTime: "08:15", arrivalTime: "12:10", trainType: "自強", trainNumber: "#171"),
+        TrainSchedule(departureTime: "08:40", arrivalTime: "13:20", trainType: "莒光", trainNumber: "#173"),
     ]
 
     @Test("還沒存過路線就查詢：用預設路線查，存下班次與更新時間、清掉錯誤，路線不被寫入", arguments: [
