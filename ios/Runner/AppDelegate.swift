@@ -28,7 +28,9 @@ import WidgetKit
         result(AppDelegate.appGroupContainerURL?.path)
       case "reloadWidget":
         if #available(iOS 14.0, *) {
+          // App 更新了共用車站資料庫裡的順序：台鐵與轉乘的選站畫面要重讀。高鐵的清單固定，刻意不重畫。
           WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
+          WidgetCenter.shared.reloadTimelines(ofKind: "TransferWidget")
         }
         result(nil)
       case "setApiBaseUrl":
