@@ -26,7 +26,7 @@ struct RailwayPalette {
 }
 
 // MARK: - Picker grid layout per system
-private struct PickerLayout {
+struct PickerLayout {
     let chipCount: Int
     let columnCount: Int
     let chipSpacing: CGFloat
