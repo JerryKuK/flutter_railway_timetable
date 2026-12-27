@@ -34,12 +34,13 @@ struct RailwayWidgetActions {
     private var baseUrlStore: ApiBaseUrlStore { ApiBaseUrlStore(suiteName: suiteName) }
 
     /// 取目前路線接下來的班次；成功只寫班次與更新時間，路線不動。
-    /// 等連線時路線改了，就丟掉這次的結果與錯誤。
+    /// 等連線時路線改了、或又按了一次查詢，就丟掉這次的結果與錯誤。
     func refresh() async {
+        let query = store.beginQuery()
         let route = route(in: store.load())
         let outcome = await nextTrains(on: route)
         store.update { state in
-            guard self.route(in: state) == route else { return }
+            guard store.isLatestQuery(query), self.route(in: state) == route else { return }
             switch outcome {
             case .success(let schedules):
                 state.schedules = schedules

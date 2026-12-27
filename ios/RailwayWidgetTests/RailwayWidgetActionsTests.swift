@@ -214,4 +214,90 @@ struct RailwayWidgetActionsTests {
         #expect(store(.tr).load().lastError == nil)
         #expect(store(.tr).load().lastUpdate == "07:00")
     }
+
+    private static let localTrainsJSON = """
+    {"total":2,"trains":[
+      {"train_no":"1","train_type_name_zh":"區間",
+       "departure_time":"2026-12-09T08:05:00+08:00","arrival_time":"2026-12-09T12:00:00+08:00"},
+      {"train_no":"2","train_type_name_zh":"區間",
+       "departure_time":"2026-12-09T08:06:00+08:00","arrival_time":"2026-12-09T12:01:00+08:00"}
+    ]}
+    """
+
+    @Test("同一條路線連按兩次查詢，先按的那次晚回來：丟掉它的結果與錯誤，更新時間是後按那次的", arguments: [200, 500])
+    func refresh_onlyLatestQueryWrites(lateStatus: Int) async {
+        baseUrlStore.save("https://localhost:8443")
+        let first = FakeTransport(status: lateStatus, body: Self.localTrainsJSON)
+        let second = FakeTransport(body: Self.trainsJSON)
+        let threeMinutesLater = now.addingTimeInterval(180)
+
+        await actions(.tr, transport: { request in
+            await RailwayWidgetActions(
+                system: .tr, suiteName: suite, transport: second.send, now: { threeMinutesLater }
+            ).refresh()
+            return try await first.send(request)
+        }).refresh()
+
+        #expect(first.requests.count == 1)
+        #expect(store(.tr).load().schedules == found)
+        #expect(store(.tr).load().lastError == nil)
+        #expect(store(.tr).load().lastUpdate == "08:05")
+    }
+
+    @Test("後按的那次失敗，先按的那次晚回來而且成功：留下後按那次的查詢失敗")
+    func refresh_latestFailureKept() async {
+        baseUrlStore.save("https://localhost:8443")
+        let first = FakeTransport(body: Self.localTrainsJSON)
+
+        await actions(.tr, transport: { request in
+            await self.actions(.tr, transport: { _ in throw URLError(.timedOut) }).refresh()
+            return try await first.send(request)
+        }).refresh()
+
+        #expect(store(.tr).load().schedules.isEmpty)
+        #expect(store(.tr).load().lastError == "ERR_QUERY_FAILED")
+    }
+
+    @Test("後按的那次還在等時，先按的那次先回來：不寫入，等後按的回來才寫")
+    func refresh_staleFailureWhileWaiting() async {
+        baseUrlStore.save("https://localhost:8443")
+        store(.tr).update { $0.schedules = [oldTrain] }
+        let secondStarted = AsyncStream.makeStream(of: Void.self)
+        let secondMayFinish = AsyncStream.makeStream(of: Void.self)
+        let fake = FakeTransport(body: Self.trainsJSON)
+        var second: Task<Void, Never>?
+
+        await actions(.tr, transport: { _ in
+            second = Task {
+                await self.actions(.tr, transport: { request in
+                    secondStarted.continuation.finish()
+                    for await _ in secondMayFinish.stream {}
+                    return try await fake.send(request)
+                }).refresh()
+            }
+            for await _ in secondStarted.stream {}
+            throw URLError(.timedOut)
+        }).refresh()
+        #expect(store(.tr).load().lastError == nil)
+        #expect(store(.tr).load().schedules == [oldTrain])
+
+        secondMayFinish.continuation.finish()
+        await second?.value
+        #expect(store(.tr).load().schedules == found)
+    }
+
+    @Test("等台鐵查詢時查了高鐵：台鐵的結果照常寫入")
+    func refresh_otherSystemQueriedMeanwhile() async {
+        baseUrlStore.save("https://localhost:8443")
+        let tr = FakeTransport(body: Self.localTrainsJSON)
+        let hsr = FakeTransport(body: Self.trainsJSON)
+
+        await actions(.tr, transport: { request in
+            await self.actions(.hsr, transport: hsr.send).refresh()
+            return try await tr.send(request)
+        }).refresh()
+
+        #expect(store(.tr).load().schedules.map(\.trainNumber) == ["#1", "#2"])
+        #expect(store(.hsr).load().schedules == found)
+    }
 }

@@ -8,6 +8,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 internal const val PREFS_NAME = "com.example.flutter_railway_timetable.widget_prefs"
 
@@ -27,6 +28,7 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
     private fun keyLastError() = "${keyPrefix}widget_last_error"
     private fun keyLastUpdate() = "${keyPrefix}widget_last_update"
     private fun keyPickerMode() = "${keyPrefix}widget_picker_mode"
+    private fun keyQueryRequest() = "${keyPrefix}widget_query_request"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -74,6 +76,20 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
                 state.lastUpdate?.let { putString(keyLastUpdate(), it) } ?: remove(keyLastUpdate())
             }
         }
+    }
+
+    // 開始一次查詢：記下它是最後發出的，回傳它的編號。
+    @Synchronized
+    fun beginQuery(context: Context): String {
+        val id = UUID.randomUUID().toString()
+        prefs(context).edit { putString(keyQueryRequest(), id) }
+        return id
+    }
+
+    // 查詢回來後改狀態：只有最後發出的那次可以改，晚回來的舊查詢什麼都不做。
+    @Synchronized
+    fun updateIfLatestQuery(context: Context, queryId: String, change: (RailwayWidgetState) -> RailwayWidgetState) {
+        if (prefs(context).getString(keyQueryRequest(), null) == queryId) update(context, change)
     }
 
     private fun encodeRoute(route: WidgetRoute): String = JSONObject().apply {

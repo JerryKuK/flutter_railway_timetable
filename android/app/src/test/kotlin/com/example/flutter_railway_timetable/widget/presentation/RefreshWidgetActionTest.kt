@@ -12,6 +12,7 @@ import com.example.flutter_railway_timetable.widget.testutil.contextWith
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -186,6 +187,115 @@ class RefreshWidgetActionTest {
         RefreshWidgetAction.executeWith(context, { repository })
 
         assertEquals(RailwayWidgetState(route = keelungToHsinchu, lastUpdate = "08:42"), WidgetPrefsTR.load(context))
+    }
+
+    private val expressTrains = listOf(
+        WidgetSchedule("10:00", "14:00", "自強", "#152"),
+        WidgetSchedule("10:30", "14:30", "自強", "#154"),
+        WidgetSchedule("11:00", "15:00", "自強", "#156"),
+    )
+    private val chuKuangTrains = listOf(
+        WidgetSchedule("10:05", "14:05", "莒光", "#52"),
+        WidgetSchedule("10:35", "14:35", "莒光", "#54"),
+        WidgetSchedule("11:05", "15:05", "莒光", "#56"),
+    )
+
+    // 第一次查詢等後端時先跑完 meanwhile 才回 first；之後的查詢回 later。
+    private fun firstQueryAnswersAfter(
+        meanwhile: suspend () -> Unit,
+        first: () -> List<WidgetSchedule>,
+        later: () -> List<WidgetSchedule>,
+    ) {
+        var calls = 0
+        anyQuery() coAnswers {
+            if (calls++ == 0) {
+                meanwhile()
+                first()
+            } else {
+                later()
+            }
+        }
+    }
+
+    @Test
+    fun `同一條路線連按兩次查詢，先按的那次晚回來：留下後按那次的班次與更新時間`() = runBlocking {
+        firstQueryAnswersAfter(
+            meanwhile = { RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 09:45:00") }) },
+            first = { expressTrains },
+            later = { chuKuangTrains },
+        )
+
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 09:41:00") })
+
+        assertEquals(RailwayWidgetState(schedules = chuKuangTrains, lastUpdate = "09:45"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `連按兩次查詢，先按的那次晚回來而且失敗：錯誤不寫入，後按那次的班次留著`() = runBlocking {
+        firstQueryAnswersAfter(
+            meanwhile = { RefreshWidgetAction.executeWith(context, { repository }) },
+            first = { throw RuntimeException("HTTP 503") },
+            later = { chuKuangTrains },
+        )
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        assertEquals(chuKuangTrains, WidgetPrefsTR.load(context).schedules)
+        assertNull(WidgetPrefsTR.load(context).lastError)
+    }
+
+    @Test
+    fun `後按的那次失敗，先按的那次晚回來而且成功：留下後按那次的查詢失敗`() = runBlocking {
+        firstQueryAnswersAfter(
+            meanwhile = { RefreshWidgetAction.executeWith(context, { repository }) },
+            first = { expressTrains },
+            later = { throw RuntimeException("HTTP 503") },
+        )
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        assertEquals(RailwayWidgetState(lastError = "ERR_QUERY_FAILED"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `後按的那次還在等時，先按的那次先回來：不寫入，等後按的回來才寫`() = runBlocking {
+        WidgetPrefsTR.update(context) { it.copy(lastUpdate = "08:42") }
+        val secondStarted = CompletableDeferred<Unit>()
+        val secondMayFinish = CompletableDeferred<Unit>()
+        var calls = 0
+        anyQuery() coAnswers {
+            if (calls++ == 0) {
+                secondStarted.await()
+                throw RuntimeException("HTTP 503")
+            } else {
+                secondStarted.complete(Unit)
+                secondMayFinish.await()
+                chuKuangTrains
+            }
+        }
+
+        val first = launch(start = CoroutineStart.UNDISPATCHED) { RefreshWidgetAction.executeWith(context, { repository }) }
+        val second = launch(start = CoroutineStart.UNDISPATCHED) { RefreshWidgetAction.executeWith(context, { repository }) }
+        first.join()
+        assertEquals(RailwayWidgetState(lastUpdate = "08:42"), WidgetPrefsTR.load(context))
+
+        secondMayFinish.complete(Unit)
+        second.join()
+        assertEquals(chuKuangTrains, WidgetPrefsTR.load(context).schedules)
+    }
+
+    @Test
+    fun `等台鐵查詢時查了高鐵：台鐵的結果照常寫入`() = runBlocking {
+        firstQueryAnswersAfter(
+            meanwhile = { HSRRefreshWidgetAction.executeWith(context, { repository }) },
+            first = { expressTrains },
+            later = { chuKuangTrains },
+        )
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        assertEquals(expressTrains, WidgetPrefsTR.load(context).schedules)
+        assertEquals(chuKuangTrains, WidgetPrefsHSR.load(context).schedules)
     }
 
     @Test
