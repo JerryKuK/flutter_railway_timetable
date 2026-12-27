@@ -10,10 +10,15 @@ struct BackendAPIClient {
     /// 網路層：測試時傳入假的實作，預設是共用的 URLSession。
     typealias Transport = (URLRequest) async throws -> (Data, URLResponse)
 
+    /// 正式的網路層：共用的 URLSession。
+    static func urlSession(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        try await URLSession.shared.data(for: request)
+    }
+
     private let baseURL: String
     private let transport: Transport
 
-    init(baseURL: String, transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
+    init(baseURL: String, transport: @escaping Transport = BackendAPIClient.urlSession) {
         self.baseURL = baseURL
         self.transport = transport
     }

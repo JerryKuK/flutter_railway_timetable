@@ -27,7 +27,7 @@ struct RailwayWidgetEntryTests {
         let entry = RailwayWidgetEntry.hsrPlaceholder
         #expect(entry.route.system == .hsr)
         #expect(entry.schedules.isEmpty)
-        #expect(entry.pickerMode == "none")
+        #expect(entry.pickerMode == nil)
         #expect(entry.lastError == nil)
     }
 
@@ -36,7 +36,7 @@ struct RailwayWidgetEntryTests {
     private func entry(lastError: String?) -> RailwayWidgetEntry {
         let p = RailwayWidgetEntry.trPlaceholder
         return RailwayWidgetEntry(
-            date: p.date, route: p.route, schedules: [], pickerMode: "none",
+            date: p.date, route: p.route, schedules: [], pickerMode: nil,
             lastError: lastError, pickerStations: [], lastUpdate: nil
         )
     }

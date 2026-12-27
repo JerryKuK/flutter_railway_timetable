@@ -112,6 +112,7 @@
 				Presentation/Entry/RailwayWidgetEntry.swift,
 				Presentation/Entry/TransferWidgetEntry.swift,
 				"Presentation/Entry/WidgetErrorCode+Message.swift",
+				Presentation/Intent/RailwayWidgetActions.swift,
 				Presentation/Intent/TransferWidgetActions.swift,
 			);
 			target = C407A3DD2FB45ABE00C9644F /* RailwayWidgetTests */;

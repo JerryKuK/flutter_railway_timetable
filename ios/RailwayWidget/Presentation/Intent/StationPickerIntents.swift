@@ -7,10 +7,12 @@ struct ShowPickerIntent: AppIntent {
     @Parameter(title: "Mode") var mode: String  // "from" or "to"
 
     init() { self.mode = "from" }
-    init(mode: String) { self.mode = mode }
+    init(mode: StationPickerMode) { self.mode = mode.rawValue }
 
     func perform() async throws -> some IntentResult {
-        AppGroupDataSource(system: .tr).savePickerMode(mode)
+        if let mode = StationPickerMode(rawValue: mode) {
+            RailwayWidgetActions(system: .tr).openPicker(mode)
+        }
         WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
         return .result()
     }
@@ -29,22 +31,7 @@ struct SelectStationIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        let ds = AppGroupDataSource(system: .tr)
-        let mode = ds.loadPickerMode()
-        let current = ds.loadRoute() ?? RailwayWidgetEntry.trPlaceholderRoute
-
-        let updated: WidgetRoute
-        if mode == "from" {
-            updated = WidgetRoute(system: current.system,
-                                  fromId: stationId, fromName: stationName,
-                                  toId: current.toId, toName: current.toName)
-        } else {
-            updated = WidgetRoute(system: current.system,
-                                  fromId: current.fromId, fromName: current.fromName,
-                                  toId: stationId, toName: stationName)
-        }
-        ds.changeRoute(to: updated)
-        ds.savePickerMode("none")
+        RailwayWidgetActions(system: .tr).selectStation(id: stationId, name: stationName)
         WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
         return .result()
     }
@@ -55,7 +42,7 @@ struct DismissPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "關閉選站（台鐵）"
 
     func perform() async throws -> some IntentResult {
-        AppGroupDataSource(system: .tr).savePickerMode("none")
+        RailwayWidgetActions(system: .tr).closePicker()
         WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
         return .result()
     }

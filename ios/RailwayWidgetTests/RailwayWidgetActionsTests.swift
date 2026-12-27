@@ -1,0 +1,201 @@
+import Testing
+import Foundation
+
+@Suite("台鐵／高鐵小工具的操作：操作結束後存下的狀態")
+struct RailwayWidgetActionsTests {
+
+    // 每個測試用獨立的 suite，互不影響。
+    private let suite = "test.\(UUID().uuidString)"
+    private func store(_ system: RailwaySystem) -> AppGroupDataSource {
+        AppGroupDataSource(system: system, suiteName: suite)
+    }
+
+    // 2026-12-09 08:02 台北時間
+    private let now = ISO8601DateFormatter().date(from: "2026-12-09T08:02:00+08:00")!
+
+    private func actions(
+        _ system: RailwaySystem,
+        transport: @escaping BackendAPIClient.Transport = { _ in throw URLError(.notConnectedToInternet) }
+    ) -> RailwayWidgetActions {
+        RailwayWidgetActions(system: system, suiteName: suite, transport: transport, now: { now })
+    }
+
+    private let taipeiToKaohsiung = WidgetRoute(
+        system: .tr, fromId: "1000", fromName: "臺北", toId: "4400", toName: "高雄"
+    )
+    private let oldTrain = TrainSchedule(
+        departureTime: "06:00", arrivalTime: "10:00", trainType: "自強", trainNumber: "#101", fare: 0
+    )
+
+    // MARK: - 選站
+
+    @Test("開選站畫面：記下正在選的是出發站還是到達站")
+    func openPicker() {
+        actions(.tr).openPicker(.from)
+        #expect(store(.tr).loadPickerMode() == .from)
+
+        actions(.tr).openPicker(.to)
+        #expect(store(.tr).loadPickerMode() == .to)
+    }
+
+    @Test("關選站畫面：路線與班次都不變")
+    func closePicker() {
+        store(.tr).saveRoute(taipeiToKaohsiung)
+        store(.tr).saveSchedules([oldTrain])
+        actions(.tr).openPicker(.from)
+
+        actions(.tr).closePicker()
+
+        #expect(store(.tr).loadPickerMode() == nil)
+        #expect(store(.tr).loadRoute() == taipeiToKaohsiung)
+        #expect(store(.tr).loadSchedules() == [oldTrain])
+    }
+
+    @Test("選出發站：換掉出發站、到達站不變，清空舊路線的班次並關閉選站畫面；錯誤與更新時間不動")
+    func selectDeparture() {
+        store(.tr).saveRoute(taipeiToKaohsiung)
+        store(.tr).saveSchedules([oldTrain])
+        store(.tr).saveLastUpdate("07:00")
+        store(.tr).saveLastError("ERR_TEST")
+        actions(.tr).openPicker(.from)
+
+        actions(.tr).selectStation(id: "3300", name: "臺中")
+
+        #expect(store(.tr).loadRoute() == WidgetRoute(
+            system: .tr, fromId: "3300", fromName: "臺中", toId: "4400", toName: "高雄"
+        ))
+        #expect(store(.tr).loadSchedules().isEmpty)
+        #expect(store(.tr).loadPickerMode() == nil)
+        #expect(store(.tr).loadLastUpdate() == "07:00")
+        #expect(store(.tr).loadLastError() == "ERR_TEST")
+    }
+
+    @Test("高鐵還沒存過路線時選到達站：從預設路線換掉到達站，台鐵的資料不受影響")
+    func selectArrival_fromDefaultRoute() {
+        store(.tr).saveRoute(taipeiToKaohsiung)
+        actions(.tr).openPicker(.from)
+        actions(.hsr).openPicker(.to)
+
+        actions(.hsr).selectStation(id: "1040", name: "臺中")
+
+        #expect(store(.hsr).loadRoute() == WidgetRoute(
+            system: .hsr, fromId: "1000", fromName: "臺北", toId: "1040", toName: "臺中"
+        ))
+        #expect(store(.hsr).loadPickerMode() == nil)
+        #expect(store(.tr).loadRoute() == taipeiToKaohsiung)
+        #expect(store(.tr).loadPickerMode() == .from)
+    }
+
+    @Test("選站畫面已經關著才到的選站：什麼都不做")
+    func selectAfterClosed() {
+        store(.tr).saveRoute(taipeiToKaohsiung)
+        store(.tr).saveSchedules([oldTrain])
+        actions(.tr).openPicker(.from)
+        actions(.tr).closePicker()
+
+        actions(.tr).selectStation(id: "3300", name: "臺中")
+
+        #expect(store(.tr).loadRoute() == taipeiToKaohsiung)
+        #expect(store(.tr).loadSchedules() == [oldTrain])
+    }
+
+    // MARK: - 查詢
+
+    private var baseUrlStore: ApiBaseUrlStore { ApiBaseUrlStore(suiteName: suite) }
+
+    private static let trainsJSON = """
+    {"total":2,"trains":[
+      {"train_no":"171","train_type_name_zh":"自強",
+       "departure_time":"2026-12-09T08:15:00+08:00","arrival_time":"2026-12-09T12:10:00+08:00"},
+      {"train_no":"173","train_type_name_zh":"莒光",
+       "departure_time":"2026-12-09T08:40:00+08:00","arrival_time":"2026-12-09T13:20:00+08:00"}
+    ]}
+    """
+    private let found = [
+        TrainSchedule(departureTime: "08:15", arrivalTime: "12:10", trainType: "自強", trainNumber: "#171", fare: 0),
+        TrainSchedule(departureTime: "08:40", arrivalTime: "13:20", trainType: "莒光", trainNumber: "#173", fare: 0),
+    ]
+
+    @Test("還沒存過路線就查詢：用預設路線查，存下班次與更新時間、清掉錯誤，路線不被寫入", arguments: [
+        (RailwaySystem.tr, "/api/v1/tra/timetable", "4400"),
+        (RailwaySystem.hsr, "/api/v1/thsr/timetable", "1070"),
+    ])
+    func refresh_defaultRoute(system: RailwaySystem, path: String, defaultArrivalId: String) async {
+        baseUrlStore.save("https://localhost:8443")
+        store(system).saveLastError("ERR_TEST")
+        let fake = FakeTransport(body: Self.trainsJSON)
+
+        await actions(system, transport: fake.send).refresh()
+
+        #expect(fake.requests.map { $0.url?.path } == [path])
+        #expect(fake.lastQuery == [
+            "from": "1000", "to": defaultArrivalId, "date": "2026-12-09", "after": "08:02", "per_page": "2",
+        ])
+        #expect(store(system).loadSchedules() == found)
+        #expect(store(system).loadLastUpdate() == "08:02")
+        #expect(store(system).loadLastError() == nil)
+        #expect(store(system).loadRoute() == nil)
+    }
+
+    @Test("高鐵存過路線時查詢：用存的路線打高鐵的端點，台鐵的資料不受影響")
+    func refresh_hsrStoredRoute() async {
+        baseUrlStore.save("https://localhost:8443")
+        let route = WidgetRoute(system: .hsr, fromId: "0990", fromName: "南港", toId: "1040", toName: "臺中")
+        store(.hsr).saveRoute(route)
+        let fake = FakeTransport(body: Self.trainsJSON)
+
+        await actions(.hsr, transport: fake.send).refresh()
+
+        #expect(fake.requests.map { $0.url?.path } == ["/api/v1/thsr/timetable"])
+        #expect(fake.lastQuery == ["from": "0990", "to": "1040", "date": "2026-12-09", "after": "08:02", "per_page": "2"])
+        #expect(store(.hsr).loadSchedules() == found)
+        #expect(store(.hsr).loadLastUpdate() == "08:02")
+        #expect(store(.hsr).loadRoute() == route)
+        #expect(store(.tr).loadSchedules().isEmpty)
+        #expect(store(.tr).loadLastUpdate() == nil)
+    }
+
+    @Test("尚未提供與查詢失敗：記下錯誤碼、清空班次，更新時間不變", arguments: [
+        (404, "ERR_DATE_UNAVAILABLE"), (500, "ERR_HTTP_500"),
+    ])
+    func refresh_failure(status: Int, code: String) async {
+        baseUrlStore.save("https://localhost:8443")
+        store(.tr).saveSchedules([oldTrain])
+        store(.tr).saveLastUpdate("07:00")
+
+        await actions(.tr, transport: FakeTransport(status: status, body: "{}").send).refresh()
+
+        #expect(store(.tr).loadLastError() == code)
+        #expect(store(.tr).loadSchedules().isEmpty)
+        #expect(store(.tr).loadLastUpdate() == "07:00")
+    }
+
+    @Test("沒有後端網址：記下錯誤碼且不發請求")
+    func refresh_noBaseUrl() async {
+        let fake = FakeTransport(body: Self.trainsJSON)
+
+        await actions(.hsr, transport: fake.send).refresh()
+
+        #expect(fake.requests.isEmpty)
+        #expect(store(.hsr).loadLastError() == "ERR_NO_BASE_URL")
+    }
+
+    @Test("等連線時換了車站：丟掉這次的結果與錯誤，路線是新的", arguments: [200, 500])
+    func refresh_routeChangedMeanwhile(status: Int) async {
+        baseUrlStore.save("https://localhost:8443")
+        store(.tr).saveRoute(taipeiToKaohsiung)
+        store(.tr).saveLastUpdate("07:00")
+        let fake = FakeTransport(status: status, body: Self.trainsJSON)
+        let newRoute = WidgetRoute(system: .tr, fromId: "1000", fromName: "臺北", toId: "3300", toName: "臺中")
+
+        await actions(.tr, transport: { request in
+            store(.tr).changeRoute(to: newRoute)
+            return try await fake.send(request)
+        }).refresh()
+
+        #expect(store(.tr).loadRoute() == newRoute)
+        #expect(store(.tr).loadSchedules().isEmpty)
+        #expect(store(.tr).loadLastError() == nil)
+        #expect(store(.tr).loadLastUpdate() == "07:00")
+    }
+}

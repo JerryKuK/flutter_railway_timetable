@@ -602,9 +602,9 @@ struct TransferWidgetActionsTests {
         let tr = AppGroupDataSource(system: .tr, suiteName: suite)
         let hsr = AppGroupDataSource(system: .hsr, suiteName: suite)
         tr.saveRoute(RailwayWidgetEntry.trPlaceholderRoute)
-        tr.savePickerMode("from")
+        tr.savePickerMode(.from)
         hsr.saveRoute(RailwayWidgetEntry.hsrPlaceholderRoute)
-        hsr.savePickerMode("to")
+        hsr.savePickerMode(.to)
         baseUrlStore.save("https://localhost:8443")
         let keysBefore = Set(defaults.persistentDomain(forName: suite)!.keys)
 
@@ -629,8 +629,8 @@ struct TransferWidgetActionsTests {
         #expect(!added.isEmpty)
         #expect(added.allSatisfy { $0.hasPrefix("transfer_widget_") })
         #expect(tr.loadRoute() == RailwayWidgetEntry.trPlaceholderRoute)
-        #expect(tr.loadPickerMode() == "from")
+        #expect(tr.loadPickerMode() == .from)
         #expect(hsr.loadRoute() == RailwayWidgetEntry.hsrPlaceholderRoute)
-        #expect(hsr.loadPickerMode() == "to")
+        #expect(hsr.loadPickerMode() == .to)
     }
 }

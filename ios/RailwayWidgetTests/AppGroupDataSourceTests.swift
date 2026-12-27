@@ -35,7 +35,7 @@ struct AppGroupDataSourceTests {
         let suite = freshSuite()
         let ds = AppGroupDataSource(system: .tr, suiteName: suite)
 
-        ds.savePickerMode("from")
+        ds.savePickerMode(.from)
         ds.saveSchedules([
             TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
                           trainType: "自強", trainNumber: "#171", fare: 0)
@@ -137,7 +137,7 @@ struct AppGroupDataSourceTests {
 
     // MARK: - saveRefreshResult / saveRefreshError batch invariants
 
-    @Test("saveRefreshResult writes route + schedules + lastUpdate and clears lastError")
+    @Test("saveRefreshResult writes schedules + lastUpdate, clears lastError, and leaves the route alone")
     func saveRefreshResult_writesAllFieldsAndClearsError() throws {
         let suite = freshSuite()
         let ds = AppGroupDataSource(system: .tr, suiteName: suite)
@@ -145,9 +145,9 @@ struct AppGroupDataSourceTests {
         ds.saveLastError("OLD_ERROR")
         let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
                                        trainType: "自強", trainNumber: "#171", fare: 0)]
-        ds.saveRefreshResult(route: sampleTRRoute, schedules: schedules, lastUpdate: "09:15")
+        ds.saveRefreshResult(schedules: schedules, lastUpdate: "09:15")
 
-        #expect(ds.loadRoute() == sampleTRRoute)
+        #expect(ds.loadRoute() == nil, "查詢結果不寫路線")
         #expect(ds.loadSchedules().first?.trainNumber == "#171")
         #expect(ds.loadLastUpdate() == "09:15")
         #expect(ds.loadLastError() == nil, "lastError must be cleared after a successful refresh")
@@ -160,7 +160,8 @@ struct AppGroupDataSourceTests {
 
         let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
                                        trainType: "自強", trainNumber: "#171", fare: 0)]
-        ds.saveRefreshResult(route: sampleTRRoute, schedules: schedules, lastUpdate: "08:00")
+        ds.saveRoute(sampleTRRoute)
+        ds.saveRefreshResult(schedules: schedules, lastUpdate: "08:00")
         ds.saveRefreshError("ERR_TEST")
 
         #expect(ds.loadLastUpdate() == "08:00", "lastUpdate must survive a failed refresh")
@@ -177,7 +178,8 @@ struct AppGroupDataSourceTests {
         let ds = AppGroupDataSource(system: .tr, suiteName: suite)
         let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
                                        trainType: "自強", trainNumber: "#171", fare: 0)]
-        ds.saveRefreshResult(route: sampleTRRoute, schedules: schedules, lastUpdate: "08:00")
+        ds.saveRoute(sampleTRRoute)
+        ds.saveRefreshResult(schedules: schedules, lastUpdate: "08:00")
         let toTaichung = WidgetRoute(system: .tr, fromId: "1000", fromName: "臺北", toId: "3300", toName: "臺中")
 
         ds.changeRoute(to: toTaichung)
@@ -199,5 +201,36 @@ struct AppGroupDataSourceTests {
 
         #expect(ds.loadRoute() == toTaichung)
         #expect(ds.loadLastError() == "ERR_TEST", "換車站不清上次的錯誤，與 Android 相同")
+    }
+
+    // MARK: - 選站模式
+
+    @Test("選站模式存進去的字串不變：from、to，關著是 none")
+    func pickerMode_storedStrings() {
+        let suite = freshSuite()
+        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
+        let d = UserDefaults(suiteName: suite)
+
+        ds.savePickerMode(.from)
+        #expect(d?.string(forKey: "tr_widget_picker_mode") == "from")
+        #expect(ds.loadPickerMode() == .from)
+
+        ds.savePickerMode(.to)
+        #expect(d?.string(forKey: "tr_widget_picker_mode") == "to")
+        #expect(ds.loadPickerMode() == .to)
+
+        ds.savePickerMode(nil)
+        #expect(d?.string(forKey: "tr_widget_picker_mode") == "none")
+        #expect(ds.loadPickerMode() == nil)
+    }
+
+    @Test("沒存過或存的是認不得的字串：選站畫面是關著的")
+    func pickerMode_unknownIsClosed() {
+        let suite = freshSuite()
+        let ds = AppGroupDataSource(system: .hsr, suiteName: suite)
+        #expect(ds.loadPickerMode() == nil)
+
+        UserDefaults(suiteName: suite)?.set("sideways", forKey: "hsr_widget_picker_mode")
+        #expect(ds.loadPickerMode() == nil)
     }
 }
