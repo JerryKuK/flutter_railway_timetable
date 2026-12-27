@@ -15,6 +15,13 @@ import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.util.UUID
+
+// 向後端發出的請求有兩種：取班次、取轉乘站清單。
+enum class TransferRequestKind { JOURNEY, TRANSFER_STATIONS }
+
+// 發出的一次請求：哪一種、編號多少。
+data class TransferRequest(val kind: TransferRequestKind, val id: String)
 
 // 轉乘小工具的狀態，與台鐵、高鐵存在同一個檔案，key 一律以 transfer_widget_ 開頭（ADR-0005）。
 object TransferWidgetPrefs {
@@ -27,8 +34,6 @@ object TransferWidgetPrefs {
     private const val KEY_LAST_ERROR = "transfer_widget_last_error"
     private const val KEY_UPDATED_AT = "transfer_widget_updated_at"
     private const val KEY_IN_ROUTE_SETUP = "transfer_widget_in_route_setup"
-    private const val KEY_JOURNEY_REQUEST = "transfer_widget_journey_request"
-    private const val KEY_TRANSFER_STATIONS_REQUEST = "transfer_widget_transfer_stations_request"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -49,8 +54,6 @@ object TransferWidgetPrefs {
             error = prefs.getString(KEY_LAST_ERROR, null),
             updatedAt = prefs.getString(KEY_UPDATED_AT, null),
             isInRouteSetup = prefs.getBoolean(KEY_IN_ROUTE_SETUP, false),
-            journeyRequestId = prefs.getString(KEY_JOURNEY_REQUEST, null),
-            transferStationsRequestId = prefs.getString(KEY_TRANSFER_STATIONS_REQUEST, null),
         )
     }
 
@@ -69,8 +72,6 @@ object TransferWidgetPrefs {
             putString(KEY_LAST_ERROR, state.error)
             putString(KEY_UPDATED_AT, state.updatedAt)
             putBoolean(KEY_IN_ROUTE_SETUP, state.isInRouteSetup)
-            putString(KEY_JOURNEY_REQUEST, state.journeyRequestId)
-            putString(KEY_TRANSFER_STATIONS_REQUEST, state.transferStationsRequestId)
         }
     }
 
@@ -78,6 +79,31 @@ object TransferWidgetPrefs {
     @Synchronized
     fun update(context: Context, change: (TransferWidgetState) -> TransferWidgetState) =
         save(context, change(load(context)))
+
+    // 每一種請求各記下最後一次發出的編號；它不屬於狀態，改狀態時不會動到。
+    private val TransferRequestKind.key
+        get() = when (this) {
+            TransferRequestKind.JOURNEY -> "transfer_widget_journey_request"
+            TransferRequestKind.TRANSFER_STATIONS -> "transfer_widget_transfer_stations_request"
+        }
+
+    // 開始一次向後端的請求：記下它是這一種裡最後發出的。
+    @Synchronized
+    fun beginRequest(context: Context, kind: TransferRequestKind): TransferRequest {
+        val request = TransferRequest(kind, UUID.randomUUID().toString())
+        prefs(context).edit { putString(kind.key, request.id) }
+        return request
+    }
+
+    // 請求回來後改狀態：只有這一種裡最後發出的可以改，晚回來的舊請求什麼都不做。
+    @Synchronized
+    fun updateIfLatest(
+        context: Context,
+        request: TransferRequest,
+        change: (TransferWidgetState) -> TransferWidgetState,
+    ) {
+        if (prefs(context).getString(request.kind.key, null) == request.id) update(context, change)
+    }
 
     // JSONObject.put 遇到 null 值不寫入該欄位，讀回時就是還沒選。
     private fun encodeRoute(route: TransferRoute): String = JSONObject()

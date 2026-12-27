@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import com.example.flutter_railway_timetable.widget.data.prefs.TransferWidgetPrefs
 
 // 班次畫面的「設定」。
 class TransferShowRouteSetupAction : ActionCallback {
@@ -14,13 +13,6 @@ class TransferShowRouteSetupAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
-        applyShowRouteSetup(context)
-        redrawTransferWidget(context, glanceId)
-    }
-
-    companion object {
-        fun applyShowRouteSetup(context: Context) {
-            TransferWidgetPrefs.update(context) { it.copy(isInRouteSetup = true) }
-        }
+        transferWidgetActions(context, glanceId).openRouteSetup()
     }
 }
