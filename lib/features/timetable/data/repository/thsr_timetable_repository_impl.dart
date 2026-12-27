@@ -46,6 +46,7 @@ class ThsrTimetableRepositoryImpl implements ThsrTimetableRepository {
         .map((dto) => Station(
               stationId: dto.stationId,
               stationName: dto.nameZh.replaceAll('台', '臺'),
+              city: dto.city,
             ))
         .toList();
     return _cachedStations!;

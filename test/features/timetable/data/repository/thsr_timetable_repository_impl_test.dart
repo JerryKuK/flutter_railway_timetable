@@ -160,27 +160,26 @@ void main() {
   });
 
   group('ThsrTimetableRepositoryImpl.getStations', () {
-    test('車站的代碼與中文站名來自後端，站名的「台」換成「臺」，沒有縣市', () async {
+    test('車站的代碼、中文站名與縣市來自後端，站名的「台」換成「臺」', () async {
       when(mockApiService.getStations()).thenAnswer(
         (_) async => const ThsrStationsResponseDto(stations: [
-          ThsrStationDto(stationId: '1000', nameZh: '台北'),
-          ThsrStationDto(stationId: '1070', nameZh: '左營'),
+          ThsrStationDto(stationId: '1000', nameZh: '台北', city: '臺北市'),
+          ThsrStationDto(stationId: '1070', nameZh: '左營', city: '高雄市'),
         ]),
       );
 
       final result = await repository.getStations();
 
       expect(result, const [
-        Station(stationId: '1000', stationName: '臺北'),
-        Station(stationId: '1070', stationName: '左營'),
+        Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
+        Station(stationId: '1070', stationName: '左營', city: '高雄市'),
       ]);
-      expect(result.every((s) => s.city.isEmpty), isTrue);
     });
 
     test('第二次呼叫用記憶體快取，不再打後端', () async {
       when(mockApiService.getStations()).thenAnswer(
         (_) async => const ThsrStationsResponseDto(stations: [
-          ThsrStationDto(stationId: '1000', nameZh: '台北'),
+          ThsrStationDto(stationId: '1000', nameZh: '台北', city: '臺北市'),
         ]),
       );
 
