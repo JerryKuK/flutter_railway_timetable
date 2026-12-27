@@ -5,6 +5,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
 import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.presentation.RailwayGlanceWidget
+import com.example.flutter_railway_timetable.widget.presentation.TransferRailwayGlanceWidget
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -33,10 +34,8 @@ class MainActivity : FlutterActivity() {
                         result.success(dbDir.absolutePath)
                     }
 
-                    // TR-only: bumps every TR widget's STATIONS_VERSION_KEY so its
-                    // picker re-queries Drift after the user picks new from/to stations
-                    // on the home page. HSR widget intentionally not reloaded — its
-                    // picker is a fixed 12-station N→S list, no Flutter-side sync.
+                    // 旅客在首頁查詢後，App 更新了共用車站資料庫裡的順序：改動台鐵與轉乘小工具的
+                    // STATIONS_VERSION_KEY，讓選站畫面重讀。高鐵的清單固定由北到南 12 站，刻意不重畫。
                     "reloadWidget" -> {
                         lifecycleScope.launch(Dispatchers.IO) {
                             try {
@@ -48,6 +47,13 @@ class MainActivity : FlutterActivity() {
                                         prefs[RailwayGlanceWidget.STATIONS_VERSION_KEY] = now
                                     }
                                     RailwayGlanceWidget().update(applicationContext, gid)
+                                }
+
+                                for (gid in manager.getGlanceIds(TransferRailwayGlanceWidget::class.java)) {
+                                    updateAppWidgetState(applicationContext, gid) { prefs ->
+                                        prefs[TransferRailwayGlanceWidget.STATIONS_VERSION_KEY] = now
+                                    }
+                                    TransferRailwayGlanceWidget().update(applicationContext, gid)
                                 }
 
                                 runOnUiThread { result.success(null) }

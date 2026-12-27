@@ -28,8 +28,11 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
+            val glanceState = currentState<Preferences>()
             // 讀 VERSION_KEY 讓操作後的 redrawTransferWidget 觸發重新組合。
-            currentState<Preferences>()[VERSION_KEY]
+            glanceState[VERSION_KEY]
+            // App 更新共用車站資料庫後由 MainActivity 的 reloadWidget 改動，開著的選站畫面才會重讀。
+            val stationsVersion = glanceState[STATIONS_VERSION_KEY] ?: 0L
             val state = TransferWidgetPrefs.load(context)
 
             when (val screen = transferScreen(state)) {
@@ -39,7 +42,7 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
                     stations = selectableStations(
                         state.route,
                         screen.system,
-                        pickerStations(context, screen.system.name)
+                        pickerStations(context, screen.system.name, stationsVersion)
                     ),
                     selectStationAction = { station ->
                         actionRunCallback<TransferSelectStationAction>(
@@ -100,6 +103,7 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
 
     companion object {
         val VERSION_KEY = longPreferencesKey("transfer_widget_version")
+        val STATIONS_VERSION_KEY = longPreferencesKey("transfer_widget_stations_version")
     }
 }
 
@@ -108,10 +112,15 @@ private fun showPickerAction(picker: TransferPicker) =
         actionParametersOf(ActionKeys.mode to picker.name)
     )
 
-// 選站畫面每次開啟都重讀共用車站資料庫。key(system) 讓換鐵路系統時不會殘留另一個系統的車站。
+// 選站畫面每次開啟、以及 stationsVersion 改變時，都重讀共用車站資料庫。
+// key(system) 讓換鐵路系統時不會殘留另一個系統的車站。
 @Composable
-private fun pickerStations(context: Context, system: String): List<PickerStation> = key(system) {
-    val stations by produceState(PickerStationDefaults.stations(system)) {
+private fun pickerStations(
+    context: Context,
+    system: String,
+    stationsVersion: Long,
+): List<PickerStation> = key(system) {
+    val stations by produceState(PickerStationDefaults.stations(system), stationsVersion) {
         value = GetPickerStationsUseCase(WidgetStationRepositoryImpl(context)).execute(system)
     }
     stations
