@@ -84,17 +84,13 @@ data class TransferWidgetState(
     val updatedAt: String? = null,
     // 按了「設定」還沒按「顯示班次」；這段期間不取班次。
     val isInRouteSetup: Boolean = false,
-    // 最後一次發出、還在等的取班次與取轉乘站清單；只有它可以寫回結果，寫完清成 null。
-    val journeyRequestId: String? = null,
-    val transferStationsRequestId: String? = null,
 ) {
-    // 換路線：關掉選站畫面，並清掉屬於舊路線的結果、錯誤與還在等的取班次；路線不完整就離開路線設定。
+    // 換路線：關掉選站畫面，並清掉屬於舊路線的結果與錯誤；路線不完整就離開路線設定。
     fun withRoute(route: TransferRoute) = copy(
         route = route,
         picker = null,
         result = null,
         error = null,
-        journeyRequestId = null,
         isInRouteSetup = isInRouteSetup && route.isComplete,
     )
 }
