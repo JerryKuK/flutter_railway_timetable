@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../core/domain/entity/train.dart';
 import '../../../../core/theme/railway_theme.dart';
-import '../../../timetable/domain/entity/train.dart';
 import '../../domain/entity/transfer_first_leg.dart';
 import '../../domain/entity/transfer_query.dart';
 

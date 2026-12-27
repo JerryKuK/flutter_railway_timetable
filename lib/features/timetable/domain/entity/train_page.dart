@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'train.dart';
+import '../../../../core/domain/entity/train.dart';
 
 part 'train_page.freezed.dart';
 

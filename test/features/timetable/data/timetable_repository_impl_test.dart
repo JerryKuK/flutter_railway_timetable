@@ -2,6 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:flutter_railway_timetable/core/domain/entity/train.dart';
+import 'package:flutter_railway_timetable/core/domain/exception/timetable_date_unavailable_exception.dart';
+import 'package:flutter_railway_timetable/core/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/core/network/timetable_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart';
@@ -9,9 +12,6 @@ import 'package:flutter_railway_timetable/features/timetable/data/datasource/tra
 import 'package:flutter_railway_timetable/features/timetable/data/dto/station_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/repository/timetable_repository_impl.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
-import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
-import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
-import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 
 @GenerateMocks([TraApiService, ThsrApiService])
 import 'timetable_repository_impl_test.mocks.dart';

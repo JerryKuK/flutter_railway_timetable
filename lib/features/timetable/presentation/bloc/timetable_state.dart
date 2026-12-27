@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
-import '../../domain/entity/train.dart';
+import '../../../../core/domain/entity/train.dart';
 
 part 'timetable_state.freezed.dart';
 

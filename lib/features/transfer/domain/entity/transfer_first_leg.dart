@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import '../../../timetable/domain/entity/train.dart';
+import '../../../../core/domain/entity/train.dart';
 
 part 'transfer_first_leg.freezed.dart';
 

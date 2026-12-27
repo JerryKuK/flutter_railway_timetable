@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import '../../features/timetable/domain/entity/train.dart';
-import '../../features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
-import '../../features/timetable/domain/exception/timetable_query_exception.dart';
+import '../domain/entity/train.dart';
+import '../domain/exception/timetable_date_unavailable_exception.dart';
+import '../domain/exception/timetable_query_exception.dart';
 import 'timetable_response_dto.dart';
 
 // 時刻表與轉乘 repository 共用的後端時刻表回應轉換。
