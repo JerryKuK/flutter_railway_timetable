@@ -43,7 +43,7 @@ struct SelectStationIntent: AppIntent {
                                   fromId: current.fromId, fromName: current.fromName,
                                   toId: stationId, toName: stationName)
         }
-        ds.saveRoute(updated)
+        ds.changeRoute(to: updated)
         ds.savePickerMode("none")
         WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
         return .result()

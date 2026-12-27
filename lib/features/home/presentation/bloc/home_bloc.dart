@@ -12,13 +12,13 @@ import 'home_state.dart';
 const _hsrDefaultDep = '南港';
 const _hsrDefaultDepId = '0990';
 const _hsrDefaultArr = '左營';
-const _hsrDefaultArrId = '9900';
+const _hsrDefaultArrId = '1070';
 
 // TRA default stations
 const _traDefaultDep = '臺北';
 const _traDefaultDepId = '1000';
 const _traDefaultArr = '高雄';
-const _traDefaultArrId = '3300';
+const _traDefaultArrId = '4400';
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final RecentSearchRepository _recentSearchRepository;

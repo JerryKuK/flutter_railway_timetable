@@ -332,6 +332,43 @@ void main() {
       await bloc.close();
     });
 
+    test('車站清單載入失敗時，台鐵預設路線的代碼是臺北 1000 到高雄 4400', () async {
+      when(mockTraRepo.getStations()).thenThrow(Exception('Network error'));
+      final bloc = HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+      );
+      await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
+      expect(bloc.state.departureStation, '臺北');
+      expect(bloc.state.departureStationId, '1000');
+      expect(bloc.state.arrivalStation, '高雄');
+      expect(bloc.state.arrivalStationId, '4400');
+      await bloc.close();
+    });
+
+    test('車站清單載入失敗時，高鐵預設路線的代碼是南港 0990 到左營 1070', () async {
+      when(mockHsrRepo.getStations()).thenThrow(Exception('Network error'));
+      final bloc = HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+        initialRailwayType: RailwayType.hsr,
+      );
+      await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
+      expect(bloc.state.departureStation, '南港');
+      expect(bloc.state.departureStationId, '0990');
+      expect(bloc.state.arrivalStation, '左營');
+      expect(bloc.state.arrivalStationId, '1070');
+      await bloc.close();
+    });
+
     blocTest<HomeBloc, HomeState>(
       'Search 高鐵模式時 navigateToTimetable=true 且儲存 railwayType=hsr',
       build: () => homeBloc,

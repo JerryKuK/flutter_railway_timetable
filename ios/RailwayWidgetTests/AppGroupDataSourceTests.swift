@@ -168,4 +168,36 @@ struct AppGroupDataSourceTests {
         #expect(ds.loadLastError() == "ERR_TEST")
         #expect(ds.loadRoute() == sampleTRRoute, "route is unrelated to refresh outcome and must remain")
     }
+
+    // MARK: - 換車站
+
+    @Test("換車站：存下新路線並清空舊路線的班次，最後更新時間不變")
+    func changeRoute_clearsSchedulesOfOldRoute() throws {
+        let suite = freshSuite()
+        let ds = AppGroupDataSource(system: .tr, suiteName: suite)
+        let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
+                                       trainType: "自強", trainNumber: "#171", fare: 0)]
+        ds.saveRefreshResult(route: sampleTRRoute, schedules: schedules, lastUpdate: "08:00")
+        let toTaichung = WidgetRoute(system: .tr, fromId: "1000", fromName: "臺北", toId: "3300", toName: "臺中")
+
+        ds.changeRoute(to: toTaichung)
+
+        #expect(ds.loadRoute() == toTaichung)
+        #expect(ds.loadSchedules().isEmpty, "舊路線的班次不能留在新路線底下")
+        #expect(ds.loadLastUpdate() == "08:00", "選站不改最後更新時間")
+    }
+
+    @Test("換車站：上次的錯誤維持原值（高鐵）")
+    func changeRoute_keepsLastError() throws {
+        let suite = freshSuite()
+        let ds = AppGroupDataSource(system: .hsr, suiteName: suite)
+        ds.saveRoute(sampleHSRRoute)
+        ds.saveRefreshError("ERR_TEST")
+        let toTaichung = WidgetRoute(system: .hsr, fromId: "1000", fromName: "臺北", toId: "1040", toName: "臺中")
+
+        ds.changeRoute(to: toTaichung)
+
+        #expect(ds.loadRoute() == toTaichung)
+        #expect(ds.loadLastError() == "ERR_TEST", "換車站不清上次的錯誤，與 Android 相同")
+    }
 }
