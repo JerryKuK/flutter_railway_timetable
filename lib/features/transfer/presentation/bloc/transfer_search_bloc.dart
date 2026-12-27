@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../timetable/domain/entity/station.dart';
+import '../../../timetable/domain/station_list.dart';
 import '../../domain/entity/transfer_direction.dart';
 import '../../domain/entity/transfer_memory.dart';
 import '../../domain/entity/transfer_selection.dart';
@@ -14,7 +15,7 @@ import 'transfer_search_event.dart';
 import 'transfer_search_state.dart';
 
 // 預設轉乘站在台鐵那一側的站名
-const _defaultTransferStation = '台北';
+const _defaultTransferStation = '臺北';
 
 // 預設車站只寫站名，代碼等車站清單載入後對出來
 const _defaultSelection = TransferSelection(
@@ -141,11 +142,7 @@ class TransferSearchBloc
     Station resolve(Station station, RailwayType type) {
       if (station.stationId.isNotEmpty) return station;
       final stations = type == RailwayType.hsr ? _hsrStations : _traStations;
-      return stations
-              .map(_displayStation)
-              .where((s) => s.stationName == station.stationName)
-              .firstOrNull ??
-          station;
+      return stations.findByName(station.stationName) ?? station;
     }
 
     return selection.copyWith(
@@ -161,7 +158,7 @@ class TransferSearchBloc
     Emitter<TransferSearchState> emit,
   ) {
     _changeSelection(
-      state.selection.copyWith(departure: _displayStation(event.station)),
+      state.selection.copyWith(departure: event.station),
       emit,
     );
   }
@@ -171,7 +168,7 @@ class TransferSearchBloc
     Emitter<TransferSearchState> emit,
   ) {
     _changeSelection(
-      state.selection.copyWith(arrival: _displayStation(event.station)),
+      state.selection.copyWith(arrival: event.station),
       emit,
     );
   }
@@ -191,10 +188,6 @@ class TransferSearchBloc
       emit,
     );
   }
-
-  /// 首頁的車站清單用「臺」，轉乘畫面一律顯示「台」。
-  Station _displayStation(Station station) => station.copyWith(
-      stationName: station.stationName.replaceAll('臺', '台'));
 
   /// 旅客每次改選都經過這裡；清單載入與對出預設車站的代碼不算改選。
   void _changeSelection(

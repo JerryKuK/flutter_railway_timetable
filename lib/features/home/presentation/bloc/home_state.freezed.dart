@@ -226,16 +226,16 @@ return $default(_that.railwayType,_that.isTransfer,_that.departureStation,_that.
 
 
 class _HomeState implements HomeState {
-  const _HomeState({this.railwayType = RailwayType.tra, this.isTransfer = false, this.departureStation = '台北', this.departureStationId = '1020', this.arrivalStation = '高雄', this.arrivalStationId = '3300', required this.date, required this.time,  List<RecentSearch> recentSearches = const [], this.navigateToTimetable = false,  List<Station> traStations = const [],  List<Station> hsrStations = const [], this.isLoadingStations = false, this.stationsError}): _recentSearches = recentSearches,_traStations = traStations,_hsrStations = hsrStations;
+  const _HomeState({this.railwayType = RailwayType.tra, this.isTransfer = false, required this.departureStation, required this.departureStationId, required this.arrivalStation, required this.arrivalStationId, required this.date, required this.time,  List<RecentSearch> recentSearches = const [], this.navigateToTimetable = false,  List<Station> traStations = const [],  List<Station> hsrStations = const [], this.isLoadingStations = false, this.stationsError}): _recentSearches = recentSearches,_traStations = traStations,_hsrStations = hsrStations;
   
 
 @override@JsonKey() final  RailwayType railwayType;
 /// 切換列目前是不是在「轉乘」；轉乘不是鐵路系統，[railwayType] 維持原值。
 @override@JsonKey() final  bool isTransfer;
-@override@JsonKey() final  String departureStation;
-@override@JsonKey() final  String departureStationId;
-@override@JsonKey() final  String arrivalStation;
-@override@JsonKey() final  String arrivalStationId;
+@override final  String departureStation;
+@override final  String departureStationId;
+@override final  String arrivalStation;
+@override final  String arrivalStationId;
 @override final  String date;
 @override final  String time;
  final  List<RecentSearch> _recentSearches;

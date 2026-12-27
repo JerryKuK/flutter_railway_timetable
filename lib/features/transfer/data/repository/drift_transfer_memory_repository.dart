@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../timetable/domain/entity/station.dart';
+import '../../../timetable/domain/station_list.dart';
 import '../../domain/entity/transfer_direction.dart';
 import '../../domain/entity/transfer_memory.dart';
 import '../../domain/repository/transfer_memory_repository.dart';
@@ -24,13 +25,13 @@ class DriftTransferMemoryRepository implements TransferMemoryRepository {
       direction: TransferDirection.values.byName(row.direction),
       departure: Station(
         stationId: row.departureStationId,
-        stationName: row.departureStation,
+        stationName: canonicalStationName(row.departureStation),
       ),
       transferTraStationId: row.transferTraStationId,
       transferHsrStationId: row.transferHsrStationId,
       arrival: Station(
         stationId: row.arrivalStationId,
-        stationName: row.arrivalStation,
+        stationName: canonicalStationName(row.arrivalStation),
       ),
     );
   }

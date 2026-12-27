@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../domain/entity/station.dart';
 import '../../domain/entity/train_page.dart';
 import '../../domain/repository/timetable_repository.dart';
+import '../../domain/station_list.dart';
 import '../datasource/tra_api_service.dart';
 import 'timetable_response_mapping.dart';
 
@@ -45,7 +46,7 @@ class TimetableRepositoryImpl implements TimetableRepository {
     _cachedStations = response.stations
         .map((dto) => Station(
               stationId: dto.stationId,
-              stationName: dto.nameZh,
+              stationName: canonicalStationName(dto.nameZh),
               city: dto.city,
             ))
         .toList();

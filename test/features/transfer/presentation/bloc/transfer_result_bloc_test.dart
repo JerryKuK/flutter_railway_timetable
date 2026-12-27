@@ -23,8 +23,8 @@ import 'package:flutter_railway_timetable/features/transfer/presentation/bloc/tr
 import 'transfer_result_bloc_test.mocks.dart';
 
 const _taipei = TransferStation(
-  tra: Station(stationId: '1000', stationName: '台北'),
-  hsr: Station(stationId: '1000', stationName: '台北'),
+  tra: Station(stationId: '1000', stationName: '臺北'),
+  hsr: Station(stationId: '1000', stationName: '臺北'),
 );
 
 const _traToHsr = TransferQuery(

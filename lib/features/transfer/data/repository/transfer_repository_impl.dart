@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import '../../../timetable/domain/entity/station.dart';
+import '../../../timetable/domain/station_list.dart';
 import '../../../timetable/data/repository/timetable_response_mapping.dart';
 import '../../domain/entity/transfer_direction.dart';
 import '../../domain/entity/transfer_first_leg.dart';
@@ -98,6 +99,6 @@ class TransferRepositoryImpl implements TransferRepository {
 
   Station _toStation(TransferStationSideDto dto) => Station(
         stationId: dto.stationId,
-        stationName: dto.nameZh.replaceAll('臺', '台'),
+        stationName: canonicalStationName(dto.nameZh),
       );
 }

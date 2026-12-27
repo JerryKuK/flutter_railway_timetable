@@ -219,6 +219,16 @@ void main() {
       expect(find.text('基隆'), findsNothing);
     });
 
+    testWidgets('輸入「台」找得到站名寫成「臺」的車站', (tester) async {
+      await _openPicker(tester);
+
+      await tester.enterText(find.byType(TextField), '台');
+      await tester.pumpAndSettle();
+
+      expect(find.text('臺北'), findsOneWidget);
+      expect(find.text('臺中'), findsOneWidget);
+    });
+
     testWidgets('沒有站名含關鍵字時說明找不到', (tester) async {
       await _openPicker(tester);
 
