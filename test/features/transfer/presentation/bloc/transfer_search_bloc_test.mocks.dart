@@ -4,20 +4,27 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i4;
+import 'dart:async' as _i5;
 
+import 'package:flutter_railway_timetable/core/enums/railway_type.dart' as _i11;
+import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart'
+    as _i12;
+import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart'
+    as _i3;
+import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
+    as _i10;
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_memory.dart'
-    as _i8;
+    as _i9;
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_page.dart'
     as _i2;
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart'
-    as _i6;
-import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart'
-    as _i5;
-import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_memory_repository.dart'
     as _i7;
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart'
+    as _i6;
+import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_memory_repository.dart'
+    as _i8;
 import 'package:flutter_railway_timetable/features/transfer/domain/repository/transfer_repository.dart'
-    as _i3;
+    as _i4;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -41,33 +48,38 @@ class _FakeTransferPage_0 extends _i1.SmartFake implements _i2.TransferPage {
     : super(parent, parentInvocation);
 }
 
+class _FakeTrainPage_1 extends _i1.SmartFake implements _i3.TrainPage {
+  _FakeTrainPage_1(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [TransferRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockTransferRepository extends _i1.Mock
-    implements _i3.TransferRepository {
+    implements _i4.TransferRepository {
   MockTransferRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<List<_i5.TransferStation>> getTransferStations() =>
+  _i5.Future<List<_i6.TransferStation>> getTransferStations() =>
       (super.noSuchMethod(
             Invocation.method(#getTransferStations, []),
-            returnValue: _i4.Future<List<_i5.TransferStation>>.value(
-              <_i5.TransferStation>[],
+            returnValue: _i5.Future<List<_i6.TransferStation>>.value(
+              <_i6.TransferStation>[],
             ),
           )
-          as _i4.Future<List<_i5.TransferStation>>);
+          as _i5.Future<List<_i6.TransferStation>>);
 
   @override
-  _i4.Future<_i2.TransferPage> getTransferTimetable(
-    _i6.TransferQuery? query, {
+  _i5.Future<_i2.TransferPage> getTransferTimetable(
+    _i7.TransferQuery? query, {
     required int? page,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getTransferTimetable, [query], {#page: page}),
-            returnValue: _i4.Future<_i2.TransferPage>.value(
+            returnValue: _i5.Future<_i2.TransferPage>.value(
               _FakeTransferPage_0(
                 this,
                 Invocation.method(
@@ -78,32 +90,84 @@ class MockTransferRepository extends _i1.Mock
               ),
             ),
           )
-          as _i4.Future<_i2.TransferPage>);
+          as _i5.Future<_i2.TransferPage>);
 }
 
 /// A class which mocks [TransferMemoryRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockTransferMemoryRepository extends _i1.Mock
-    implements _i7.TransferMemoryRepository {
+    implements _i8.TransferMemoryRepository {
   MockTransferMemoryRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<_i8.TransferMemory?> getLastSelection() =>
+  _i5.Future<_i9.TransferMemory?> getLastSelection() =>
       (super.noSuchMethod(
             Invocation.method(#getLastSelection, []),
-            returnValue: _i4.Future<_i8.TransferMemory?>.value(),
+            returnValue: _i5.Future<_i9.TransferMemory?>.value(),
           )
-          as _i4.Future<_i8.TransferMemory?>);
+          as _i5.Future<_i9.TransferMemory?>);
 
   @override
-  _i4.Future<void> saveLastSelection(_i8.TransferMemory? memory) =>
+  _i5.Future<void> saveLastSelection(_i9.TransferMemory? memory) =>
       (super.noSuchMethod(
             Invocation.method(#saveLastSelection, [memory]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i5.Future<void>);
+}
+
+/// A class which mocks [TimetableRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockTimetableRepository extends _i1.Mock
+    implements _i10.TimetableRepository {
+  MockTimetableRepository() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i5.Future<_i3.TrainPage> getDailyTimetable({
+    required _i11.RailwayType? railwayType,
+    required String? origin,
+    required String? destination,
+    required String? date,
+    required String? after,
+    required int? page,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#getDailyTimetable, [], {
+              #railwayType: railwayType,
+              #origin: origin,
+              #destination: destination,
+              #date: date,
+              #after: after,
+              #page: page,
+            }),
+            returnValue: _i5.Future<_i3.TrainPage>.value(
+              _FakeTrainPage_1(
+                this,
+                Invocation.method(#getDailyTimetable, [], {
+                  #railwayType: railwayType,
+                  #origin: origin,
+                  #destination: destination,
+                  #date: date,
+                  #after: after,
+                  #page: page,
+                }),
+              ),
+            ),
+          )
+          as _i5.Future<_i3.TrainPage>);
+
+  @override
+  _i5.Future<List<_i12.Station>> getStations(_i11.RailwayType? railwayType) =>
+      (super.noSuchMethod(
+            Invocation.method(#getStations, [railwayType]),
+            returnValue: _i5.Future<List<_i12.Station>>.value(<_i12.Station>[]),
+          )
+          as _i5.Future<List<_i12.Station>>);
 }

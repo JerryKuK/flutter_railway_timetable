@@ -4,9 +4,10 @@ import '../bloc/profile_bloc.dart';
 import '../bloc/profile_state.dart';
 import '../widget/profile_stats_widget.dart';
 import '../widget/profile_menu_widget.dart';
-import '../../../../core/cubit/railway_type_cubit.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/theme/railway_theme.dart';
+import '../../../home/presentation/bloc/home_bloc.dart';
+import '../../../home/presentation/bloc/home_state.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -25,7 +26,8 @@ class _ProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RailwayTypeCubit, RailwayType>(
+    return BlocSelector<HomeBloc, HomeState, RailwayType>(
+      selector: (state) => state.railwayType,
       builder: (context, railwayType) {
         final railTheme = RailwayTheme.of(railwayType);
         return BlocBuilder<ProfileBloc, ProfileState>(

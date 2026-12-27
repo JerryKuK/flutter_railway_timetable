@@ -3,21 +3,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:flutter_railway_timetable/core/cubit/railway_type_cubit.dart';
 import 'package:flutter_railway_timetable/core/di/injection.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/core/router/app_router.dart';
+import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart';
+import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_bloc.dart';
+import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_event.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
 
-@GenerateMocks([TimetableRepository])
+@GenerateMocks([TimetableRepository, RecentSearchRepository])
 import 'app_router_test.mocks.dart';
 
 void main() {
   late MockTimetableRepository mockRepository;
+  late MockRecentSearchRepository mockRecentSearchRepository;
 
   setUp(() {
     mockRepository = MockTimetableRepository();
+    when(mockRepository.getStations(any)).thenAnswer((_) async => []);
     getIt.registerSingleton<TimetableRepository>(mockRepository);
+    mockRecentSearchRepository = MockRecentSearchRepository();
+    when(mockRecentSearchRepository.getRecentSearches())
+        .thenAnswer((_) async => []);
+    when(mockRecentSearchRepository.getLastStationSelection(any))
+        .thenAnswer((_) async => null);
+    when(mockRecentSearchRepository.saveLastStationSelection(
+      railwayType: anyNamed('railwayType'),
+      departureStation: anyNamed('departureStation'),
+      departureStationId: anyNamed('departureStationId'),
+      arrivalStation: anyNamed('arrivalStation'),
+      arrivalStationId: anyNamed('arrivalStationId'),
+    )).thenAnswer((_) async {});
   });
 
   tearDown(getIt.reset);
@@ -31,11 +47,12 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(
       home: BlocProvider(
-        create: (_) => RailwayTypeCubit()..switchTo(selected),
+        create: (_) => HomeBloc(mockRecentSearchRepository, mockRepository)
+          ..add(HomeEvent.switchRailwayType(selected)),
         child: timetableTabPage(null),
       ),
     ));
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
 
   testWidgets('還沒查過就進時刻表分頁：顯示提示，不向後端查詢', (tester) async {
@@ -43,7 +60,14 @@ void main() {
 
     expect(find.text('還沒有查詢，請先到首頁選擇車站'), findsOneWidget);
     expect(find.text('台鐵時刻表'), findsOneWidget);
-    verifyZeroInteractions(mockRepository);
+    verifyNever(mockRepository.getDailyTimetable(
+      railwayType: anyNamed('railwayType'),
+      origin: anyNamed('origin'),
+      destination: anyNamed('destination'),
+      date: anyNamed('date'),
+      after: anyNamed('after'),
+      page: anyNamed('page'),
+    ));
   });
 
   testWidgets('還沒查過就進時刻表分頁：標題跟著目前選的鐵路系統', (tester) async {

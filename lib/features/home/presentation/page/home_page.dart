@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -10,42 +9,30 @@ import '../widget/date_time_row_widget.dart';
 import '../widget/recent_search_list_widget.dart';
 import '../widget/station_picker_modal.dart';
 import '../widget/railway_type_segment_widget.dart';
-import '../../../../core/cubit/last_search_cubit.dart';
-import '../../../../core/cubit/picked_date_time_cubit.dart';
-import '../../../../core/cubit/railway_type_cubit.dart';
-import '../../../../core/cubit/transfer_segment_cubit.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/router/timetable_search.dart';
 import '../../../../core/theme/railway_theme.dart';
-import '../../../../features/timetable/domain/repository/timetable_repository.dart';
-import '../../domain/repository/recent_search_repository.dart';
-import '../../../transfer/presentation/bloc/transfer_search_bloc.dart';
-import '../../../transfer/presentation/bloc/transfer_search_event.dart';
 import '../../../transfer/presentation/widget/transfer_search_view.dart';
 import '../../../widget_config/data/widget_data_service.dart';
 import '../../../widget_config/domain/usecase/update_widget_stations_use_case.dart';
 
-class HomePage extends StatelessWidget {
+/// 首頁分頁。查詢表單的狀態在殼層提供的 [HomeBloc]，這裡只排版與換頁。
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final initialType = context.read<RailwayTypeCubit>().state;
-    final initialIsTransfer = context.read<TransferSegmentCubit>().state;
-    return BlocProvider(
-      create: (_) => HomeBloc(
-        getIt<RecentSearchRepository>(),
-        getIt<TimetableRepository>(),
-        initialDate: DateFormat('yyyy/MM/dd').format(DateTime.now()),
-        initialTime: DateFormat('HH:mm').format(DateTime.now()),
-        initialRailwayType: initialType,
-        initialIsTransfer: initialIsTransfer,
-        pickedDateTime: context.read<PickedDateTimeCubit>().state,
-      ),
-      child: const _HomeView(),
-    );
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<HomeBloc>().add(const HomeEvent.shown());
   }
+
+  @override
+  Widget build(BuildContext context) => const _HomeView();
 }
 
 class _HomeView extends StatelessWidget {
@@ -53,90 +40,30 @@ class _HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocListener(
-      listeners: [
-        BlocListener<HomeBloc, HomeState>(
-          listenWhen: (prev, curr) =>
-              curr.navigateToTimetable && !prev.navigateToTimetable,
-          listener: (context, state) {
-            final repo = WidgetDataService.stationRepository;
-            if (repo != null) {
-              UpdateWidgetStationsUseCase(repo).execute(
-                fromName: state.departureStation,
-                fromId: state.departureStationId,
-                toName: state.arrivalStation,
-                toId: state.arrivalStationId,
-                system: state.railwayType == RailwayType.hsr ? 'HSR' : 'TR',
-              ).then((_) => WidgetDataService.refreshWidget()).catchError((_) {});
-            }
-            final search = TimetableSearch.singleRailway(
-              type: state.railwayType,
-              origin: state.departureStationId,
-              destination: state.arrivalStationId,
-              originName: state.departureStation,
-              destinationName: state.arrivalStation,
-              date: state.date.replaceAll('/', '-'),
-              time: state.time,
-            );
-            context.read<LastSearchCubit>().remember(search);
-            context.go('/timetable', extra: search);
-          },
-        ),
-        BlocListener<HomeBloc, HomeState>(
-          listenWhen: (prev, curr) => prev.railwayType != curr.railwayType,
-          listener: (context, state) {
-            context.read<RailwayTypeCubit>().switchTo(state.railwayType);
-          },
-        ),
-        BlocListener<HomeBloc, HomeState>(
-          listenWhen: (prev, curr) => prev.isTransfer != curr.isTransfer,
-          listener: (context, state) {
-            context.read<TransferSegmentCubit>().setActive(state.isTransfer);
-          },
-        ),
-        BlocListener<HomeBloc, HomeState>(
-          listenWhen: (prev, curr) =>
-              prev.date != curr.date || prev.time != curr.time,
-          listener: (context, state) {
-            context
-                .read<PickedDateTimeCubit>()
-                .pick(date: state.date, time: state.time);
-          },
-        ),
-        // 只在轉乘時交出車站清單，否則會提早建立 BLoC、去取轉乘站清單。
-        BlocListener<HomeBloc, HomeState>(
-          listenWhen: (prev, curr) =>
-              curr.isTransfer &&
-              (!prev.isTransfer ||
-                  prev.traStations != curr.traStations ||
-                  prev.hsrStations != curr.hsrStations),
-          listener: (context, state) {
-            context.read<TransferSearchBloc>().add(
-                  TransferSearchEvent.stationsLoaded(
-                    traStations: state.traStations,
-                    hsrStations: state.hsrStations,
-                  ),
-                );
-          },
-        ),
-      ],
+    // 台鐵、高鐵、轉乘的查詢送出後都由這裡換頁。
+    return BlocListener<HomeBloc, HomeState>(
+      listenWhen: (prev, curr) =>
+          prev.searchesSubmitted != curr.searchesSubmitted,
+      listener: (context, state) {
+        final search = state.lastSearch!;
+        if (search is SingleRailwaySearch) {
+          final repo = WidgetDataService.stationRepository;
+          if (repo != null) {
+            UpdateWidgetStationsUseCase(repo).execute(
+              fromName: state.departureStation,
+              fromId: state.departureStationId,
+              toName: state.arrivalStation,
+              toId: state.arrivalStationId,
+              system: state.railwayType == RailwayType.hsr ? 'HSR' : 'TR',
+            ).then((_) => WidgetDataService.refreshWidget()).catchError((_) {});
+          }
+        }
+        context.go('/timetable', extra: search);
+      },
       child: BlocBuilder<HomeBloc, HomeState>(
         builder: (context, state) {
         if (state.isTransfer) {
-          final bloc = context.read<HomeBloc>();
-          return TransferSearchView(
-            date: state.date,
-            time: state.time,
-            traStations: state.traStations,
-            hsrStations: state.hsrStations,
-            isLoadingStations: state.isLoadingStations,
-            stationsError: state.stationsError,
-            onStationsRetry: () => bloc.add(const HomeEvent.loadStations()),
-            onDateChanged: (d) => bloc.add(HomeEvent.updateDate(d)),
-            onTimeChanged: (t) => bloc.add(HomeEvent.updateTime(t)),
-            onRailwayTypeSelected: (type) =>
-                bloc.add(HomeEvent.switchRailwayType(type)),
-          );
+          return TransferSearchView(date: state.date, time: state.time);
         }
         final theme = RailwayTheme.of(state.railwayType);
         return Scaffold(

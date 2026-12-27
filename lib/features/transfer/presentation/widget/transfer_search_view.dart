@@ -1,16 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../core/cubit/last_search_cubit.dart';
 import '../../../../core/enums/railway_type.dart';
-import '../../../../core/router/timetable_search.dart';
 import '../../../../core/theme/railway_theme.dart';
+import '../../../home/presentation/bloc/home_bloc.dart';
+import '../../../home/presentation/bloc/home_event.dart';
 import '../../../home/presentation/widget/date_time_row_widget.dart';
 import '../../../home/presentation/widget/railway_type_segment_widget.dart';
 import '../../../home/presentation/widget/station_input_widget.dart';
 import '../../../home/presentation/widget/station_picker_modal.dart';
-import '../../../timetable/domain/entity/station.dart';
-import '../../domain/entity/transfer_query.dart';
 import '../../domain/entity/transfer_selection.dart';
 import '../bloc/transfer_search_bloc.dart';
 import '../bloc/transfer_search_event.dart';
@@ -19,32 +16,35 @@ import 'transfer_direction_segment_widget.dart';
 import 'transfer_station_picker_modal.dart';
 
 /// 首頁分頁在「轉乘」那一格時的內容。
-/// 日期、時間與車站清單跟台鐵、高鐵的查詢共用，由首頁帶進來。
-class TransferSearchView extends StatelessWidget {
+/// 日期與時間跟台鐵、高鐵的查詢共用，由首頁帶進來；改日期時間、切回台鐵或高鐵、
+/// 送出查詢都交給首頁的 BLoC。
+class TransferSearchView extends StatefulWidget {
   final String date;
   final String time;
-  final List<Station> traStations;
-  final List<Station> hsrStations;
-  final bool isLoadingStations;
-  final String? stationsError;
-  final VoidCallback onStationsRetry;
-  final ValueChanged<String> onDateChanged;
-  final ValueChanged<String> onTimeChanged;
-  final ValueChanged<RailwayType> onRailwayTypeSelected;
 
-  const TransferSearchView({
-    super.key,
-    required this.date,
-    required this.time,
-    required this.traStations,
-    required this.hsrStations,
-    required this.isLoadingStations,
-    required this.stationsError,
-    required this.onStationsRetry,
-    required this.onDateChanged,
-    required this.onTimeChanged,
-    required this.onRailwayTypeSelected,
-  });
+  const TransferSearchView({super.key, required this.date, required this.time});
+
+  @override
+  State<TransferSearchView> createState() => _TransferSearchViewState();
+}
+
+class _TransferSearchViewState extends State<TransferSearchView> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<TransferSearchBloc>().add(const TransferSearchEvent.shown());
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _TransferSearchForm(date: widget.date, time: widget.time);
+}
+
+class _TransferSearchForm extends StatelessWidget {
+  final String date;
+  final String time;
+
+  const _TransferSearchForm({required this.date, required this.time});
 
   @override
   Widget build(BuildContext context) {
@@ -69,11 +69,15 @@ class TransferSearchView extends StatelessWidget {
                       DateTimeRowWidget(
                         date: date,
                         time: time,
-                        onDateChanged: onDateChanged,
-                        onTimeChanged: onTimeChanged,
+                        onDateChanged: (d) => context
+                            .read<HomeBloc>()
+                            .add(HomeEvent.updateDate(d)),
+                        onTimeChanged: (t) => context
+                            .read<HomeBloc>()
+                            .add(HomeEvent.updateTime(t)),
                       ),
                       const SizedBox(height: 16),
-                      _buildSearchButton(context, state.selection, theme),
+                      _buildSearchButton(context, state, theme),
                     ],
                   ),
                 ),
@@ -101,7 +105,9 @@ class TransferSearchView extends StatelessWidget {
           RailwayTypeSegmentWidget(
             value: null,
             accent: theme.accent,
-            onChanged: onRailwayTypeSelected,
+            onChanged: (type) => context
+                .read<HomeBloc>()
+                .add(HomeEvent.switchRailwayType(type)),
             onTransferSelected: () {},
           ),
           const SizedBox(height: 10),
@@ -161,8 +167,7 @@ class TransferSearchView extends StatelessWidget {
             label: '出發站（$first）',
             stationName: selection.departure.stationName,
             dotColor: const Color(0xFF4A90D9),
-            onTap: () =>
-                _openStationPicker(context, selection, isDeparture: true),
+            onTap: () => _openStationPicker(context, state, isDeparture: true),
           ),
           divider,
           StationInputWidget(
@@ -177,7 +182,7 @@ class TransferSearchView extends StatelessWidget {
             stationName: selection.arrival.stationName,
             dotColor: const Color(0xFFE74C3C),
             onTap: () =>
-                _openStationPicker(context, selection, isDeparture: false),
+                _openStationPicker(context, state, isDeparture: false),
           ),
         ],
       ),
@@ -207,10 +212,11 @@ class TransferSearchView extends StatelessWidget {
 
   Future<void> _openStationPicker(
     BuildContext context,
-    TransferSelection selection, {
+    TransferSearchState state, {
     required bool isDeparture,
   }) async {
     final bloc = context.read<TransferSearchBloc>();
+    final selection = state.selection;
     final direction = selection.direction;
     final railwayType = isDeparture
         ? direction.firstRailwayType
@@ -219,15 +225,15 @@ class TransferSearchView extends StatelessWidget {
     final selected = await showStationPickerModal(
       context,
       title: isDeparture ? '選擇出發站' : '選擇到達站',
-      stations: isHsr ? hsrStations : traStations,
+      stations: isHsr ? state.hsrStations : state.traStations,
       railwayType: railwayType,
       selectedStationId:
           (isDeparture ? selection.departure : selection.arrival).stationId,
-      isLoading: isLoadingStations,
-      errorMessage: stationsError,
+      isLoading: state.isLoadingStations,
+      errorMessage: state.stationsError,
       onRetry: () {
         Navigator.of(context).pop();
-        onStationsRetry();
+        bloc.add(const TransferSearchEvent.loadStations());
       },
     );
     if (selected != null) {
@@ -252,10 +258,11 @@ class TransferSearchView extends StatelessWidget {
   }
 
   Widget _buildSearchButton(
-      BuildContext context, TransferSelection selection, RailwayTheme theme) {
+      BuildContext context, TransferSearchState state, RailwayTheme theme) {
+    final selection = state.selection;
     final canSearch = selection.canSearch;
     final message = selection.searchBlock?.message ??
-        (stationsError != null && !selection.hasStationIds
+        (state.stationsError != null && !selection.hasStationIds
             ? '車站清單載入失敗，點出發站或到達站可重試'
             : null);
     return Column(
@@ -265,7 +272,11 @@ class TransferSearchView extends StatelessWidget {
           button: true,
           enabled: canSearch,
           child: GestureDetector(
-            onTap: canSearch ? () => _onSearch(context, selection) : null,
+            onTap: canSearch
+                ? () => context
+                    .read<HomeBloc>()
+                    .add(HomeEvent.searchTransfer(selection))
+                : null,
             child: Container(
               height: 54,
               decoration: BoxDecoration(
@@ -317,19 +328,5 @@ class TransferSearchView extends StatelessWidget {
         ],
       ],
     );
-  }
-
-  /// 送出查詢的唯一入口，只在能查的時候呼叫。
-  void _onSearch(BuildContext context, TransferSelection selection) {
-    final search = TimetableSearch.transfer(TransferQuery(
-      direction: selection.direction,
-      departure: selection.departure,
-      transferStation: selection.transferStation!,
-      arrival: selection.arrival,
-      date: date.replaceAll('/', '-'),
-      time: time,
-    ));
-    context.read<LastSearchCubit>().remember(search);
-    context.go('/timetable', extra: search);
   }
 }

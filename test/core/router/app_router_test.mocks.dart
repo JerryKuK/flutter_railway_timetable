@@ -7,6 +7,10 @@
 import 'dart:async' as _i4;
 
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart' as _i5;
+import 'package:flutter_railway_timetable/features/home/domain/entity/recent_search.dart'
+    as _i8;
+import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart'
+    as _i7;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart'
     as _i6;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart'
@@ -86,4 +90,73 @@ class MockTimetableRepository extends _i1.Mock
             returnValue: _i4.Future<List<_i6.Station>>.value(<_i6.Station>[]),
           )
           as _i4.Future<List<_i6.Station>>);
+}
+
+/// A class which mocks [RecentSearchRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockRecentSearchRepository extends _i1.Mock
+    implements _i7.RecentSearchRepository {
+  MockRecentSearchRepository() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i4.Future<List<_i8.RecentSearch>> getRecentSearches() =>
+      (super.noSuchMethod(
+            Invocation.method(#getRecentSearches, []),
+            returnValue: _i4.Future<List<_i8.RecentSearch>>.value(
+              <_i8.RecentSearch>[],
+            ),
+          )
+          as _i4.Future<List<_i8.RecentSearch>>);
+
+  @override
+  _i4.Future<void> saveSearch(_i8.RecentSearch? search) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveSearch, [search]),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> clearByRailwayType(String? railwayType) =>
+      (super.noSuchMethod(
+            Invocation.method(#clearByRailwayType, [railwayType]),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+
+  @override
+  _i4.Future<Map<String, String>?> getLastStationSelection(
+    String? railwayType,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getLastStationSelection, [railwayType]),
+            returnValue: _i4.Future<Map<String, String>?>.value(),
+          )
+          as _i4.Future<Map<String, String>?>);
+
+  @override
+  _i4.Future<void> saveLastStationSelection({
+    required String? railwayType,
+    required String? departureStation,
+    required String? departureStationId,
+    required String? arrivalStation,
+    required String? arrivalStationId,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveLastStationSelection, [], {
+              #railwayType: railwayType,
+              #departureStation: departureStation,
+              #departureStationId: departureStationId,
+              #arrivalStation: arrivalStation,
+              #arrivalStationId: arrivalStationId,
+            }),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
 }

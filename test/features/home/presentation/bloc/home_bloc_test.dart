@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
+import 'package:flutter_railway_timetable/core/router/timetable_search.dart';
 import 'package:flutter_railway_timetable/features/home/domain/entity/recent_search.dart';
 import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart';
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_bloc.dart';
@@ -10,6 +11,10 @@ import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_e
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_state.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart';
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_selection.dart';
+import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_station.dart';
 
 @GenerateMocks([RecentSearchRepository, TimetableRepository])
 import 'home_bloc_test.mocks.dart';
@@ -19,8 +24,8 @@ void main() {
   late MockTimetableRepository mockTimetableRepo;
   late HomeBloc homeBloc;
 
-  final tDate = '2026/04/19';
-  final tTime = '08:30';
+  // 測試裡的時鐘：2026/04/19 08:30，個別測試可以往後撥。
+  late DateTime tNow;
 
   final tTraStations = [
     const Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
@@ -31,7 +36,20 @@ void main() {
     const Station(stationId: '9900', stationName: '左營'),
   ];
 
+  const tTaipei = TransferStation(
+    tra: Station(stationId: '1000', stationName: '臺北'),
+    hsr: Station(stationId: '1000', stationName: '臺北'),
+  );
+  // 可以查的一組轉乘選擇
+  const tSelection = TransferSelection(
+    direction: TransferDirection.traToHsr,
+    departure: Station(stationId: '0990', stationName: '松山'),
+    transferStation: tTaipei,
+    arrival: Station(stationId: '1070', stationName: '左營'),
+  );
+
   setUp(() {
+    tNow = DateTime(2026, 4, 19, 8, 30);
     mockRepo = MockRecentSearchRepository();
     mockTimetableRepo = MockTimetableRepository();
     when(mockRepo.getRecentSearches()).thenAnswer((_) async => []);
@@ -48,8 +66,7 @@ void main() {
     homeBloc = HomeBloc(
       mockRepo,
       mockTimetableRepo,
-      initialDate: tDate,
-      initialTime: tTime,
+      now: () => tNow,
     );
   });
 
@@ -71,7 +88,7 @@ void main() {
       });
       final bloc = HomeBloc(
         mockRepo, mockTimetableRepo,
-        initialDate: tDate, initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       expect(bloc.state.departureStation, '松山');
@@ -85,7 +102,7 @@ void main() {
       when(mockRepo.getLastStationSelection(any)).thenAnswer((_) async => null);
       final bloc = HomeBloc(
         mockRepo, mockTimetableRepo,
-        initialDate: tDate, initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       expect(bloc.state.departureStation, '臺北');
@@ -239,40 +256,86 @@ void main() {
       ],
     );
 
+    test('一開始的日期與時間是當下的', () {
+      expect(homeBloc.state.date, '2026/04/19');
+      expect(homeBloc.state.time, '08:30');
+    });
+
     blocTest<HomeBloc, HomeState>(
-      '這次開 App 停在轉乘時，回首頁仍在轉乘，鐵路系統是原本停的高鐵',
-      build: () => HomeBloc(
-        mockRepo,
-        mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
-        initialRailwayType: RailwayType.hsr,
-        initialIsTransfer: true,
-      ),
+      '首頁出現時，日期與時間沒改過：換成當下的',
+      build: () => homeBloc,
+      act: (bloc) {
+        tNow = DateTime(2026, 4, 20, 9, 5);
+        bloc.add(const HomeEvent.shown());
+      },
+      expect: () => [
+        isA<HomeState>()
+            .having((s) => s.date, 'date', '2026/04/20')
+            .having((s) => s.time, 'time', '09:05'),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '首頁出現時，只改過日期：日期與時間都保留',
+      build: () => homeBloc,
+      act: (bloc) {
+        bloc.add(const HomeEvent.updateDate('2026/12/31'));
+        tNow = DateTime(2026, 4, 20, 9, 5);
+        bloc.add(const HomeEvent.shown());
+      },
       verify: (bloc) {
-        expect(bloc.state.isTransfer, true);
-        expect(bloc.state.railwayType, RailwayType.hsr);
-        expect(bloc.state.hsrStations, tHsrStations);
+        expect(bloc.state.date, '2026/12/31');
+        expect(bloc.state.time, '08:30');
       },
     );
 
     blocTest<HomeBloc, HomeState>(
-      '這次開 App 選過日期或時間時，回首頁是選過的那一組，切換三格都不變',
-      build: () => HomeBloc(
-        mockRepo,
-        mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
-        pickedDateTime: (date: '2026/12/31', time: '18:30'),
-      ),
+      '首頁出現時，只改過時間：日期與時間都保留',
+      build: () => homeBloc,
+      act: (bloc) {
+        bloc.add(const HomeEvent.updateTime('18:30'));
+        tNow = DateTime(2026, 4, 20, 9, 5);
+        bloc.add(const HomeEvent.shown());
+      },
+      verify: (bloc) {
+        expect(bloc.state.date, '2026/04/19');
+        expect(bloc.state.time, '18:30');
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '首頁出現時，選過但選的是原本的日期與時間：不算改過，換成當下的',
+      build: () => homeBloc,
+      act: (bloc) {
+        bloc.add(const HomeEvent.updateDate('2026/04/19'));
+        bloc.add(const HomeEvent.updateTime('08:30'));
+        tNow = DateTime(2026, 4, 20, 9, 5);
+        bloc.add(const HomeEvent.shown());
+      },
+      verify: (bloc) {
+        expect(bloc.state.date, '2026/04/20');
+        expect(bloc.state.time, '09:05');
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '停在轉乘時首頁再出現：仍在轉乘，鐵路系統是原本停的高鐵，選過的日期時間不變',
+      build: () => homeBloc,
       setUp: () => when(mockRepo.getLastStationSelection(any))
           .thenAnswer((_) async => null),
-      act: (bloc) {
+      act: (bloc) async {
+        bloc.add(const HomeEvent.updateDate('2026/12/31'));
+        bloc.add(const HomeEvent.updateTime('18:30'));
         bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        await bloc.stream
+            .firstWhere((s) => s.railwayType == RailwayType.hsr);
         bloc.add(const HomeEvent.switchToTransfer());
+        tNow = DateTime(2026, 4, 20, 9, 5);
+        bloc.add(const HomeEvent.shown());
       },
       verify: (bloc) {
         expect(bloc.state.isTransfer, true);
+        expect(bloc.state.railwayType, RailwayType.hsr);
         expect(bloc.state.date, '2026/12/31');
         expect(bloc.state.time, '18:30');
       },
@@ -282,8 +345,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
@@ -297,8 +359,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
@@ -314,8 +375,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
@@ -324,13 +384,40 @@ void main() {
       await bloc.close();
     });
 
+    test('首頁出現時，上次車站清單載入失敗就重取', () async {
+      when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(Exception('Network error'));
+      final bloc = HomeBloc(mockRepo, mockTimetableRepo, now: () => tNow);
+      await bloc.stream.firstWhere((s) => s.stationsError != null);
+      when(mockTimetableRepo.getStations(RailwayType.tra)).thenAnswer((_) async => tTraStations);
+
+      bloc.add(const HomeEvent.shown());
+      await bloc.stream.firstWhere((s) => s.traStations.isNotEmpty);
+
+      expect(bloc.state.traStations, tTraStations);
+      expect(bloc.state.stationsError, isNull);
+      await bloc.close();
+    });
+
+    test('首頁出現時，車站清單已經載入就不重取', () async {
+      final bloc = HomeBloc(mockRepo, mockTimetableRepo, now: () => tNow);
+      await bloc.stream.firstWhere((s) => s.traStations.isNotEmpty);
+      clearInteractions(mockTimetableRepo);
+
+      tNow = DateTime(2026, 4, 20, 9, 5);
+      bloc.add(const HomeEvent.shown());
+      await bloc.stream.firstWhere((s) => s.date == '2026/04/20');
+      await Future<void>.delayed(Duration.zero);
+
+      verifyNever(mockTimetableRepo.getStations(any));
+      await bloc.close();
+    });
+
     test('車站清單載入失敗時，台鐵預設路線的代碼是臺北 1000 到高雄 4400', () async {
       when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(Exception('Network error'));
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
@@ -346,12 +433,12 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
-        initialRailwayType: RailwayType.hsr,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
+      bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+      await bloc.stream.first;
       expect(bloc.state.departureStation, '南港');
       expect(bloc.state.departureStationId, '0990');
       expect(bloc.state.arrivalStation, '左營');
@@ -367,8 +454,7 @@ void main() {
       final bloc = HomeBloc(
         mockRepo,
         mockTimetableRepo,
-        initialDate: tDate,
-        initialTime: tTime,
+        now: () => tNow,
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
@@ -377,8 +463,13 @@ void main() {
       await bloc.close();
     });
 
+    test('這次開 App 還沒查過時，沒有最後一次查詢', () {
+      expect(homeBloc.state.lastSearch, isNull);
+      expect(homeBloc.state.searchesSubmitted, 0);
+    });
+
     blocTest<HomeBloc, HomeState>(
-      'Search 高鐵模式時 navigateToTimetable=true 且儲存 railwayType=hsr',
+      '高鐵按下查詢：交出一筆高鐵查詢，日期換成 yyyy-MM-dd，近期查詢存成高鐵',
       build: () => homeBloc,
       setUp: () {
         when(mockRepo.getLastStationSelection('hsr'))
@@ -390,15 +481,97 @@ void main() {
         bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
         bloc.add(const HomeEvent.search());
       },
+      skip: 1,
       expect: () => [
-        isA<HomeState>().having((s) => s.railwayType, 'r', RailwayType.hsr),
-        isA<HomeState>().having((s) => s.navigateToTimetable, 'nav', true),
+        isA<HomeState>()
+            .having(
+              (s) => s.lastSearch,
+              'lastSearch',
+              const TimetableSearch.singleRailway(
+                type: RailwayType.hsr,
+                origin: '0990',
+                destination: '9900',
+                originName: '南港',
+                destinationName: '左營',
+                date: '2026-04-19',
+                time: '08:30',
+              ),
+            )
+            .having((s) => s.searchesSubmitted, 'searchesSubmitted', 1),
       ],
       verify: (_) {
         final captured = verify(mockRepo.saveSearch(captureAny)).captured;
         final saved = captured.last as RecentSearch;
         expect(saved.railwayType, 'hsr');
       },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '同一筆查詢再送一次：仍然算一次送出，頁面才會再換頁',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.saveSearch(any)).thenAnswer((_) async {});
+      },
+      act: (bloc) {
+        bloc.add(const HomeEvent.search());
+        bloc.add(const HomeEvent.search());
+      },
+      expect: () => [
+        isA<HomeState>().having((s) => s.searchesSubmitted, 'n', 1),
+        isA<HomeState>()
+            .having((s) => s.searchesSubmitted, 'n', 2)
+            .having((s) => s.lastSearch?.railwayType, 'type', RailwayType.tra),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '轉乘按下查詢：交出一筆轉乘查詢，日期換成 yyyy-MM-dd，不存進近期查詢',
+      build: () => homeBloc,
+      act: (bloc) => bloc.add(const HomeEvent.searchTransfer(tSelection)),
+      expect: () => [
+        isA<HomeState>()
+            .having(
+              (s) => s.lastSearch,
+              'lastSearch',
+              const TimetableSearch.transfer(TransferQuery(
+                direction: TransferDirection.traToHsr,
+                departure: Station(stationId: '0990', stationName: '松山'),
+                transferStation: tTaipei,
+                arrival: Station(stationId: '1070', stationName: '左營'),
+                date: '2026-04-19',
+                time: '08:30',
+              )),
+            )
+            .having((s) => s.searchesSubmitted, 'searchesSubmitted', 1),
+      ],
+      verify: (_) => verifyNever(mockRepo.saveSearch(any)),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '台鐵查完再查轉乘：最後一次查詢只留轉乘那一筆',
+      build: () => homeBloc,
+      setUp: () {
+        when(mockRepo.saveSearch(any)).thenAnswer((_) async {});
+      },
+      act: (bloc) async {
+        bloc.add(const HomeEvent.search());
+        // 台鐵那一筆要先存進近期查詢才算送出；旅客要等換頁回來才按得到下一次查詢
+        await bloc.stream.firstWhere((s) => s.searchesSubmitted == 1);
+        bloc.add(const HomeEvent.searchTransfer(tSelection));
+      },
+      verify: (bloc) {
+        expect(bloc.state.lastSearch, isA<TransferSearch>());
+        expect(bloc.state.searchesSubmitted, 2);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '轉乘的那組選擇不能查時，按下查詢什麼都不做',
+      build: () => homeBloc,
+      act: (bloc) => bloc.add(HomeEvent.searchTransfer(
+        tSelection.copyWith(transferStation: null),
+      )),
+      expect: () => <HomeState>[],
     );
 
     blocTest<HomeBloc, HomeState>(

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/enums/railway_type.dart';
+import '../../../../core/router/timetable_search.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../../../features/timetable/domain/station_list.dart';
 import '../../domain/entity/recent_search.dart';
@@ -8,19 +10,15 @@ import '../../domain/repository/recent_search_repository.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
-/// 剛開啟時的首頁：車站是該鐵路系統的預設路線。
-HomeState _initialState({
-  required String date,
-  required String time,
-  required RailwayType railwayType,
-  required bool isTransfer,
-}) {
-  final route = defaultRoute(railwayType);
+final _dateFormat = DateFormat('yyyy/MM/dd');
+final _timeFormat = DateFormat('HH:mm');
+
+/// 剛開 App 時的首頁：停在台鐵，車站是台鐵的預設路線，日期與時間是 [now]。
+HomeState _initialState(DateTime now) {
+  final route = defaultRoute(RailwayType.tra);
   return HomeState(
-    date: date,
-    time: time,
-    railwayType: railwayType,
-    isTransfer: isTransfer,
+    date: _dateFormat.format(now),
+    time: _timeFormat.format(now),
     departureStation: route.departure.stationName,
     departureStationId: route.departure.stationId,
     arrivalStation: route.arrival.stationName,
@@ -28,31 +26,29 @@ HomeState _initialState({
   );
 }
 
+/// 首頁顯示的日期是 `yyyy/MM/dd`，查詢用的是 `yyyy-MM-dd`。
+String _queryDate(String date) => date.replaceAll('/', '-');
+
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final RecentSearchRepository _recentSearchRepository;
   final TimetableRepository _timetableRepository;
+  final DateTime Function() _now;
 
+  /// 由殼層提供，這次開 App 期間只有一個。[now] 取得現在的時間，測試時換成固定的時鐘。
   HomeBloc(
     this._recentSearchRepository,
     this._timetableRepository, {
-    required String initialDate,
-    required String initialTime,
-    RailwayType initialRailwayType = RailwayType.tra,
-    bool initialIsTransfer = false,
-    /// 這次開 App 期間旅客選過的日期與時間；沒選過時用 [initialDate]、[initialTime]。
-    ({String date, String time})? pickedDateTime,
-  }) : super(_initialState(
-          date: pickedDateTime?.date ?? initialDate,
-          time: pickedDateTime?.time ?? initialTime,
-          railwayType: initialRailwayType,
-          isTransfer: initialIsTransfer,
-        )) {
+    DateTime Function() now = DateTime.now,
+  })  : _now = now,
+        super(_initialState(now())) {
+    on<HomeShown>(_onShown);
     on<SwitchRailwayType>(_onSwitchRailwayType);
     on<SwitchToTransfer>(_onSwitchToTransfer);
     on<SwapStations>(_onSwapStations);
     on<UpdateDate>(_onUpdateDate);
     on<UpdateTime>(_onUpdateTime);
     on<Search>(_onSearch);
+    on<SearchTransfer>(_onSearchTransfer);
     on<ClearHistory>(_onClearHistory);
     on<SelectRecentSearch>(_onSelectRecentSearch);
     on<LoadRecentSearches>(_onLoadRecentSearches);
@@ -62,6 +58,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     add(const HomeEvent.loadRecentSearches());
     add(const HomeEvent.loadStations());
+  }
+
+  void _onShown(HomeShown event, Emitter<HomeState> emit) {
+    if (!state.isDateTimePicked) {
+      final now = _now();
+      emit(state.copyWith(
+        date: _dateFormat.format(now),
+        time: _timeFormat.format(now),
+      ));
+    }
+    if (state.stationsError != null) add(const HomeEvent.loadStations());
   }
 
   Future<void> _onSwitchRailwayType(
@@ -100,7 +107,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       departureStationId: depId,
       arrivalStation: arrStation,
       arrivalStationId: arrId,
-      navigateToTimetable: false,
     ));
   }
 
@@ -119,11 +125,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onUpdateDate(UpdateDate event, Emitter<HomeState> emit) {
-    emit(state.copyWith(date: event.date));
+    if (event.date == state.date) return;
+    emit(state.copyWith(date: event.date, isDateTimePicked: true));
   }
 
   void _onUpdateTime(UpdateTime event, Emitter<HomeState> emit) {
-    emit(state.copyWith(time: event.time));
+    if (event.time == state.time) return;
+    emit(state.copyWith(time: event.time, isDateTimePicked: true));
   }
 
   Future<void> _onSearch(Search event, Emitter<HomeState> emit) async {
@@ -136,8 +144,33 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     );
     await _recentSearchRepository.saveSearch(search);
     final updated = await _recentSearchRepository.getRecentSearches();
-    emit(state.copyWith(recentSearches: updated, navigateToTimetable: true));
+    emit(_submitted(
+      state.copyWith(recentSearches: updated),
+      TimetableSearch.singleRailway(
+        type: state.railwayType,
+        origin: state.departureStationId,
+        destination: state.arrivalStationId,
+        originName: state.departureStation,
+        destinationName: state.arrivalStation,
+        date: _queryDate(state.date),
+        time: state.time,
+      ),
+    ));
   }
+
+  void _onSearchTransfer(SearchTransfer event, Emitter<HomeState> emit) {
+    final query = event.selection
+        .toQuery(date: _queryDate(state.date), time: state.time);
+    if (query == null) return;
+    emit(_submitted(state, TimetableSearch.transfer(query)));
+  }
+
+  /// 送出了一筆查詢：記成最後一次查詢，次數加一讓頁面換頁。
+  HomeState _submitted(HomeState state, TimetableSearch search) =>
+      state.copyWith(
+        lastSearch: search,
+        searchesSubmitted: state.searchesSubmitted + 1,
+      );
 
   Future<void> _onClearHistory(
     ClearHistory event,

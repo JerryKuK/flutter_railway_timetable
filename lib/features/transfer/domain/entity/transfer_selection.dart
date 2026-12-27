@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../../timetable/domain/entity/station.dart';
 import 'transfer_direction.dart';
+import 'transfer_query.dart';
 import 'transfer_station.dart';
 
 part 'transfer_selection.freezed.dart';
@@ -52,4 +53,18 @@ abstract class TransferSelection with _$TransferSelection {
 
   bool get canSearch =>
       transferStation != null && hasStationIds && searchBlock == null;
+
+  /// 這組選擇在 [date]（`yyyy-MM-dd`）[time]（`HH:mm`）的一次轉乘查詢；不能查時是 null。
+  TransferQuery? toQuery({required String date, required String time}) {
+    final transfer = transferStation;
+    if (transfer == null || !canSearch) return null;
+    return TransferQuery(
+      direction: direction,
+      departure: departure,
+      transferStation: transfer,
+      arrival: arrival,
+      date: date,
+      time: time,
+    );
+  }
 }
