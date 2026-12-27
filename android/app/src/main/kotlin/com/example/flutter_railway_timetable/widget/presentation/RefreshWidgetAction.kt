@@ -28,7 +28,7 @@ class RefreshWidgetAction : ActionCallback {
         suspend fun executeWith(
             context: Context,
             createRepository: (baseUrl: String) -> ITrainScheduleRepository,
-            now: Date = Date(),
+            now: () -> Date = ::Date,
         ) = refreshSchedules(context, WidgetPrefsTR, "TR", createRepository, now)
     }
 }

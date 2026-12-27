@@ -125,20 +125,21 @@ internal class TransferWidgetActions(
                 if (it.route == route) change(it) else it
             }
 
-        val time = now()
-        val result = fetchFromBackend(context, createRepository) { repository ->
+        val queryTime = now()
+        val result = fetchFromBackend(context, createRepository) { repository, keepIfTimedOut ->
             FindNextTransferJourneyUseCase(repository).execute(
                 direction = route.direction,
                 fromId = from.id,
                 viaId = transferStation.on(route.direction.firstSystem).id,
                 toId = to.id,
-                now = time,
+                now = queryTime,
+                onResultWithoutTomorrow = keepIfTimedOut,
             )
         }
         saveIfCurrent {
             when (result) {
                 is BackendResult.Success ->
-                    it.copy(result = result.value, error = null, updatedAt = TaipeiClock.nowTime(time))
+                    it.copy(result = result.value, error = null, updatedAt = TaipeiClock.nowTime(now()))
                 is BackendResult.Failure -> it.copy(error = WidgetErrorText.code(result.reason))
             }
         }
@@ -152,7 +153,7 @@ internal class TransferWidgetActions(
         fun saveIfLatest(change: (TransferWidgetState) -> TransferWidgetState) =
             TransferWidgetPrefs.updateIfLatest(context, request, change)
 
-        val result = fetchFromBackend(context, createRepository) { it.getTransferStations() }
+        val result = fetchFromBackend(context, createRepository) { repository, _ -> repository.getTransferStations() }
         val fetched = when (result) {
             is BackendResult.Success -> result.value
             is BackendResult.Failure -> when (result.reason) {

@@ -13,18 +13,21 @@ import java.util.Date
 class FindNextTransferJourneyUseCase(private val repository: ITransferRepository) {
 
     // 今天的查詢失敗往外丟；隔天的失敗當成沒有車。
+    // 查隔天之前先把「今天沒有車」交給 [onResultWithoutTomorrow]：查隔天被中止（超過時間上限）時，呼叫端就用它。
     suspend fun execute(
         direction: TransferDirection,
         fromId: String,
         viaId: String,
         toId: String,
         now: Date,
+        onResultWithoutTomorrow: (TransferSearchResult) -> Unit = {},
     ): TransferSearchResult {
         val today = TaipeiClock.todayDate(now)
         val todayTrains = repository.getTransferTrains(
             direction, fromId, viaId, toId, today, after = TaipeiClock.nowTime(now)
         )
         if (todayTrains.isNotEmpty()) return pick(todayTrains, today)
+        onResultWithoutTomorrow(TransferNotFound.NO_TRAINS)
 
         val tomorrow = TaipeiClock.tomorrowDate(now)
         val tomorrowTrains = try {

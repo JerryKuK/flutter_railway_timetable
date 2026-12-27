@@ -39,6 +39,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
@@ -58,12 +59,13 @@ class TransferWidgetActionsTest {
 
     private fun actionsOn(
         context: Context,
+        clock: () -> Date = { now },
         createRepository: (String) -> ITransferRepository = { transferRepository },
     ) = TransferWidgetActions(
         context = context,
         redraw = { drawn += TransferWidgetPrefs.load(context) },
         createRepository = createRepository,
-        now = { now },
+        now = clock,
     )
 
     private val actions = actionsOn(context)
@@ -577,6 +579,22 @@ class TransferWidgetActionsTest {
     }
 
     @Test
+    fun `更新時間記的是寫入結果的時間；查詢用的「現在之後」仍是發出查詢那一刻`() = runBlocking {
+        saveBaseUrl()
+        given(TransferWidgetState(viaHsinchu))
+        var clock = now
+        anyTrains() coAnswers {
+            clock = Date(now.time + 60_000)
+            trains
+        }
+
+        actionsOn(context, clock = { clock }).refresh()
+
+        coVerify { transferRepository.getTransferTrains(any(), any(), any(), any(), "2026-12-27", "09:41") }
+        assertEquals("09:42", saved().updatedAt)
+    }
+
+    @Test
     fun `兩種查不到都算成功，寫入更新時間並清掉錯誤`() = runBlocking {
         saveBaseUrl()
         mapOf(
@@ -653,9 +671,9 @@ class TransferWidgetActionsTest {
     }
 
     @Test
-    fun `今天沒有車、查隔天時超過時間上限，當成查詢失敗`() = runTest(timeout = 5.seconds) {
+    fun `今天沒有車、查隔天時超過時間上限：顯示暫無班次資料，更新時間照常寫入`() = runTest(timeout = 5.seconds) {
         saveBaseUrl()
-        val state = TransferWidgetState(viaHsinchu, updatedAt = "08:02")
+        val state = TransferWidgetState(viaHsinchu, error = WidgetErrorText.ERR_QUERY_FAILED, updatedAt = "08:02")
         given(state)
         coEvery {
             transferRepository.getTransferTrains(any(), any(), any(), any(), "2026-12-27", any())
@@ -666,7 +684,7 @@ class TransferWidgetActionsTest {
 
         actions.refresh()
 
-        assertEquals(state.copy(error = WidgetErrorText.ERR_QUERY_FAILED), saved())
+        assertEquals(TransferWidgetState(viaHsinchu, result = TransferNotFound.NO_TRAINS, updatedAt = "09:41"), saved())
     }
 
     @Test

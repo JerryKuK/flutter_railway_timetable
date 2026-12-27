@@ -24,13 +24,14 @@ internal suspend fun refreshSchedules(
     prefs: WidgetPrefsBase,
     system: String,
     createRepository: (baseUrl: String) -> ITrainScheduleRepository,
-    now: Date,
+    now: () -> Date,
 ) {
     fun routeIn(state: RailwayWidgetState) = state.route ?: WidgetRoute.defaultFor(system)
 
     val route = routeIn(prefs.load(context))
-    val result = fetchFromBackend(context, createRepository) { repository ->
-        GetNextTrainsUseCase(repository).execute(route.fromId, route.toId, system, now)
+    val queryTime = now()
+    val result = fetchFromBackend(context, createRepository) { repository, keepIfTimedOut ->
+        GetNextTrainsUseCase(repository).execute(route.fromId, route.toId, system, queryTime, keepIfTimedOut)
     }
     prefs.update(context) {
         // 等連線時旅客換了車站：這次的結果與錯誤都丟掉。
@@ -39,7 +40,7 @@ internal suspend fun refreshSchedules(
             is BackendResult.Success -> it.copy(
                 schedules = result.value,
                 lastError = null,
-                lastUpdate = TaipeiClock.nowTime(now),
+                lastUpdate = TaipeiClock.nowTime(now()),
             )
             // 失敗：清空班次、記下錯誤碼。
             is BackendResult.Failure -> it.copy(schedules = emptyList(), lastError = WidgetErrorText.code(result.reason))

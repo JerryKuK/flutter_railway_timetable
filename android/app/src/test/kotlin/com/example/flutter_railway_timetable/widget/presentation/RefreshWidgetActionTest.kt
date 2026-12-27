@@ -49,13 +49,32 @@ class RefreshWidgetActionTest {
         )
         coEvery { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "09:41", 3) } returns schedules
 
-        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 09:41:00"))
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 09:41:00") })
 
         assertEquals(schedules, WidgetPrefsTR.load(context).schedules)
         assertNull(WidgetPrefsTR.load(context).route)
         assertEquals("09:41", WidgetPrefsTR.load(context).lastUpdate)
         assertNull(WidgetPrefsTR.load(context).lastError)
         assertNull(WidgetPrefsHSR.load(context).route)
+    }
+
+    @Test
+    fun `更新時間記的是寫入結果的時間；查詢用的「現在之後」仍是發出查詢那一刻`() = runBlocking {
+        val schedules = listOf(
+            WidgetSchedule("10:00", "14:00", "自強", "#152"),
+            WidgetSchedule("10:30", "14:30", "自強", "#154"),
+            WidgetSchedule("11:00", "15:00", "自強", "#156"),
+        )
+        var clock = atTaipei("2026-05-08 09:41:55")
+        anyQuery() coAnswers {
+            clock = atTaipei("2026-05-08 09:42:02")
+            schedules
+        }
+
+        RefreshWidgetAction.executeWith(context, { repository }, { clock })
+
+        coVerify { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "09:41", 3) }
+        assertEquals("09:42", WidgetPrefsTR.load(context).lastUpdate)
     }
 
     @Test
@@ -84,7 +103,7 @@ class RefreshWidgetActionTest {
     fun `跨午夜前一刻查詢時，日期與 after 取自同一個現在`() = runBlocking {
         anyQuery() returns emptyList()
 
-        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 23:59:59"))
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:59:59") })
 
         coVerify { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "23:59", 3) }
         coVerify { repository.getSchedules("1000", "4400", "2026-05-09", "TR", null, 3) }
@@ -187,24 +206,68 @@ class RefreshWidgetActionTest {
         )
         anyQuery() coAnswers { delay(7_999); schedules }
 
-        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 09:41:00"))
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 09:41:00") })
         assertEquals(RailwayWidgetState(schedules = schedules, lastUpdate = "09:41"), WidgetPrefsTR.load(context))
 
         anyQuery() coAnswers { delay(8_001); schedules }
 
-        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 09:50:00"))
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 09:50:00") })
         assertEquals(RailwayWidgetState(lastError = "ERR_QUERY_FAILED", lastUpdate = "09:41"), WidgetPrefsTR.load(context))
     }
 
     @Test
-    fun `今天不夠三班、補查隔天時超過時間上限，當成查詢失敗`() = runTest(timeout = 5.seconds) {
-        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns
-            listOf(WidgetSchedule("23:10", "03:10", "莒光", "#52"))
+    fun `今天不夠三班、補查隔天時超過時間上限：只顯示今天查到的，更新時間照常寫入`() = runTest(timeout = 5.seconds) {
+        val todayOnly = listOf(WidgetSchedule("23:10", "03:10", "莒光", "#52"))
+        WidgetPrefsTR.update(context) { it.copy(lastError = "ERR_QUERY_FAILED", lastUpdate = "08:42") }
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns todayOnly
         coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } coAnswers { awaitCancellation() }
 
-        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 23:00:00"))
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:00:00") })
 
-        assertEquals(RailwayWidgetState(lastError = "ERR_QUERY_FAILED"), WidgetPrefsTR.load(context))
+        assertEquals(RailwayWidgetState(schedules = todayOnly, lastUpdate = "23:00"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `時間上限是今天與隔天合計 8 秒：今天等 5 秒、隔天再等 5 秒，只顯示今天查到的`() = runTest(timeout = 5.seconds) {
+        val todayOnly = listOf(WidgetSchedule("23:10", "03:10", "莒光", "#52"))
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } coAnswers {
+            delay(5_000)
+            todayOnly
+        }
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } coAnswers {
+            delay(5_000)
+            listOf(WidgetSchedule("05:00", "09:00", "自強", "#102"))
+        }
+
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:00:00") })
+
+        assertEquals(RailwayWidgetState(schedules = todayOnly, lastUpdate = "23:00"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `補查隔天時超過時間上限、其間旅客換了車站：今天查到的也丟掉`() = runTest(timeout = 5.seconds) {
+        val keelungToHsinchu = WidgetRoute("基隆", "0900", "新竹", "1210", "TR")
+        WidgetPrefsTR.update(context) { it.copy(route = trRoute, lastUpdate = "08:42") }
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns
+            listOf(WidgetSchedule("23:10", "03:10", "莒光", "#52"))
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } coAnswers {
+            WidgetPrefsTR.update(context) { it.withRoute(keelungToHsinchu) }
+            awaitCancellation()
+        }
+
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:00:00") })
+
+        assertEquals(RailwayWidgetState(route = keelungToHsinchu, lastUpdate = "08:42"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `今天一班都沒有、補查隔天時超過時間上限：班次是空的，不算失敗`() = runTest(timeout = 5.seconds) {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns emptyList()
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } coAnswers { awaitCancellation() }
+
+        RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:00:00") })
+
+        assertEquals(RailwayWidgetState(lastUpdate = "23:00"), WidgetPrefsTR.load(context))
     }
 
     @Test
