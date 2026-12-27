@@ -39,6 +39,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final SearchedRouteRecorder _searchedRouteRecorder;
   final DateTime Function() _now;
 
+  /// 旅客在台鐵、高鐵、轉乘之間切換的次數，用來認出「讀車站的時候又切走了」。
+  int _formSwitches = 0;
+
   /// 由殼層提供，這次開 App 期間只有一個。[now] 取得現在的時間，測試時換成固定的時鐘。
   HomeBloc(
     this._recentSearchRepository,
@@ -79,6 +82,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _onSwitchRailwayType(
       SwitchRailwayType event, Emitter<HomeState> emit) async {
+    final thisSwitch = ++_formSwitches;
     _persistCurrentSelection();
 
     final lastSelection =
@@ -108,7 +112,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     emit(state.copyWith(
       railwayType: event.type,
-      isTransfer: false,
+      // 讀車站的時候旅客又切到轉乘：最後點的算數，不拉回單一鐵路系統的表單。
+      isTransfer: thisSwitch == _formSwitches ? false : state.isTransfer,
       departureStation: depStation,
       departureStationId: depId,
       arrivalStation: arrStation,
@@ -117,6 +122,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onSwitchToTransfer(SwitchToTransfer event, Emitter<HomeState> emit) {
+    _formSwitches++;
     emit(state.copyWith(isTransfer: true));
   }
 

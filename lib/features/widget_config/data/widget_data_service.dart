@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 import '../../../core/enums/railway_type.dart';
@@ -15,7 +16,7 @@ class WidgetDataService implements SearchedRouteRecorder {
 
   final WidgetStationDatabase Function(String path) _openDatabase;
 
-  /// 原生端沒有提供共用目錄時是 null。
+  /// 原生端沒有提供共用目錄、或共用車站資料庫用不了時是 null。
   IWidgetStationRepository? _stationRepository;
 
   WidgetDataService() : this.withDatabase(WidgetStationDatabase.new);
@@ -36,10 +37,15 @@ class WidgetDataService implements SearchedRouteRecorder {
       return;
     }
     if (appGroupDir != null && appGroupDir.isNotEmpty) {
-      final repository = WidgetStationRepositoryImpl(
-          _openDatabase('$appGroupDir/widget_stations.db'));
-      _stationRepository = repository;
-      await repository.initDefaultsIfNeeded();
+      // 開不起來或寫不進去時當成沒有共用目錄：App 照常啟動，只是之後不記路線。
+      try {
+        final repository = WidgetStationRepositoryImpl(
+            _openDatabase('$appGroupDir/widget_stations.db'));
+        await repository.initDefaultsIfNeeded();
+        _stationRepository = repository;
+      } catch (e) {
+        if (kDebugMode) print('共用車站資料庫初始化失敗：$e');
+      }
     }
   }
 
