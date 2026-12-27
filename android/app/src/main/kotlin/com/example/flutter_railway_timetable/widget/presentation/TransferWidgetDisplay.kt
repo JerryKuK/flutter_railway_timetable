@@ -30,6 +30,8 @@ internal sealed interface TransferScreen {
 
     data object Unset : TransferScreen
 
+    data object RouteSetup : TransferScreen
+
     // 行程的欄位是 null 就不顯示。
     data class Timetable(
         val dateLabel: String?,
@@ -70,7 +72,9 @@ internal fun transferScreen(state: TransferWidgetState): TransferScreen {
         TransferPicker.TO ->
             TransferScreen.EndStationPicker(false, route.direction.secondSystem, route.to?.id)
         TransferPicker.TRANSFER_STATION -> transferStationPicker(state)
-        null -> timetable(state) ?: TransferScreen.Unset
+        null ->
+            if (route.isComplete && state.isInRouteSetup) TransferScreen.RouteSetup
+            else timetable(state) ?: TransferScreen.Unset
     }
 }
 

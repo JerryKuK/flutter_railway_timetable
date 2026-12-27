@@ -23,13 +23,15 @@ internal suspend fun redrawAndRefreshTransferJourney(context: Context, glanceId:
     redrawTransferWidget(context, glanceId)
 }
 
-// 路線不完整就不取；失敗只寫錯誤，不動上次的更新時間。
+// 路線不完整或還在路線設定畫面就不取；失敗只寫錯誤，不動上次的更新時間。
 internal suspend fun refreshTransferJourney(
     context: Context,
     createRepository: (baseUrl: String) -> ITransferRepository,
     now: Date = Date(),
 ) {
-    val route = TransferWidgetPrefs.load(context).route
+    val saved = TransferWidgetPrefs.load(context)
+    if (saved.isInRouteSetup) return
+    val route = saved.route
     val from = route.from ?: return
     val transferStation = route.transferStation ?: return
     val to = route.to ?: return

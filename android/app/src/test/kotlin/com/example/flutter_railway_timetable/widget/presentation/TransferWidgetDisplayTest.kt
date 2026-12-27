@@ -136,7 +136,21 @@ class TransferWidgetDisplayTest {
         assertEquals("高鐵轉乘台鐵", transferTitle(TransferDirection.THSR_TO_TRA))
     }
 
-    // 班次畫面
+    // 班次畫面與路線設定畫面
+
+    @Test
+    fun `依序判斷：選站畫面、未設定、路線設定、班次`() {
+        val inSetup = TransferWidgetState(route, isInRouteSetup = true)
+
+        assertEquals(
+            TransferScreen.EndStationPicker(isFrom = true, system = "TR", selectedId = "0990"),
+            transferScreen(inSetup.copy(picker = TransferPicker.FROM)),
+        )
+        assertEquals(TransferScreen.Unset, transferScreen(inSetup.copy(route = route.copy(to = null))))
+        assertEquals(TransferScreen.RouteSetup, transferScreen(inSetup))
+        assertEquals(TransferScreen.RouteSetup, transferScreen(inSetup.copy(result = journey)))
+        assertEquals("載入中…", timetable(inSetup.copy(isInRouteSetup = false)).firstLeg.train)
+    }
 
     private val route = TransferRoute(from = songshan, transferStation = hsinchu, to = chiayi)
     private val journey = TransferJourney(

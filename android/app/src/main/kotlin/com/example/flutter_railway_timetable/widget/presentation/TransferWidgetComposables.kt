@@ -60,13 +60,15 @@ private val thsrPalette = TransferPalette(
 
 internal fun transferPalette(system: String) = if (system == "HSR") thsrPalette else traPalette
 
+// 未設定與路線設定共用；showTimetableAction 是 null 表示三站還沒選齊。
 @Composable
-internal fun TransferUnsetContent(
+internal fun TransferRouteContent(
     route: TransferRoute,
     reverseAction: Action,
     pickFromAction: Action,
     pickTransferStationAction: Action,
     pickToAction: Action,
+    showTimetableAction: Action?,
 ) {
     val first = route.direction.firstSystem
     val second = route.direction.secondSystem
@@ -76,7 +78,11 @@ internal fun TransferUnsetContent(
             .background(GlanceTheme.colors.widgetBackground)
             .padding(14.dp)
     ) {
-        RouteHeader(route.direction, "尚未設定", reverseAction)
+        RouteHeader(
+            direction = route.direction,
+            caption = if (showTimetableAction != null) "路線設定" else "尚未設定",
+            reverseAction = reverseAction
+        )
         Spacer(GlanceModifier.height(4.dp))
         StationRow(transferSystemName(first), first, "出發站", route.from?.name, pickFromAction)
         RowDivider()
@@ -90,7 +96,18 @@ internal fun TransferUnsetContent(
         RowDivider()
         StationRow(transferSystemName(second), second, "到達站", route.to?.name, pickToAction)
         Spacer(GlanceModifier.defaultWeight())
-        Text(text = "選好三站後才會顯示班次", style = captionStyle())
+        if (showTimetableAction == null) {
+            Text(text = "選好三站後才會顯示班次", style = captionStyle())
+        } else {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "點選車站可更換", style = captionStyle())
+                Spacer(GlanceModifier.defaultWeight())
+                ShowTimetableButton(transferPalette(first), showTimetableAction)
+            }
+        }
     }
 }
 
@@ -98,6 +115,7 @@ internal fun TransferUnsetContent(
 internal fun TransferTimetableContent(
     direction: TransferDirection,
     timetable: TransferScreen.Timetable,
+    setupAction: Action,
     reverseAction: Action,
     pickFromAction: Action,
     pickTransferStationAction: Action,
@@ -111,7 +129,7 @@ internal fun TransferTimetableContent(
             .background(GlanceTheme.colors.widgetBackground)
             .padding(14.dp)
     ) {
-        RouteHeader(direction, timetable.dateLabel, reverseAction)
+        RouteHeader(direction, timetable.dateLabel, reverseAction, setupAction)
         Spacer(GlanceModifier.height(6.dp))
         LegRow(timetable.firstLeg, fromAction = pickFromAction, toAction = null)
         Row(
@@ -225,7 +243,12 @@ private fun stationStyle() =
     TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface)
 
 @Composable
-private fun RouteHeader(direction: TransferDirection, caption: String?, reverseAction: Action) {
+private fun RouteHeader(
+    direction: TransferDirection,
+    caption: String?,
+    reverseAction: Action,
+    setupAction: Action? = null,
+) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -243,6 +266,10 @@ private fun RouteHeader(direction: TransferDirection, caption: String?, reverseA
         Spacer(GlanceModifier.width(6.dp))
         Text(text = caption.orEmpty(), style = captionStyle())
         Spacer(GlanceModifier.defaultWeight())
+        if (setupAction != null) {
+            SetupButton(direction.firstSystem, setupAction)
+            Spacer(GlanceModifier.width(6.dp))
+        }
         ReverseButton(direction.firstSystem, reverseAction)
     }
 }
@@ -450,6 +477,43 @@ private fun TransferBadge(direction: TransferDirection) {
         contentDescription = null,
         modifier = GlanceModifier.size(22.dp)
     )
+}
+
+@Composable
+private fun SetupButton(firstSystem: String, action: Action) {
+    val palette = transferPalette(firstSystem)
+    Box(
+        modifier = GlanceModifier
+            .height(24.dp)
+            .background(palette.soft)
+            .cornerRadius(12.dp)
+            .padding(horizontal = 10.dp)
+            .clickable(action),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "設定",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.text)
+        )
+    }
+}
+
+@Composable
+private fun ShowTimetableButton(palette: TransferPalette, action: Action) {
+    Box(
+        modifier = GlanceModifier
+            .height(22.dp)
+            .background(palette.text)
+            .cornerRadius(11.dp)
+            .padding(horizontal = 12.dp)
+            .clickable(action),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "顯示班次",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.onText)
+        )
+    }
 }
 
 @Composable

@@ -73,17 +73,23 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
                         dismissAction = actionRunCallback<TransferDismissPickerAction>(),
                     )
 
-                    TransferScreen.Unset -> TransferUnsetContent(
+                    TransferScreen.Unset, TransferScreen.RouteSetup -> TransferRouteContent(
                         route = state.route,
                         reverseAction = actionRunCallback<TransferReverseAction>(),
                         pickFromAction = showPickerAction(TransferPicker.FROM),
                         pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
                         pickToAction = showPickerAction(TransferPicker.TO),
+                        showTimetableAction = if (screen == TransferScreen.RouteSetup) {
+                            actionRunCallback<TransferShowTimetableAction>()
+                        } else {
+                            null
+                        },
                     )
 
                     is TransferScreen.Timetable -> TransferTimetableContent(
                         direction = state.route.direction,
                         timetable = screen,
+                        setupAction = actionRunCallback<TransferShowRouteSetupAction>(),
                         reverseAction = actionRunCallback<TransferReverseAction>(),
                         pickFromAction = showPickerAction(TransferPicker.FROM),
                         pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
