@@ -16,8 +16,6 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/enums/railway_type.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../domain/repository/timetable_repository.dart';
-import '../../domain/repository/thsr_timetable_repository.dart';
-import '../../domain/usecase/get_daily_timetable_use_case.dart';
 class TimetablePage extends StatelessWidget {
   final String origin;
   final String destination;
@@ -42,14 +40,11 @@ class TimetablePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isHsr = railwayType == RailwayType.hsr;
-    final repo = isHsr
-        ? getIt<ThsrTimetableRepository>()
-        : getIt<TimetableRepository>();
-
     return BlocProvider(
-      create: (_) => TimetableBloc(GetDailyTimetableUseCase(repo))
+      create: (_) => TimetableBloc(getIt<TimetableRepository>())
         ..add(TimetableEvent.load(
+          // 還沒查過就進來時沒有鐵路系統，當成台鐵
+          railwayType: railwayType ?? RailwayType.tra,
           origin: origin,
           destination: destination,
           date: date,

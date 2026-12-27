@@ -3,7 +3,7 @@ import '../../domain/entity/train.dart';
 import '../../domain/exception/timetable_date_unavailable_exception.dart';
 import '../dto/timetable_response_dto.dart';
 
-// 台鐵、高鐵與轉乘 repository 共用的後端時刻表回應轉換。
+// 時刻表與轉乘 repository 共用的後端時刻表回應轉換。
 
 const _taipeiOffset = Duration(hours: 8);
 

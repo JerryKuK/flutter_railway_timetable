@@ -19,7 +19,6 @@ import '../../../../core/enums/railway_type.dart';
 import '../../../../core/router/timetable_search.dart';
 import '../../../../core/theme/railway_theme.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
-import '../../../../features/timetable/domain/repository/thsr_timetable_repository.dart';
 import '../../domain/repository/recent_search_repository.dart';
 import '../../../transfer/presentation/bloc/transfer_search_bloc.dart';
 import '../../../transfer/presentation/bloc/transfer_search_event.dart';
@@ -38,7 +37,6 @@ class HomePage extends StatelessWidget {
       create: (_) => HomeBloc(
         getIt<RecentSearchRepository>(),
         getIt<TimetableRepository>(),
-        getIt<ThsrTimetableRepository>(),
         initialDate: DateFormat('yyyy/MM/dd').format(DateTime.now()),
         initialTime: DateFormat('HH:mm').format(DateTime.now()),
         initialRailwayType: initialType,

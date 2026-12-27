@@ -6,12 +6,13 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i4;
 
+import 'package:flutter_railway_timetable/core/enums/railway_type.dart' as _i7;
 import 'package:flutter_railway_timetable/features/home/domain/entity/recent_search.dart'
     as _i5;
 import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart'
     as _i3;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart'
-    as _i7;
+    as _i8;
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart'
     as _i2;
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart'
@@ -119,6 +120,7 @@ class MockTimetableRepository extends _i1.Mock
 
   @override
   _i4.Future<_i2.TrainPage> getDailyTimetable({
+    required _i7.RailwayType? railwayType,
     required String? origin,
     required String? destination,
     required String? date,
@@ -127,6 +129,7 @@ class MockTimetableRepository extends _i1.Mock
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getDailyTimetable, [], {
+              #railwayType: railwayType,
               #origin: origin,
               #destination: destination,
               #date: date,
@@ -137,6 +140,7 @@ class MockTimetableRepository extends _i1.Mock
               _FakeTrainPage_0(
                 this,
                 Invocation.method(#getDailyTimetable, [], {
+                  #railwayType: railwayType,
                   #origin: origin,
                   #destination: destination,
                   #date: date,
@@ -149,10 +153,10 @@ class MockTimetableRepository extends _i1.Mock
           as _i4.Future<_i2.TrainPage>);
 
   @override
-  _i4.Future<List<_i7.Station>> getStations() =>
+  _i4.Future<List<_i8.Station>> getStations(_i7.RailwayType? railwayType) =>
       (super.noSuchMethod(
-            Invocation.method(#getStations, []),
-            returnValue: _i4.Future<List<_i7.Station>>.value(<_i7.Station>[]),
+            Invocation.method(#getStations, [railwayType]),
+            returnValue: _i4.Future<List<_i8.Station>>.value(<_i8.Station>[]),
           )
-          as _i4.Future<List<_i7.Station>>);
+          as _i4.Future<List<_i8.Station>>);
 }

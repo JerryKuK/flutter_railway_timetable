@@ -6,11 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train_page.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
-import 'package:flutter_railway_timetable/features/timetable/domain/usecase/get_daily_timetable_use_case.dart';
 import 'package:flutter_railway_timetable/features/timetable/presentation/bloc/timetable_bloc.dart';
 import 'package:flutter_railway_timetable/features/timetable/presentation/bloc/timetable_event.dart';
 import 'package:flutter_railway_timetable/features/timetable/presentation/bloc/timetable_state.dart';
@@ -22,6 +22,7 @@ void main() {
   late MockTimetableRepository mockRepository;
 
   const loadEvent = TimetableEvent.load(
+    railwayType: RailwayType.tra,
     origin: '1000',
     destination: '4400',
     date: '2026-12-09',
@@ -41,6 +42,7 @@ void main() {
 
   // 任何參數的班次查詢
   Future<TrainPage> anyQuery() => mockRepository.getDailyTimetable(
+        railwayType: anyNamed('railwayType'),
         origin: anyNamed('origin'),
         destination: anyNamed('destination'),
         date: anyNamed('date'),
@@ -71,6 +73,7 @@ void main() {
 
   // 依頁碼回傳的班次查詢
   Future<TrainPage> pageQuery(int page) => mockRepository.getDailyTimetable(
+        railwayType: anyNamed('railwayType'),
         origin: anyNamed('origin'),
         destination: anyNamed('destination'),
         date: anyNamed('date'),
@@ -83,8 +86,7 @@ void main() {
     type: DioExceptionType.connectionTimeout,
   );
 
-  TimetableBloc buildBloc() =>
-      TimetableBloc(GetDailyTimetableUseCase(mockRepository));
+  TimetableBloc buildBloc() => TimetableBloc(mockRepository);
 
   setUp(() {
     mockRepository = MockTimetableRepository();
@@ -96,6 +98,7 @@ void main() {
       build: buildBloc,
       setUp: () {
         when(mockRepository.getDailyTimetable(
+          railwayType: RailwayType.tra,
           origin: '1000',
           destination: '4400',
           date: '2026-12-09',
@@ -111,6 +114,46 @@ void main() {
     );
 
     blocTest<TimetableBloc, TimetableState>(
+      '載入事件帶的是高鐵時，第一頁、下一頁、重試都以高鐵查詢',
+      build: buildBloc,
+      setUp: () {
+        when(anyQuery()).thenAnswer(
+            (_) async => TrainPage(trains: [train('0803')], total: 2));
+      },
+      act: (bloc) async {
+        bloc.add(const TimetableEvent.load(
+          railwayType: RailwayType.hsr,
+          origin: '0990',
+          destination: '1070',
+          date: '2026-12-09',
+        ));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.loadNextPage());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TimetableEvent.retry());
+      },
+      verify: (_) {
+        verify(mockRepository.getDailyTimetable(
+          railwayType: RailwayType.hsr,
+          origin: '0990',
+          destination: '1070',
+          date: '2026-12-09',
+          after: null,
+          page: 1,
+        )).called(2);
+        verify(mockRepository.getDailyTimetable(
+          railwayType: RailwayType.hsr,
+          origin: '0990',
+          destination: '1070',
+          date: '2026-12-09',
+          after: null,
+          page: 2,
+        )).called(1);
+        verifyNoMoreInteractions(mockRepository);
+      },
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
       '沒有指定出發時間時以 null 的 after 查詢',
       build: buildBloc,
       setUp: () {
@@ -118,9 +161,11 @@ void main() {
             .thenAnswer((_) async => const TrainPage(trains: [], total: 0));
       },
       act: (bloc) => bloc.add(const TimetableEvent.load(
+          railwayType: RailwayType.tra,
           origin: '1000', destination: '4400', date: '2026-12-09')),
       verify: (_) {
         verify(mockRepository.getDailyTimetable(
+          railwayType: RailwayType.tra,
           origin: '1000',
           destination: '4400',
           date: '2026-12-09',
@@ -255,6 +300,7 @@ void main() {
       ],
       verify: (_) {
         verify(mockRepository.getDailyTimetable(
+          railwayType: RailwayType.tra,
           origin: '1000',
           destination: '4400',
           date: '2026-12-09',
@@ -286,6 +332,7 @@ void main() {
       ],
       verify: (_) {
         verify(mockRepository.getDailyTimetable(
+          railwayType: RailwayType.tra,
           origin: '1000',
           destination: '4400',
           date: '2026-12-09',

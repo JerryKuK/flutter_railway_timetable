@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
+import 'package:flutter_railway_timetable/features/timetable/data/datasource/thsr_api_service.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/datasource/tra_api_service.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/dto/station_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart';
@@ -10,7 +12,7 @@ import 'package:flutter_railway_timetable/features/timetable/domain/entity/stati
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';
 
-@GenerateMocks([TraApiService])
+@GenerateMocks([TraApiService, ThsrApiService])
 import 'timetable_repository_impl_test.mocks.dart';
 
 DioException _httpError(int statusCode) => DioException(
@@ -23,15 +25,17 @@ DioException _httpError(int statusCode) => DioException(
     );
 
 void main() {
-  late MockTraApiService mockApiService;
+  late MockTraApiService mockTraApi;
+  late MockThsrApiService mockThsrApi;
   late TimetableRepositoryImpl repository;
 
   setUp(() {
-    mockApiService = MockTraApiService();
-    repository = TimetableRepositoryImpl(mockApiService);
+    mockTraApi = MockTraApiService();
+    mockThsrApi = MockThsrApiService();
+    repository = TimetableRepositoryImpl(mockTraApi, mockThsrApi);
   });
 
-  group('TimetableRepositoryImpl.getDailyTimetable', () {
+  group('台鐵的時刻表', () {
     const origin = '1000';
     const destination = '4400';
     const date = '2026-12-09';
@@ -52,7 +56,7 @@ void main() {
         );
 
     void stubTimetable(List<TraTrainDto> trains, {int total = 57}) {
-      when(mockApiService.getTimetable(any, any, any, any, any)).thenAnswer(
+      when(mockTraApi.getTimetable(any, any, any, any, any)).thenAnswer(
           (_) async => TraTimetableResponseDto(total: total, trains: trains));
     }
 
@@ -60,6 +64,7 @@ void main() {
       stubTimetable([makeTrain()]);
 
       final page = await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -84,6 +89,7 @@ void main() {
       stubTimetable([]);
 
       await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -91,14 +97,16 @@ void main() {
         page: 2,
       );
 
-      verify(mockApiService.getTimetable(origin, destination, date, '08:00', 2))
+      verify(mockTraApi.getTimetable(origin, destination, date, '08:00', 2))
           .called(1);
+      verifyZeroInteractions(mockThsrApi);
     });
 
     test('沒有指定出發時間時不送 after', () async {
       stubTimetable([]);
 
       await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -106,7 +114,7 @@ void main() {
         page: 1,
       );
 
-      verify(mockApiService.getTimetable(origin, destination, date, null, 1))
+      verify(mockTraApi.getTimetable(origin, destination, date, null, 1))
           .called(1);
     });
 
@@ -114,6 +122,7 @@ void main() {
       stubTimetable([makeTrain(fares: null)]);
 
       final page = await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -134,6 +143,7 @@ void main() {
       ]);
 
       final page = await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -153,6 +163,7 @@ void main() {
       ]);
 
       final page = await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -168,6 +179,7 @@ void main() {
       stubTimetable([], total: 0);
 
       final page = await repository.getDailyTimetable(
+        railwayType: RailwayType.tra,
         origin: origin,
         destination: destination,
         date: date,
@@ -180,11 +192,12 @@ void main() {
     });
 
     test('404 變成「這天尚未提供」的領域例外', () async {
-      when(mockApiService.getTimetable(any, any, any, any, any))
+      when(mockTraApi.getTimetable(any, any, any, any, any))
           .thenThrow(_httpError(404));
 
       expect(
         () => repository.getDailyTimetable(
+          railwayType: RailwayType.tra,
           origin: origin,
           destination: destination,
           date: date,
@@ -196,11 +209,12 @@ void main() {
     });
 
     test('429 拋出含頻率超限訊息的例外', () async {
-      when(mockApiService.getTimetable(any, any, any, any, any))
+      when(mockTraApi.getTimetable(any, any, any, any, any))
           .thenThrow(_httpError(429));
 
       expect(
         () => repository.getDailyTimetable(
+          railwayType: RailwayType.tra,
           origin: origin,
           destination: destination,
           date: date,
@@ -216,16 +230,16 @@ void main() {
     });
   });
 
-  group('TimetableRepositoryImpl.getStations', () {
+  group('台鐵的車站清單', () {
     test('車站的代碼、中文站名、縣市來自後端', () async {
-      when(mockApiService.getStations()).thenAnswer(
+      when(mockTraApi.getStations()).thenAnswer(
         (_) async => const TraStationsResponseDto(stations: [
           TraStationDto(stationId: '1000', nameZh: '臺北', city: '臺北市'),
           TraStationDto(stationId: '4400', nameZh: '高雄', city: '高雄市'),
         ]),
       );
 
-      final result = await repository.getStations();
+      final result = await repository.getStations(RailwayType.tra);
 
       expect(result, const [
         Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
@@ -234,40 +248,183 @@ void main() {
     });
 
     test('站名的「台」換成「臺」', () async {
-      when(mockApiService.getStations()).thenAnswer(
+      when(mockTraApi.getStations()).thenAnswer(
         (_) async => const TraStationsResponseDto(stations: [
           TraStationDto(stationId: '1000', nameZh: '台北', city: '臺北市'),
         ]),
       );
 
-      final result = await repository.getStations();
+      final result = await repository.getStations(RailwayType.tra);
 
       expect(result.single.stationName, '臺北');
     });
 
     test('縣市是空字串的車站保留空字串', () async {
-      when(mockApiService.getStations()).thenAnswer(
+      when(mockTraApi.getStations()).thenAnswer(
         (_) async => const TraStationsResponseDto(stations: [
           TraStationDto(stationId: '9999', nameZh: '某站', city: ''),
         ]),
       );
 
-      final result = await repository.getStations();
+      final result = await repository.getStations(RailwayType.tra);
 
       expect(result.single.city, '');
     });
 
     test('第二次呼叫用記憶體快取，不再打後端', () async {
-      when(mockApiService.getStations()).thenAnswer(
+      when(mockTraApi.getStations()).thenAnswer(
         (_) async => const TraStationsResponseDto(stations: [
           TraStationDto(stationId: '1000', nameZh: '臺北', city: '臺北市'),
         ]),
       );
 
-      await repository.getStations();
-      await repository.getStations();
+      await repository.getStations(RailwayType.tra);
+      await repository.getStations(RailwayType.tra);
 
-      verify(mockApiService.getStations()).called(1);
+      verify(mockTraApi.getStations()).called(1);
     });
+  });
+
+  group('高鐵', () {
+    const origin = '0990';
+    const destination = '1070';
+    const date = '2026-12-09';
+
+    ThsrTrainDto makeTrain({
+      String trainNo = '0803',
+      String dep = '2026-12-09T08:00:00+08:00',
+      String arr = '2026-12-09T09:45:00+08:00',
+      ThsrFaresDto? fares = const ThsrFaresDto(unreserved: 1445),
+    }) =>
+        ThsrTrainDto(
+          trainNo: trainNo,
+          departureTime: DateTime.parse(dep),
+          arrivalTime: DateTime.parse(arr),
+          fares: fares,
+        );
+
+    void stubTimetable(List<ThsrTrainDto> trains, {int total = 40}) {
+      when(mockThsrApi.getTimetable(any, any, any, any, any)).thenAnswer(
+          (_) async => ThsrTimetableResponseDto(total: total, trains: trains));
+    }
+
+    Future<List<Train>> query({String? after, int page = 1}) async =>
+        (await repository.getDailyTimetable(
+          railwayType: RailwayType.hsr,
+          origin: origin,
+          destination: destination,
+          date: date,
+          after: after,
+          page: page,
+        ))
+            .trains;
+
+    group('時刻表', () {
+      test('班次轉成 Train：車種用預設的「高鐵」，票價用自由座', () async {
+        stubTimetable([makeTrain()]);
+
+        final page = await repository.getDailyTimetable(
+          railwayType: RailwayType.hsr,
+          origin: origin,
+          destination: destination,
+          date: date,
+          after: '07:30',
+          page: 1,
+        );
+
+        expect(page.total, 40);
+        expect(page.trains, const [
+          Train(
+            trainNo: '0803',
+            trainTypeName: '高鐵',
+            departureTime: '08:00',
+            arrivalTime: '09:45',
+            travelTime: '1 時 45 分',
+            fare: 1445,
+          ),
+        ]);
+      });
+
+      test('送出的參數含出發時間（after）與頁碼', () async {
+        stubTimetable([]);
+
+        await query(after: '07:30', page: 3);
+
+        verify(mockThsrApi.getTimetable(origin, destination, date, '07:30', 3))
+            .called(1);
+        verifyZeroInteractions(mockTraApi);
+      });
+
+      test('fares 是 null 時 Train 沒有票價', () async {
+        stubTimetable([makeTrain(fares: null)]);
+
+        final trains = await query();
+
+        expect(trains.single.fare, isNull);
+        expect(trains.single.trainNo, '0803');
+      });
+
+      test('unreserved 是 null 時 Train 沒有票價', () async {
+        stubTimetable([makeTrain(fares: const ThsrFaresDto(unreserved: null))]);
+
+        final trains = await query();
+
+        expect(trains.single.fare, isNull);
+      });
+    });
+
+    group('車站清單', () {
+      test('車站的代碼、中文站名與縣市來自後端，站名的「台」換成「臺」', () async {
+        when(mockThsrApi.getStations()).thenAnswer(
+          (_) async => const ThsrStationsResponseDto(stations: [
+            ThsrStationDto(stationId: '1000', nameZh: '台北', city: '臺北市'),
+            ThsrStationDto(stationId: '1070', nameZh: '左營', city: '高雄市'),
+          ]),
+        );
+
+        final result = await repository.getStations(RailwayType.hsr);
+
+        expect(result, const [
+          Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
+          Station(stationId: '1070', stationName: '左營', city: '高雄市'),
+        ]);
+      });
+
+      test('第二次呼叫用記憶體快取，不再打後端', () async {
+        when(mockThsrApi.getStations()).thenAnswer(
+          (_) async => const ThsrStationsResponseDto(stations: [
+            ThsrStationDto(stationId: '1000', nameZh: '台北', city: '臺北市'),
+          ]),
+        );
+
+        await repository.getStations(RailwayType.hsr);
+        await repository.getStations(RailwayType.hsr);
+
+        verify(mockThsrApi.getStations()).called(1);
+      });
+    });
+  });
+
+  test('台鐵與高鐵的車站清單各自快取，不會拿到對方的', () async {
+    when(mockTraApi.getStations()).thenAnswer(
+      (_) async => const TraStationsResponseDto(stations: [
+        TraStationDto(stationId: '1000', nameZh: '臺北', city: '臺北市'),
+      ]),
+    );
+    when(mockThsrApi.getStations()).thenAnswer(
+      (_) async => const ThsrStationsResponseDto(stations: [
+        ThsrStationDto(stationId: '0990', nameZh: '南港', city: '臺北市'),
+      ]),
+    );
+
+    await repository.getStations(RailwayType.tra);
+    final hsr = await repository.getStations(RailwayType.hsr);
+    final tra = await repository.getStations(RailwayType.tra);
+    await repository.getStations(RailwayType.hsr);
+
+    expect(tra.single.stationName, '臺北');
+    expect(hsr.single.stationName, '南港');
+    verify(mockTraApi.getStations()).called(1);
+    verify(mockThsrApi.getStations()).called(1);
   });
 }

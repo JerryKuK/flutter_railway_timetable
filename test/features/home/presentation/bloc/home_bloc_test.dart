@@ -16,8 +16,7 @@ import 'home_bloc_test.mocks.dart';
 
 void main() {
   late MockRecentSearchRepository mockRepo;
-  late MockTimetableRepository mockTraRepo;
-  late MockTimetableRepository mockHsrRepo;
+  late MockTimetableRepository mockTimetableRepo;
   late HomeBloc homeBloc;
 
   final tDate = '2026/04/19';
@@ -34,8 +33,7 @@ void main() {
 
   setUp(() {
     mockRepo = MockRecentSearchRepository();
-    mockTraRepo = MockTimetableRepository();
-    mockHsrRepo = MockTimetableRepository();
+    mockTimetableRepo = MockTimetableRepository();
     when(mockRepo.getRecentSearches()).thenAnswer((_) async => []);
     when(mockRepo.getLastStationSelection(any)).thenAnswer((_) async => null);
     when(mockRepo.saveLastStationSelection(
@@ -45,12 +43,11 @@ void main() {
       arrivalStation: anyNamed('arrivalStation'),
       arrivalStationId: anyNamed('arrivalStationId'),
     )).thenAnswer((_) async {});
-    when(mockTraRepo.getStations()).thenAnswer((_) async => tTraStations);
-    when(mockHsrRepo.getStations()).thenAnswer((_) async => tHsrStations);
+    when(mockTimetableRepo.getStations(RailwayType.tra)).thenAnswer((_) async => tTraStations);
+    when(mockTimetableRepo.getStations(RailwayType.hsr)).thenAnswer((_) async => tHsrStations);
     homeBloc = HomeBloc(
       mockRepo,
-      mockTraRepo,
-      mockHsrRepo,
+      mockTimetableRepo,
       initialDate: tDate,
       initialTime: tTime,
     );
@@ -73,7 +70,7 @@ void main() {
         'arrivalStationId': '2000',
       });
       final bloc = HomeBloc(
-        mockRepo, mockTraRepo, mockHsrRepo,
+        mockRepo, mockTimetableRepo,
         initialDate: tDate, initialTime: tTime,
       );
       await Future.delayed(Duration.zero);
@@ -87,7 +84,7 @@ void main() {
     test('init uses hardcoded defaults when DB has no last selection', () async {
       when(mockRepo.getLastStationSelection(any)).thenAnswer((_) async => null);
       final bloc = HomeBloc(
-        mockRepo, mockTraRepo, mockHsrRepo,
+        mockRepo, mockTimetableRepo,
         initialDate: tDate, initialTime: tTime,
       );
       await Future.delayed(Duration.zero);
@@ -246,8 +243,7 @@ void main() {
       '這次開 App 停在轉乘時，回首頁仍在轉乘，鐵路系統是原本停的高鐵',
       build: () => HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
         initialRailwayType: RailwayType.hsr,
@@ -264,8 +260,7 @@ void main() {
       '這次開 App 選過日期或時間時，回首頁是選過的那一組，切換三格都不變',
       build: () => HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
         pickedDateTime: (date: '2026/12/31', time: '18:30'),
@@ -286,8 +281,7 @@ void main() {
     test('LoadStations 初始化同時載入 TRA + THSR 車站', () async {
       final bloc = HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
       );
@@ -302,8 +296,7 @@ void main() {
     test('LoadStations 後台鐵車站帶著縣市', () async {
       final bloc = HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
       );
@@ -317,11 +310,10 @@ void main() {
     });
 
     test('LoadStations 失敗時設定 stationsError', () async {
-      when(mockTraRepo.getStations()).thenThrow(Exception('Network error'));
+      when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(Exception('Network error'));
       final bloc = HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
       );
@@ -333,11 +325,10 @@ void main() {
     });
 
     test('車站清單載入失敗時，台鐵預設路線的代碼是臺北 1000 到高雄 4400', () async {
-      when(mockTraRepo.getStations()).thenThrow(Exception('Network error'));
+      when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(Exception('Network error'));
       final bloc = HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
       );
@@ -351,11 +342,10 @@ void main() {
     });
 
     test('車站清單載入失敗時，高鐵預設路線的代碼是南港 0990 到左營 1070', () async {
-      when(mockHsrRepo.getStations()).thenThrow(Exception('Network error'));
+      when(mockTimetableRepo.getStations(RailwayType.hsr)).thenThrow(Exception('Network error'));
       final bloc = HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
         initialRailwayType: RailwayType.hsr,
@@ -370,14 +360,13 @@ void main() {
     });
 
     test('車站清單裡只有站名相近的車站時，到達站不會換成那一站', () async {
-      when(mockTraRepo.getStations()).thenAnswer((_) async => const [
+      when(mockTimetableRepo.getStations(RailwayType.tra)).thenAnswer((_) async => const [
             Station(stationId: '1000', stationName: '臺北'),
             Station(stationId: '4410', stationName: '高雄港'),
           ]);
       final bloc = HomeBloc(
         mockRepo,
-        mockTraRepo,
-        mockHsrRepo,
+        mockTimetableRepo,
         initialDate: tDate,
         initialTime: tTime,
       );

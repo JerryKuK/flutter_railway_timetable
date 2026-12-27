@@ -30,13 +30,11 @@ HomeState _initialState({
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final RecentSearchRepository _recentSearchRepository;
-  final TimetableRepository _traRepository;
-  final TimetableRepository _hsrRepository;
+  final TimetableRepository _timetableRepository;
 
   HomeBloc(
     this._recentSearchRepository,
-    this._traRepository,
-    this._hsrRepository, {
+    this._timetableRepository, {
     required String initialDate,
     required String initialTime,
     RailwayType initialRailwayType = RailwayType.tra,
@@ -191,8 +189,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     emit(state.copyWith(isLoadingStations: true, stationsError: null));
     try {
       final results = await Future.wait([
-        _traRepository.getStations(),
-        _hsrRepository.getStations(),
+        _timetableRepository.getStations(RailwayType.tra),
+        _timetableRepository.getStations(RailwayType.hsr),
       ]);
       final traStations = results[0];
       final hsrStations = results[1];
