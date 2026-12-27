@@ -156,8 +156,9 @@ class TransferWidgetDisplayTest {
     private val route = TransferRoute(from = songshan, transferStation = hsinchu, to = chiayi)
     private val journey = TransferJourney(
         firstLeg = WidgetSchedule("16:45", "16:52", "自強(3000)(EMU3000 型電車)", "#421"),
-        secondLeg = WidgetSchedule("17:11", "18:54", "標準", "#0845"),
+        secondLeg = WidgetSchedule("17:11", "18:54", "", "#0845"),
         transferMinutes = 19,
+        totalMinutes = 130,
         serviceDate = "2026-04-27",
     )
 
@@ -171,9 +172,9 @@ class TransferWidgetDisplayTest {
                 firstLeg = TransferLegRow(RailwaySystem.TR, "松山", "六家", "16:45", "自強(3000) #421", "16:52"),
                 transferLabel = "六家 : 新竹",
                 waitLabel = "轉乘 19 分",
-                secondLeg = TransferLegRow(RailwaySystem.HSR, "新竹", "嘉義", "17:11", "標準 #0845", "18:54"),
+                secondLeg = TransferLegRow(RailwaySystem.HSR, "新竹", "嘉義", "17:11", "#0845", "18:54"),
                 updatedLabel = "更新於 08:02",
-                totalLabel = "2h 09m",
+                totalLabel = "2h 10m",
             ),
             transferScreen(TransferWidgetState(route, result = journey, updatedAt = "08:02")),
         )
@@ -188,7 +189,7 @@ class TransferWidgetDisplayTest {
             )
         )
 
-        assertEquals(TransferLegRow(RailwaySystem.HSR, "嘉義", "新竹", "17:11", "標準 #0845", "18:54"), screen.firstLeg)
+        assertEquals(TransferLegRow(RailwaySystem.HSR, "嘉義", "新竹", "17:11", "#0845", "18:54"), screen.firstLeg)
         assertEquals("新竹 : 六家", screen.transferLabel)
         assertEquals(TransferLegRow(RailwaySystem.TR, "六家", "松山", "16:45", "自強(3000) #421", "16:52"), screen.secondLeg)
     }

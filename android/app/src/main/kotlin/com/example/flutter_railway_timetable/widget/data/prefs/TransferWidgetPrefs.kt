@@ -97,6 +97,7 @@ object TransferWidgetPrefs {
         .put("firstLeg", encodeSchedule(journey.firstLeg))
         .put("secondLeg", encodeSchedule(journey.secondLeg))
         .put("transferMinutes", journey.transferMinutes)
+        .put("totalMinutes", journey.totalMinutes)
         .put("serviceDate", journey.serviceDate)
         .toString()
 
@@ -134,6 +135,7 @@ object TransferWidgetPrefs {
             firstLeg = decodeSchedule(obj.getJSONObject("firstLeg")),
             secondLeg = decodeSchedule(obj.getJSONObject("secondLeg")),
             transferMinutes = obj.getInt("transferMinutes"),
+            totalMinutes = obj.getInt("totalMinutes"),
             serviceDate = obj.getString("serviceDate"),
         )
     } catch (_: JSONException) {

@@ -203,7 +203,7 @@ struct TransferWidgetView: View {
         switch content {
         case .train(_, let type, let number, _):
             HStack(spacing: 3) {
-                Text(type)
+                if !type.isEmpty { Text(type) }
                 Text(number).fixedSize()
             }
             .font(.system(size: 10))

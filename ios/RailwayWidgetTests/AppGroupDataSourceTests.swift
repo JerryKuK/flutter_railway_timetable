@@ -92,7 +92,7 @@ struct AppGroupDataSourceTests {
         let trSched = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
                                       trainType: "自強", trainNumber: "#171", fare: 0)]
         let hsrSched = [TrainSchedule(departureTime: "09:06", arrivalTime: "11:09",
-                                       trainType: "標準", trainNumber: "#617", fare: 0)]
+                                       trainType: "", trainNumber: "#617", fare: 0)]
 
         trDS.saveSchedules(trSched)
         hsrDS.saveSchedules(hsrSched)

@@ -30,7 +30,8 @@ struct FindNextTransferJourneyUseCase {
             guard let connection = train.connections.first else { continue }
             return .journey(TransferJourney(
                 firstLeg: train.firstLeg, secondLeg: connection.secondLeg,
-                transferMinutes: connection.transferMinutes, serviceDate: serviceDate
+                transferMinutes: connection.transferMinutes, totalMinutes: connection.totalMinutes,
+                serviceDate: serviceDate
             ))
         }
         return .notFound(.noConnection)

@@ -32,7 +32,7 @@ struct BackendAPIClient {
 
         let data = try await get("/api/v1/\(segment)/timetable", query: query)
         let trains = try JSONDecoder().decode(TimetableResponse.self, from: data).trains
-        return trains.compactMap { Self.schedule($0, system: system) }
+        return trains.compactMap(Self.schedule)
     }
 
     /// 轉乘班次：每班第一段帶著接得上的第二段。`via` 是轉乘站在第一段那一側的代碼。
@@ -50,24 +50,26 @@ struct BackendAPIClient {
 
         let data = try await get("/api/v1/transfers/\(segment)/timetable", query: query)
         return try JSONDecoder().decode(TransferTimetableResponse.self, from: data).trains.compactMap { first in
-            guard let firstLeg = Self.schedule(first.train, system: direction.first) else { return nil }
+            guard let firstLeg = Self.schedule(first.train) else { return nil }
             return TransferTrain(firstLeg: firstLeg, connections: first.secondLegs.compactMap { second in
-                Self.schedule(second.train, system: direction.second).map {
-                    TransferConnection(secondLeg: $0, transferMinutes: second.transferMinutes)
+                Self.schedule(second.train).map {
+                    TransferConnection(
+                        secondLeg: $0, transferMinutes: second.transferMinutes, totalMinutes: second.totalMinutes
+                    )
                 }
             })
         }
     }
 
     /// 時間解析不了的班次回 nil。
-    private static func schedule(_ train: Train, system: RailwaySystem) -> TrainSchedule? {
+    private static func schedule(_ train: Train) -> TrainSchedule? {
         guard let dep = rfc3339.date(from: train.departureTime),
               let arr = rfc3339.date(from: train.arrivalTime)
         else { return nil }
         return TrainSchedule(
             departureTime: TaipeiClock.trainTime(dep),
             arrivalTime: TaipeiClock.trainTime(arr),
-            trainType: system == .tr ? (train.trainTypeNameZh ?? "") : "標準",
+            trainType: train.trainTypeNameZh ?? "",
             trainNumber: "#\(train.trainNo)",
             fare: 0
         )
@@ -134,14 +136,18 @@ struct BackendAPIClient {
         struct SecondLeg: Decodable {
             let train: Train
             let transferMinutes: Int
+            let totalMinutes: Int
 
             enum CodingKeys: String, CodingKey {
                 case transferMinutes = "transfer_minutes"
+                case totalMinutes = "total_minutes"
             }
 
             init(from decoder: Decoder) throws {
                 train = try Train(from: decoder)
-                transferMinutes = try decoder.container(keyedBy: CodingKeys.self).decode(Int.self, forKey: .transferMinutes)
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                transferMinutes = try container.decode(Int.self, forKey: .transferMinutes)
+                totalMinutes = try container.decode(Int.self, forKey: .totalMinutes)
             }
         }
     }

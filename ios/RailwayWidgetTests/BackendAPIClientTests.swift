@@ -171,13 +171,15 @@ struct BackendTransferTrainsTests {
                   "train_no": "0667",
                   "departure_time": "2026-12-27T17:21:00+08:00",
                   "arrival_time": "2026-12-27T18:48:00+08:00",
-                  "transfer_minutes": 6
+                  "transfer_minutes": 6,
+                  "total_minutes": 100
                 },
                 {
                   "train_no": "0669",
                   "departure_time": "2026-12-27T17:46:00+08:00",
                   "arrival_time": "2026-12-27T19:13:00+08:00",
-                  "transfer_minutes": 31
+                  "transfer_minutes": 31,
+                  "total_minutes": 125
                 }
               ]
             }
@@ -203,26 +205,28 @@ struct BackendTransferTrainsTests {
                 ),
                 connections: [
                     TransferConnection(
-                        secondLeg: TrainSchedule(departureTime: "17:21", arrivalTime: "18:48", trainType: "標準", trainNumber: "#0667", fare: 0),
-                        transferMinutes: 6
+                        secondLeg: TrainSchedule(departureTime: "17:21", arrivalTime: "18:48", trainType: "", trainNumber: "#0667", fare: 0),
+                        transferMinutes: 6,
+                        totalMinutes: 100
                     ),
                     TransferConnection(
-                        secondLeg: TrainSchedule(departureTime: "17:46", arrivalTime: "19:13", trainType: "標準", trainNumber: "#0669", fare: 0),
-                        transferMinutes: 31
+                        secondLeg: TrainSchedule(departureTime: "17:46", arrivalTime: "19:13", trainType: "", trainNumber: "#0669", fare: 0),
+                        transferMinutes: 31,
+                        totalMinutes: 125
                     ),
                 ]
             ),
         ])
     }
 
-    @Test("高鐵轉乘台鐵：打另一個端點，第一段是「標準」、第二段用台鐵車種；沒有 after 就不帶")
+    @Test("高鐵轉乘台鐵：打另一個端點，第一段沒有車種、第二段用台鐵車種；沒有 after 就不帶")
     func thsrToTra() async throws {
         let fake = FakeTransport(body: """
         {"trains":[{
           "train_no":"0854","departure_time":"2026-12-27T20:00:00+08:00","arrival_time":"2026-12-27T21:39:00+08:00",
           "second_legs":[{
             "train_no":"1268","train_type_name_zh":"區間",
-            "departure_time":"2026-12-27T21:40:00+08:00","arrival_time":"2026-12-27T21:46:00+08:00","transfer_minutes":1
+            "departure_time":"2026-12-27T21:40:00+08:00","arrival_time":"2026-12-27T21:46:00+08:00","transfer_minutes":1,"total_minutes":106
           }]
         }]}
         """)
@@ -235,13 +239,33 @@ struct BackendTransferTrainsTests {
         #expect(fake.lastQuery == ["from": "1050", "via": "1000", "to": "0990", "date": "2026-12-28"])
         #expect(result == [
             TransferTrain(
-                firstLeg: TrainSchedule(departureTime: "20:00", arrivalTime: "21:39", trainType: "標準", trainNumber: "#0854", fare: 0),
+                firstLeg: TrainSchedule(departureTime: "20:00", arrivalTime: "21:39", trainType: "", trainNumber: "#0854", fare: 0),
                 connections: [TransferConnection(
                     secondLeg: TrainSchedule(departureTime: "21:40", arrivalTime: "21:46", trainType: "區間", trainNumber: "#1268", fare: 0),
-                    transferMinutes: 1
+                    transferMinutes: 1,
+                    totalMinutes: 106
                 )]
             ),
         ])
+    }
+
+    @Test("第二段缺全程分鐘數：整次查詢失敗，不自己算")
+    func missingTotalMinutes_throws() async throws {
+        let fake = FakeTransport(body: """
+        {"trains":[{
+          "train_no":"0854","departure_time":"2026-12-27T20:00:00+08:00","arrival_time":"2026-12-27T21:39:00+08:00",
+          "second_legs":[{
+            "train_no":"1268","train_type_name_zh":"區間",
+            "departure_time":"2026-12-27T21:40:00+08:00","arrival_time":"2026-12-27T21:46:00+08:00","transfer_minutes":1
+          }]
+        }]}
+        """)
+
+        await #expect(throws: DecodingError.self) {
+            try await client(fake).fetchTransferTrains(
+                direction: .thsrToTra, from: "1050", via: "1000", to: "0990", date: "2026-12-27", after: nil
+            )
+        }
     }
 
     @Test("404 是尚未提供，其他非 2xx 是 httpError")
@@ -312,8 +336,8 @@ struct BackendDecodeTests {
         #expect(result.first?.arrivalTime == "09:15")
     }
 
-    @Test("高鐵：沒有車種名稱，沿用預設字樣「標準」")
-    func hsr_usesDefaultTrainType() async throws {
+    @Test("高鐵：後端沒有車種名稱，車種留空")
+    func hsr_hasNoTrainType() async throws {
         let body = """
         {
           "service_date": "2026-12-09",
@@ -330,7 +354,7 @@ struct BackendDecodeTests {
         """
         let result = try await fetch(.hsr, body: body)
         #expect(result == [
-            TrainSchedule(departureTime: "09:06", arrivalTime: "11:09", trainType: "標準", trainNumber: "#617", fare: 0),
+            TrainSchedule(departureTime: "09:06", arrivalTime: "11:09", trainType: "", trainNumber: "#617", fare: 0),
         ])
     }
 }

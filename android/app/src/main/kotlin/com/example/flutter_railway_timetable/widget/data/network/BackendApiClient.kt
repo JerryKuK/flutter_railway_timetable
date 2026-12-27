@@ -36,7 +36,7 @@ class BackendApiClient(baseUrl: String) {
         if (!response.isSuccessful) error("backend HTTP ${response.code()}")
         val trains = response.body()?.trains.orEmpty()
         return trains.mapNotNull { train ->
-            toSchedule(system, train.trainNo, train.trainTypeNameZh, train.departureTime, train.arrivalTime)
+            toSchedule(train.trainNo, train.trainTypeNameZh, train.departureTime, train.arrivalTime)
         }
     }
 
@@ -58,16 +58,15 @@ class BackendApiClient(baseUrl: String) {
         return response.body()?.trains.orEmpty().mapNotNull { train ->
             TransferTrain(
                 firstLeg = toSchedule(
-                    direction.firstSystem.name,
                     train.trainNo, train.trainTypeNameZh, train.departureTime, train.arrivalTime,
                 ) ?: return@mapNotNull null,
                 connections = train.secondLegs.orEmpty().mapNotNull { leg ->
                     TransferConnection(
                         secondLeg = toSchedule(
-                            direction.secondSystem.name,
                             leg.trainNo, leg.trainTypeNameZh, leg.departureTime, leg.arrivalTime,
                         ) ?: return@mapNotNull null,
                         transferMinutes = leg.transferMinutes ?: return@mapNotNull null,
+                        totalMinutes = leg.totalMinutes ?: return@mapNotNull null,
                     )
                 },
             )
@@ -87,7 +86,6 @@ class BackendApiClient(baseUrl: String) {
 
     // 缺出發或到達時間的班次無法顯示，回 null。
     private fun toSchedule(
-        system: String,
         trainNo: String?,
         typeName: String?,
         departureTime: String?,
@@ -95,8 +93,8 @@ class BackendApiClient(baseUrl: String) {
     ): WidgetSchedule? = WidgetSchedule(
         dep = departureTime?.let(::toTaipeiHourMinute) ?: return null,
         arr = arrivalTime?.let(::toTaipeiHourMinute) ?: return null,
-        // 高鐵的班次沒有車種名稱，沿用小工具的預設字樣。
-        type = if (system == "HSR") HSR_DEFAULT_TYPE else typeName.orEmpty(),
+        // 高鐵的班次沒有車種名稱。
+        type = typeName.orEmpty(),
         num = "#${trainNo.orEmpty()}",
     )
 
@@ -105,8 +103,6 @@ class BackendApiClient(baseUrl: String) {
     }
 
     private companion object {
-        const val HSR_DEFAULT_TYPE = "標準"
-
         // 後端給 RFC 3339（例如 2026-05-09T08:30:00+08:00）。minSdk 24 沒有 java.time（要 API 26），
         // 所以把時區的冒號拿掉後用 SimpleDateFormat 的 RFC 822 Z 解析。
         fun toTaipeiHourMinute(rfc3339: String): String? {
