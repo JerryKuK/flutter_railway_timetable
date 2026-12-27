@@ -1,6 +1,6 @@
 # 轉乘桌面小工具
 
-Status: ready-for-agent
+Status: done
 
 用語依 `GLOSSARY.md`（這次新增「轉乘方向」）。抓資料的時機依 ADR-0008；入口類別的拆法依 ADR-0003；狀態儲存依 ADR-0005；資料來源依 ADR-0007。
 
