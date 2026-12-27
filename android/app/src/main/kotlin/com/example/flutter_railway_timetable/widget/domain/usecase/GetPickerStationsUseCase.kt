@@ -5,28 +5,24 @@ import com.example.flutter_railway_timetable.widget.domain.entity.PickerStationD
 import com.example.flutter_railway_timetable.widget.domain.repository.IWidgetStationRepository
 
 // 與 iOS 的 GetPickerStationsUseCase 相同：回傳排好順序的選站清單。
-// 資料庫讀不到或沒有資料時用 PickerStationDefaults；不足 10 站時用它補到 10 站。
+// 資料庫讀不到或沒有資料時用 PickerStationDefaults；不足預設清單的站數（台鐵 10、高鐵 12）時用它補滿。
 class GetPickerStationsUseCase(private val repository: IWidgetStationRepository) {
 
     suspend fun execute(system: String): List<PickerStation> {
+        val defaults = PickerStationDefaults.stations(system)
         return try {
             val db = repository.getStations(system)
             when {
-                db.isEmpty() -> PickerStationDefaults.stations(system)
-                db.size < MAX_STATIONS -> {
+                db.isEmpty() -> defaults
+                db.size < defaults.size -> {
                     val existingNames = db.map { it.name }.toSet()
-                    val extras = PickerStationDefaults.stations(system)
-                        .filter { it.name !in existingNames }
-                    (db + extras).take(MAX_STATIONS)
+                    val extras = defaults.filter { it.name !in existingNames }
+                    (db + extras).take(defaults.size)
                 }
                 else -> db
             }
         } catch (_: Exception) {
-            PickerStationDefaults.stations(system)
+            defaults
         }
-    }
-
-    private companion object {
-        const val MAX_STATIONS = 10
     }
 }

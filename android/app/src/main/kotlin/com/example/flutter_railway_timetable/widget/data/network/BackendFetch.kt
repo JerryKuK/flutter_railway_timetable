@@ -5,6 +5,7 @@ import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.domain.entity.BackendFailure
 import com.example.flutter_railway_timetable.widget.domain.entity.BackendResult
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
 // 一次向後端取資料最多等多久。Glance 執行操作用的是系統給廣播接收器的時間（前景廣播 10 到 20 秒），
@@ -13,7 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val REQUEST_TIMEOUT_MS = 8_000L
 
 // 向後端取資料的入口。後端網址讀 App 存下的設定；沒有（還沒開過 App）就不建立 repository、不發請求。
-// 建立 repository 與 fetch 丟出的例外分成「這天尚未提供」與「其他失敗」。
+// 建立 repository 與 fetch 丟出的例外分成「這天尚未提供」與「其他失敗」；被取消不算失敗，照樣往外丟。
 // fetch 超過時間上限：先用 keepIfTimedOut 交出過到那時為止的結果就回那一份，沒交出過算「其他失敗」。
 // 失敗之後怎麼辦由呼叫端決定。
 suspend fun <R, T> fetchFromBackend(
@@ -32,6 +33,8 @@ suspend fun <R, T> fetchFromBackend(
         } ?: kept ?: BackendResult.Failure(BackendFailure.QUERY_FAILED)
     } catch (_: DateUnavailableException) {
         BackendResult.Failure(BackendFailure.DATE_UNAVAILABLE)
+    } catch (e: CancellationException) {
+        throw e
     } catch (_: Exception) {
         BackendResult.Failure(BackendFailure.QUERY_FAILED)
     }

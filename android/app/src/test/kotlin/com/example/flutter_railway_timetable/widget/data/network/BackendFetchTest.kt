@@ -5,12 +5,16 @@ import com.example.flutter_railway_timetable.widget.domain.entity.BackendFailure
 import com.example.flutter_railway_timetable.widget.domain.entity.BackendResult
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
 import com.example.flutter_railway_timetable.widget.testutil.contextWith
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -78,7 +82,23 @@ class BackendFetchTest {
     }
 
     @Test
-    fun `外層先到的時間上限不算自己的：交出過結果也照樣算失敗`() = runTest(timeout = 5.seconds) {
+    fun `取的過程被取消：往外丟，不轉成失敗，交出過的結果也不用`() = runBlocking {
+        ApiBaseUrlPrefs.save(context, "http://10.0.2.2:8080")
+        var result: BackendResult<String>? = null
+
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            result = fetchFromBackend<String, String>(context, { "repository" }) { _, keepIfTimedOut ->
+                keepIfTimedOut("今天的班次")
+                awaitCancellation()
+            }
+        }
+        job.cancelAndJoin()
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `外層先到的時間上限不算自己的：照取消處理`() = runTest(timeout = 5.seconds) {
         ApiBaseUrlPrefs.save(context, "http://10.0.2.2:8080")
         var result: BackendResult<String>? = null
 
@@ -89,7 +109,7 @@ class BackendFetchTest {
             }
         }
 
-        assertEquals(BackendResult.Failure(BackendFailure.QUERY_FAILED), result)
+        assertNull(result)
     }
 
     @Test

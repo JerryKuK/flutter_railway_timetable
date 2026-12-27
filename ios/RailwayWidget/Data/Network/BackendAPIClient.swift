@@ -16,6 +16,8 @@ struct BackendAPIClient {
     }
 
     /// 一個請求最多等多久沒有回應。系統預設是 60 秒，桌面小工具的操作等不了那麼久。
+    /// 今天不夠再補查隔天時，兩個請求都等滿是 16 秒。Apple 文件寫 App Intent 預設約 30 秒
+    /// 沒有回報進度就可能被系統取消（IntentCancellationReason.timeout），16 秒還在範圍內。
     private static let requestTimeout: TimeInterval = 8
 
     private let baseURL: String

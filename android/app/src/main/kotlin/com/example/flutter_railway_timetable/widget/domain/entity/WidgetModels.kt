@@ -50,7 +50,10 @@ data class RailwayWidgetState(
     fun withRoute(route: WidgetRoute): RailwayWidgetState =
         copy(route = route, schedules = emptyList(), lastError = null)
 
-    // 選站：換掉那一站並關閉選站畫面；還沒選過車站時從 defaultRoute 換。
-    fun selectStation(end: StationPickerMode, station: RouteStation, defaultRoute: WidgetRoute): RailwayWidgetState =
-        withRoute((route ?: defaultRoute).replacing(end, station)).copy(picker = null)
+    // 還沒選過車站時是 system 的預設路線。
+    fun routeOrDefault(system: String): WidgetRoute = route ?: WidgetRoute.defaultFor(system)
+
+    // 選站：換掉那一站並關閉選站畫面；還沒選過車站時從 system 的預設路線換。
+    fun selectStation(end: StationPickerMode, station: RouteStation, system: String): RailwayWidgetState =
+        withRoute(routeOrDefault(system).replacing(end, station)).copy(picker = null)
 }
