@@ -31,7 +31,7 @@ struct SelectStationIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        RailwayWidgetActions(system: .tr).selectStation(id: stationId, name: stationName)
+        RailwayWidgetActions(system: .tr).selectStation(RouteStation(id: stationId, name: stationName))
         WidgetCenter.shared.reloadTimelines(ofKind: "RailwayWidget")
         return .result()
     }

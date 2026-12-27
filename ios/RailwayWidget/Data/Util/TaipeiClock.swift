@@ -41,6 +41,11 @@ enum TaipeiClock {
         dateFormatter.string(from: date)
     }
 
+    /// 台北時區的月／日與星期，例如 "4/27 週一"。
+    static func monthDayWeekday(_ date: Date) -> String {
+        monthDayWeekdayFormatter.string(from: date)
+    }
+
     /// "2026-04-27" → "4/27 週一"。
     static func monthDayWeekday(_ date: String) -> String? {
         dateFormatter.date(from: date).map(monthDayWeekdayFormatter.string(from:))

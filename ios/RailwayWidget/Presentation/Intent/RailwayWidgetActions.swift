@@ -10,31 +10,25 @@ struct RailwayWidgetActions {
     private var store: AppGroupDataSource { AppGroupDataSource(system: system, suiteName: suiteName) }
 
     func openPicker(_ mode: StationPickerMode) {
-        store.savePickerMode(mode)
+        store.update { $0.pickerMode = mode }
     }
 
     func closePicker() {
-        store.savePickerMode(nil)
+        store.update { $0.pickerMode = nil }
     }
 
     /// 還沒選過車站時用預設路線。
-    private var currentRoute: WidgetRoute {
-        store.loadRoute() ?? RailwayWidgetEntry.placeholderRoute(for: system)
+    private func route(in state: RailwayWidgetState) -> WidgetRoute {
+        state.route ?? RailwayWidgetEntry.placeholderRoute(for: system)
     }
 
     /// 選站畫面已經關著時（例如連點兩下）不做任何事。
-    func selectStation(id: String, name: String) {
-        guard let mode = store.loadPickerMode() else { return }
-        let current = currentRoute
-        let updated: WidgetRoute
-        switch mode {
-        case .from:
-            updated = WidgetRoute(system: system, fromId: id, fromName: name, toId: current.toId, toName: current.toName)
-        case .to:
-            updated = WidgetRoute(system: system, fromId: current.fromId, fromName: current.fromName, toId: id, toName: name)
+    func selectStation(_ station: RouteStation) {
+        store.update { state in
+            guard let mode = state.pickerMode else { return }
+            state.changeRoute(to: route(in: state).replacing(mode, with: station))
+            state.pickerMode = nil
         }
-        store.changeRoute(to: updated)
-        store.savePickerMode(nil)
     }
 
     private var baseUrlStore: ApiBaseUrlStore { ApiBaseUrlStore(suiteName: suiteName) }
@@ -42,17 +36,30 @@ struct RailwayWidgetActions {
     /// 取目前路線接下來的班次；成功只寫班次與更新時間，路線不動。
     /// 等連線時路線改了，就丟掉這次的結果與錯誤。
     func refresh() async {
-        let route = currentRoute
+        let route = route(in: store.load())
+        let outcome = await nextTrains(on: route)
+        store.update { state in
+            guard self.route(in: state) == route else { return }
+            switch outcome {
+            case .success(let schedules):
+                state.schedules = schedules
+                state.lastUpdate = TaipeiClock.nowTime(now())
+                state.lastError = nil
+            case .failure(let error):
+                state.schedules = []
+                state.lastError = WidgetErrorCode.of(error)
+            }
+        }
+    }
+
+    private func nextTrains(on route: WidgetRoute) async -> Result<[TrainSchedule], Error> {
         do {
             let repository = try TrainScheduleRepositoryImpl.make(store: baseUrlStore, transport: transport)
-            let schedules = try await GetNextTrainsUseCase(repository: repository).execute(
+            return .success(try await GetNextTrainsUseCase(repository: repository).execute(
                 from: route.fromId, to: route.toId, system: system, now: now()
-            )
-            guard currentRoute == route else { return }
-            store.saveRefreshResult(schedules: schedules, lastUpdate: TaipeiClock.nowTime(now()))
+            ))
         } catch {
-            guard currentRoute == route else { return }
-            store.saveRefreshError(WidgetErrorCode.of(error))
+            return .failure(error)
         }
     }
 }

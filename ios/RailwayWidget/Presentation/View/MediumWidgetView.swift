@@ -33,34 +33,31 @@ struct PickerLayout {
 
     static func of(_ system: RailwaySystem) -> PickerLayout {
         switch system {
-        case .tr:  return PickerLayout(chipCount: 10, columnCount: 5, chipSpacing: 5)
-        case .hsr: return PickerLayout(chipCount: 12, columnCount: 6, chipSpacing: 4)
+        case .tr:  return PickerLayout(chipCount: system.pickerStationCount, columnCount: 5, chipSpacing: 5)
+        case .hsr: return PickerLayout(chipCount: system.pickerStationCount, columnCount: 6, chipSpacing: 4)
         }
     }
 }
 
 // MARK: - Main View
-// Renders both 台鐵 and 高鐵 4×2 widgets. Differences between systems are limited to
-// the AppIntent type each button fires (intents must be statically-typed per widget
-// kind so iOS can route them) and the picker grid sizing — both are dispatched on
-// `entry.route.system`.
+// 台鐵與高鐵的 4×2 小工具共用這個畫面。兩者只差在每個按鈕送出的 AppIntent 型別
+//（iOS 依型別分派，每種小工具要用自己的型別）與選站格子的大小，都依 `entry.system` 決定。
 struct MediumWidgetView: View {
     let entry: RailwayWidgetEntry
 
     var body: some View {
-        let pal = RailwayPalette.of(entry.route.system)
+        let pal = RailwayPalette.of(entry.system)
         Group {
-            if entry.pickerMode != nil {
-                pickerView(pal: pal)
-            } else {
-                scheduleView(pal: pal)
+            switch entry.screen {
+            case .picker(let picker): pickerView(picker, pal: pal)
+            case .timetable(let timetable): scheduleView(timetable, pal: pal)
             }
         }
         .background(Color(.systemBackground))
     }
 
     // MARK: - Schedule View (home state)
-    private func scheduleView(pal: RailwayPalette) -> some View {
+    private func scheduleView(_ timetable: RailwayTimetable, pal: RailwayPalette) -> some View {
         VStack(spacing: 0) {
             // Header — left group grows, right group is fixed size
             HStack(spacing: 0) {
@@ -80,11 +77,11 @@ struct MediumWidgetView: View {
                     Text("·")
                         .font(.system(size: 11))
                         .foregroundColor(Color(.systemGray3))
-                    showPickerButton(mode: .from, stationName: entry.route.fromName, pal: pal)
+                    showPickerButton(mode: .from, stationName: timetable.fromName, pal: pal)
                     Text("→")
                         .font(.system(size: 11))
                         .foregroundColor(Color(.systemGray2))
-                    showPickerButton(mode: .to, stationName: entry.route.toName, pal: pal)
+                    showPickerButton(mode: .to, stationName: timetable.toName, pal: pal)
                 }
                 .lineLimit(1)
 
@@ -92,7 +89,7 @@ struct MediumWidgetView: View {
 
                 // Right: date + query button — fixedSize prevents compression
                 HStack(spacing: 6) {
-                    Text(dateString)
+                    Text(timetable.dateLabel)
                         .font(.system(size: 10))
                         .foregroundColor(Color(.systemGray3))
                     refreshButton(pal: pal)
@@ -106,35 +103,33 @@ struct MediumWidgetView: View {
             divider
 
             // Train rows
-            if entry.schedules.isEmpty {
-                if let err = entry.errorMessage {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.system(size: 11))
-                            .foregroundColor(pal.accent)
-                        Text(err)
-                            .font(.system(size: 10))
-                            .foregroundColor(Color(.systemGray))
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "clock")
-                            .font(.system(size: 11))
-                            .foregroundColor(Color(.systemGray3))
-                        Text("點右上角查詢取得班次")
-                            .font(.system(size: 11))
-                            .foregroundColor(Color(.systemGray2))
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
+            switch timetable.content {
+            case .error(let message):
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 11))
+                        .foregroundColor(pal.accent)
+                    Text(message)
+                        .font(.system(size: 10))
+                        .foregroundColor(Color(.systemGray))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
-            } else {
-                let rows = entry.schedules.prefix(2)
-                ForEach(Array(rows.enumerated()), id: \.offset) { idx, s in
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            case .hint(let hint):
+                HStack(spacing: 6) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 11))
+                        .foregroundColor(Color(.systemGray3))
+                    Text(hint)
+                        .font(.system(size: 11))
+                        .foregroundColor(Color(.systemGray2))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            case .trains(let trains):
+                ForEach(Array(trains.enumerated()), id: \.offset) { idx, s in
                     trainRow(s: s, pal: pal)
                     if idx == 0 { divider }
                 }
@@ -144,8 +139,8 @@ struct MediumWidgetView: View {
 
             // Footer
             HStack {
-                if let lastUpdate = entry.lastUpdate {
-                    Text("更新於 \(lastUpdate)")
+                if let updateLabel = timetable.updateLabel {
+                    Text(updateLabel)
                         .font(.system(size: 10))
                         .foregroundColor(Color(.systemGray3))
                 }
@@ -191,11 +186,8 @@ struct MediumWidgetView: View {
     }
 
     // MARK: - Picker View (inline station selection, same 4×2 size)
-    private func pickerView(pal: RailwayPalette) -> some View {
-        let isFrom = entry.pickerMode == .from
-        let layout = PickerLayout.of(entry.route.system)
-        let stations = Array(entry.pickerStations.prefix(layout.chipCount))
-        let other = isFrom ? entry.route.toName : entry.route.fromName
+    private func pickerView(_ picker: RailwayStationPicker, pal: RailwayPalette) -> some View {
+        let layout = PickerLayout.of(entry.system)
 
         return VStack(spacing: 0) {
             // Header
@@ -209,7 +201,7 @@ struct MediumWidgetView: View {
                         .foregroundColor(.white)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("選擇\(isFrom ? "出發" : "到達")站")
+                    Text(picker.title)
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.primary)
                     Text("\(pal.name) · 點選下方車站")
@@ -229,9 +221,8 @@ struct MediumWidgetView: View {
                 count: layout.columnCount
             )
             LazyVGrid(columns: columns, spacing: 5) {
-                ForEach(stations, id: \.name) { station in
-                    let isSelected = (isFrom ? entry.route.fromName : entry.route.toName) == station.name
-                    selectStationButton(station: station, isSelected: isSelected, pal: pal)
+                ForEach(picker.options, id: \.station.name) { option in
+                    selectStationButton(station: option.station, isSelected: option.isSelected, pal: pal)
                 }
             }
             .padding(.horizontal, 10)
@@ -241,10 +232,10 @@ struct MediumWidgetView: View {
             // Footer
             divider
             HStack(spacing: 4) {
-                Text(isFrom ? "到達" : "出發")
+                Text(picker.otherLabel)
                     .font(.system(size: 10))
                     .foregroundColor(Color(.systemGray))
-                Text(other)
+                Text(picker.otherName)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundColor(.primary)
                 Spacer()
@@ -255,8 +246,8 @@ struct MediumWidgetView: View {
     }
 
     // MARK: - Intent-dispatch buttons
-    // AppIntent types must be statically known per widget kind (iOS routes by type),
-    // so we branch on `entry.route.system` here rather than passing intent factories.
+    // AppIntent 的型別要在編譯時就確定（iOS 依型別分派），
+    // 所以在這裡依 `entry.system` 分支，不從外面傳建立 intent 的函式。
 
     @ViewBuilder
     private func showPickerButton(mode: StationPickerMode, stationName: String, pal: RailwayPalette) -> some View {
@@ -264,7 +255,7 @@ struct MediumWidgetView: View {
             .font(.system(size: 11))
             .foregroundStyle(pal.accent)
             .underline(true, color: pal.accent)
-        switch entry.route.system {
+        switch entry.system {
         case .tr:
             Button(intent: ShowPickerIntent(mode: mode)) { label }.buttonStyle(.plain)
         case .hsr:
@@ -282,7 +273,7 @@ struct MediumWidgetView: View {
             .background(pal.accent.opacity(0.1))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(pal.accent.opacity(0.2), lineWidth: 1))
-        switch entry.route.system {
+        switch entry.system {
         case .tr:
             Button(intent: RefreshTimetableIntent()) { label }.buttonStyle(.plain)
         case .hsr:
@@ -300,7 +291,7 @@ struct MediumWidgetView: View {
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(Color(.systemGray))
         }
-        switch entry.route.system {
+        switch entry.system {
         case .tr:
             Button(intent: DismissPickerIntent()) { label }.buttonStyle(.plain)
         case .hsr:
@@ -317,7 +308,7 @@ struct MediumWidgetView: View {
             .padding(.vertical, 4)
             .background(isSelected ? pal.accent : Color(.systemGray6))
             .clipShape(Capsule())
-        switch entry.route.system {
+        switch entry.system {
         case .tr:
             Button(intent: SelectStationIntent(stationName: station.name, stationId: station.stationId)) { label }
                 .buttonStyle(.plain)
@@ -333,13 +324,6 @@ struct MediumWidgetView: View {
             .fill(Color(.systemGray6))
             .frame(height: 1)
             .padding(.horizontal, 14)
-    }
-
-    private var dateString: String {
-        let f = DateFormatter()
-        f.dateFormat = "M/d EEE"
-        f.locale = Locale(identifier: "zh_TW")
-        return f.string(from: entry.date)
     }
 }
 
