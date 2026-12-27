@@ -16,7 +16,9 @@ struct TransferTimelineProvider: TimelineProvider {
         let pickerMode = dataSource.loadPickerMode()
         let entry = TransferWidgetEntry(
             date: Date(), route: route, pickerMode: pickerMode,
-            pickerStations: pickerMode.map { stations(for: route.system(for: $0)) } ?? []
+            pickerStations: pickerMode.flatMap(route.system(for:)).map(stations(for:)) ?? [],
+            transferStations: dataSource.loadTransferStations(),
+            transferStationsError: dataSource.loadTransferStationsError()
         )
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))

@@ -37,12 +37,22 @@ struct TransferRoute: Codable, Equatable {
     var transfer: TransferStation?
     var arrival: TransferSideStation?
 
-    /// 選站畫面要列哪個鐵路系統的車站。
-    func system(for mode: TransferPickerMode) -> RailwaySystem {
+    /// 選站畫面要列哪個鐵路系統的車站；選轉乘站時兩個都有，所以是 nil。
+    func system(for mode: TransferPickerMode) -> RailwaySystem? {
         switch mode {
         case .departure: return direction.first
         case .arrival:   return direction.second
+        case .transfer:  return nil
         }
+    }
+
+    /// 換轉乘站：出發站或到達站正好是新的那一對在同一側的車站時，清成還沒選。
+    func withTransfer(_ station: TransferStation) -> TransferRoute {
+        var route = self
+        route.transfer = station
+        if departure?.stationId == station.side(direction.first).stationId { route.departure = nil }
+        if arrival?.stationId == station.side(direction.second).stationId { route.arrival = nil }
+        return route
     }
 
     /// 反向：轉乘方向切換、出發站與到達站互換、轉乘站不變。
@@ -55,4 +65,11 @@ struct TransferRoute: Codable, Equatable {
 enum TransferPickerMode: String {
     case departure
     case arrival
+    case transfer
+}
+
+/// 轉乘站清單沒有東西可以選的原因。
+enum TransferStationsError: String {
+    case noBaseUrl
+    case loadFailed
 }
