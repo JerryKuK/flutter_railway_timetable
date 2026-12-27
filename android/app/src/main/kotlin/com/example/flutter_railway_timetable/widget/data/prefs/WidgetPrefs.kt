@@ -7,7 +7,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val PREFS_NAME = "com.example.flutter_railway_timetable.widget_prefs"
+internal const val PREFS_NAME = "com.example.flutter_railway_timetable.widget_prefs"
 
 // TR and HSR widgets share one SharedPreferences file but namespace their keys
 // via prefix. The two singletons below give each widget a typed accessor — no
