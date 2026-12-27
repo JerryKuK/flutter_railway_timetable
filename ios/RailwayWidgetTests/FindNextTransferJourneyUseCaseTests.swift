@@ -31,8 +31,8 @@ struct FindNextTransferJourneyUseCaseTests {
 
     private func journey(first: String, second: String, serviceDate: String) -> TransferSearchResult {
         .journey(TransferJourney(
-            firstLeg: TrainSchedule(departureTime: "22:50", arrivalTime: "23:20", trainType: "區間", trainNumber: first, fare: 0),
-            secondLeg: TrainSchedule(departureTime: "23:30", arrivalTime: "00:15", trainType: "", trainNumber: second, fare: 0),
+            firstLeg: TrainSchedule(departureTime: "22:50", arrivalTime: "23:20", trainType: "區間", trainNumber: first),
+            secondLeg: TrainSchedule(departureTime: "23:30", arrivalTime: "00:15", trainType: "", trainNumber: second),
             transferMinutes: 10,
             totalMinutes: 87,
             serviceDate: serviceDate

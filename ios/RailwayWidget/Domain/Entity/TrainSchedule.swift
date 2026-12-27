@@ -5,5 +5,4 @@ struct TrainSchedule: Codable, Equatable {
     let arrivalTime: String    // HH:mm
     let trainType: String
     let trainNumber: String
-    let fare: Int              // NT$, 0 if unavailable
 }

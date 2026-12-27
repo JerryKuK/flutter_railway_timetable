@@ -300,16 +300,16 @@ struct TransferWidgetActionsTests {
     """
     private let found = TransferSearchResult.journey(TransferJourney(
         firstLeg: TrainSchedule(
-            departureTime: "08:15", arrivalTime: "08:52", trainType: "自強(3000)(EMU3000 型電車)", trainNumber: "#171", fare: 0
+            departureTime: "08:15", arrivalTime: "08:52", trainType: "自強(3000)(EMU3000 型電車)", trainNumber: "#171"
         ),
-        secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:40", trainType: "", trainNumber: "#0813", fare: 0),
+        secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:40", trainType: "", trainNumber: "#0813"),
         transferMinutes: 12,
         totalMinutes: 145,
         serviceDate: "2026-12-09"
     ))
     private let old = TransferSearchResult.journey(TransferJourney(
-        firstLeg: TrainSchedule(departureTime: "06:00", arrivalTime: "06:30", trainType: "區間", trainNumber: "#1", fare: 0),
-        secondLeg: TrainSchedule(departureTime: "06:40", arrivalTime: "08:00", trainType: "", trainNumber: "#2", fare: 0),
+        firstLeg: TrainSchedule(departureTime: "06:00", arrivalTime: "06:30", trainType: "區間", trainNumber: "#1"),
+        secondLeg: TrainSchedule(departureTime: "06:40", arrivalTime: "08:00", trainType: "", trainNumber: "#2"),
         transferMinutes: 10,
         totalMinutes: 120,
         serviceDate: "2026-12-09"
@@ -632,5 +632,21 @@ struct TransferWidgetActionsTests {
         #expect(tr.loadPickerMode() == .from)
         #expect(hsr.loadRoute() == RailwayWidgetEntry.hsrPlaceholderRoute)
         #expect(hsr.loadPickerMode() == .to)
+    }
+
+    @Test("舊版存下的行程每段多一個 fare 欄位，照樣讀得回來")
+    func loadsJourneySavedWithFare() {
+        let saved = """
+        {"journey":{"_0":{"firstLeg":{"departureTime":"08:15","arrivalTime":"08:52","trainType":"區間","trainNumber":"#171","fare":0},\
+        "secondLeg":{"departureTime":"09:04","arrivalTime":"10:24","trainType":"","trainNumber":"#0813","fare":0},\
+        "transferMinutes":12,"totalMinutes":129,"serviceDate":"2026-12-09"}}}
+        """
+        UserDefaults(suiteName: suite)!.set(Data(saved.utf8), forKey: "transfer_widget_search_result")
+
+        #expect(store.loadSearchResult() == .journey(TransferJourney(
+            firstLeg: TrainSchedule(departureTime: "08:15", arrivalTime: "08:52", trainType: "區間", trainNumber: "#171"),
+            secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: "10:24", trainType: "", trainNumber: "#0813"),
+            transferMinutes: 12, totalMinutes: 129, serviceDate: "2026-12-09"
+        )))
     }
 }

@@ -38,7 +38,7 @@ struct AppGroupDataSourceTests {
         ds.savePickerMode(.from)
         ds.saveSchedules([
             TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                          trainType: "自強", trainNumber: "#171", fare: 0)
+                          trainType: "自強", trainNumber: "#171")
         ])
         ds.saveLastError("ERR_TEST")
 
@@ -90,9 +90,9 @@ struct AppGroupDataSourceTests {
         let hsrDS = AppGroupDataSource(system: .hsr, suiteName: suite)
 
         let trSched = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                      trainType: "自強", trainNumber: "#171", fare: 0)]
+                                      trainType: "自強", trainNumber: "#171")]
         let hsrSched = [TrainSchedule(departureTime: "09:06", arrivalTime: "11:09",
-                                       trainType: "", trainNumber: "#617", fare: 0)]
+                                       trainType: "", trainNumber: "#617")]
 
         trDS.saveSchedules(trSched)
         hsrDS.saveSchedules(hsrSched)
@@ -144,7 +144,7 @@ struct AppGroupDataSourceTests {
 
         ds.saveLastError("OLD_ERROR")
         let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                       trainType: "自強", trainNumber: "#171", fare: 0)]
+                                       trainType: "自強", trainNumber: "#171")]
         ds.saveRefreshResult(schedules: schedules, lastUpdate: "09:15")
 
         #expect(ds.loadRoute() == nil, "查詢結果不寫路線")
@@ -159,7 +159,7 @@ struct AppGroupDataSourceTests {
         let ds = AppGroupDataSource(system: .tr, suiteName: suite)
 
         let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                       trainType: "自強", trainNumber: "#171", fare: 0)]
+                                       trainType: "自強", trainNumber: "#171")]
         ds.saveRoute(sampleTRRoute)
         ds.saveRefreshResult(schedules: schedules, lastUpdate: "08:00")
         ds.saveRefreshError("ERR_TEST")
@@ -177,7 +177,7 @@ struct AppGroupDataSourceTests {
         let suite = freshSuite()
         let ds = AppGroupDataSource(system: .tr, suiteName: suite)
         let schedules = [TrainSchedule(departureTime: "08:00", arrivalTime: "12:00",
-                                       trainType: "自強", trainNumber: "#171", fare: 0)]
+                                       trainType: "自強", trainNumber: "#171")]
         ds.saveRoute(sampleTRRoute)
         ds.saveRefreshResult(schedules: schedules, lastUpdate: "08:00")
         let toTaichung = WidgetRoute(system: .tr, fromId: "1000", fromName: "臺北", toId: "3300", toName: "臺中")
