@@ -12,6 +12,12 @@ enum RailwaySystem: String, Codable {
     }
 }
 
+/// 選站畫面正在選的是出發站還是到達站；存進 App Group 的字串就是 rawValue。
+enum StationPickerMode: String {
+    case from
+    case to
+}
+
 struct WidgetRoute: Codable, Equatable {
     let system: RailwaySystem
     let fromId: String

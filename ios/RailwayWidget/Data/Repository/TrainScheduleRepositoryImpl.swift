@@ -7,9 +7,12 @@ struct TrainScheduleRepositoryImpl: TrainScheduleRepository {
     private let apiClient: BackendAPIClient
 
     /// 後端網址從 App Group 讀；還沒開過 App（沒有或是空字串）時丟出 `MissingBaseURLError`，不發出任何請求。
-    static func make(store: ApiBaseUrlStore = ApiBaseUrlStore()) throws -> TrainScheduleRepositoryImpl {
+    static func make(
+        store: ApiBaseUrlStore = ApiBaseUrlStore(),
+        transport: @escaping BackendAPIClient.Transport = BackendAPIClient.urlSession
+    ) throws -> TrainScheduleRepositoryImpl {
         guard let baseURL = store.load(), !baseURL.isEmpty else { throw MissingBaseURLError() }
-        return TrainScheduleRepositoryImpl(apiClient: BackendAPIClient(baseURL: baseURL))
+        return TrainScheduleRepositoryImpl(apiClient: BackendAPIClient(baseURL: baseURL, transport: transport))
     }
 
     init(apiClient: BackendAPIClient) {

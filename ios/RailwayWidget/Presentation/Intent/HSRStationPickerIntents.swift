@@ -7,10 +7,12 @@ struct HSRShowPickerIntent: AppIntent {
     @Parameter(title: "Mode") var mode: String  // "from" or "to"
 
     init() { self.mode = "from" }
-    init(mode: String) { self.mode = mode }
+    init(mode: StationPickerMode) { self.mode = mode.rawValue }
 
     func perform() async throws -> some IntentResult {
-        AppGroupDataSource(system: .hsr).savePickerMode(mode)
+        if let mode = StationPickerMode(rawValue: mode) {
+            RailwayWidgetActions(system: .hsr).openPicker(mode)
+        }
         WidgetCenter.shared.reloadTimelines(ofKind: "HSRWidget")
         return .result()
     }
@@ -29,22 +31,7 @@ struct HSRSelectStationIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        let ds = AppGroupDataSource(system: .hsr)
-        let mode = ds.loadPickerMode()
-        let current = ds.loadRoute() ?? RailwayWidgetEntry.hsrPlaceholderRoute
-
-        let updated: WidgetRoute
-        if mode == "from" {
-            updated = WidgetRoute(system: .hsr,
-                                  fromId: stationId, fromName: stationName,
-                                  toId: current.toId, toName: current.toName)
-        } else {
-            updated = WidgetRoute(system: .hsr,
-                                  fromId: current.fromId, fromName: current.fromName,
-                                  toId: stationId, toName: stationName)
-        }
-        ds.changeRoute(to: updated)
-        ds.savePickerMode("none")
+        RailwayWidgetActions(system: .hsr).selectStation(id: stationId, name: stationName)
         WidgetCenter.shared.reloadTimelines(ofKind: "HSRWidget")
         return .result()
     }
@@ -55,7 +42,7 @@ struct HSRDismissPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "關閉選站（高鐵）"
 
     func perform() async throws -> some IntentResult {
-        AppGroupDataSource(system: .hsr).savePickerMode("none")
+        RailwayWidgetActions(system: .hsr).closePicker()
         WidgetCenter.shared.reloadTimelines(ofKind: "HSRWidget")
         return .result()
     }

@@ -38,12 +38,14 @@ struct AppGroupDataSource {
     }
 
     // MARK: - Picker Mode
-    func loadPickerMode() -> String {
-        defaults?.string(forKey: pickerModeKey) ?? "none"
+    /// nil 是選站畫面關著；沒存過或認不得的字串也算關著。
+    func loadPickerMode() -> StationPickerMode? {
+        defaults?.string(forKey: pickerModeKey).flatMap(StationPickerMode.init(rawValue:))
     }
 
-    func savePickerMode(_ mode: String) {
-        defaults?.set(mode, forKey: pickerModeKey)
+    /// 關著時存 "none"，跟舊版存的字串一致。
+    func savePickerMode(_ mode: StationPickerMode?) {
+        defaults?.set(mode?.rawValue ?? "none", forKey: pickerModeKey)
     }
 
     // MARK: - Last Error (nil = no error)
@@ -56,7 +58,7 @@ struct AppGroupDataSource {
         defaults?.string(forKey: lastErrorKey)
     }
 
-    // MARK: - Schedules (written by RefreshTimetableIntent, read by timeline provider)
+    // MARK: - Schedules (written by RailwayWidgetActions, read by timeline provider)
     func saveSchedules(_ schedules: [TrainSchedule]) {
         let entries = schedules.map {
             ["dep": $0.departureTime, "arr": $0.arrivalTime, "type": $0.trainType, "num": $0.trainNumber]
@@ -89,8 +91,8 @@ struct AppGroupDataSource {
     // MARK: - Refresh result batches
     // lastUpdate is written only on success; saveRefreshError omits it so the footer time
     // only changes after a real fetch.
-    func saveRefreshResult(route: WidgetRoute, schedules: [TrainSchedule], lastUpdate: String) {
-        saveRoute(route)
+    // 路線不在這裡寫：等連線時旅客可能已經換了車站。
+    func saveRefreshResult(schedules: [TrainSchedule], lastUpdate: String) {
         saveSchedules(schedules)
         saveLastUpdate(lastUpdate)
         saveLastError(nil)

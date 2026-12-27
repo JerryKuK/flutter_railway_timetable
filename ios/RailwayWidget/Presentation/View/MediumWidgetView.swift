@@ -50,7 +50,7 @@ struct MediumWidgetView: View {
     var body: some View {
         let pal = RailwayPalette.of(entry.route.system)
         Group {
-            if entry.pickerMode != "none" {
+            if entry.pickerMode != nil {
                 pickerView(pal: pal)
             } else {
                 scheduleView(pal: pal)
@@ -80,11 +80,11 @@ struct MediumWidgetView: View {
                     Text("·")
                         .font(.system(size: 11))
                         .foregroundColor(Color(.systemGray3))
-                    showPickerButton(mode: "from", stationName: entry.route.fromName, pal: pal)
+                    showPickerButton(mode: .from, stationName: entry.route.fromName, pal: pal)
                     Text("→")
                         .font(.system(size: 11))
                         .foregroundColor(Color(.systemGray2))
-                    showPickerButton(mode: "to", stationName: entry.route.toName, pal: pal)
+                    showPickerButton(mode: .to, stationName: entry.route.toName, pal: pal)
                 }
                 .lineLimit(1)
 
@@ -192,7 +192,7 @@ struct MediumWidgetView: View {
 
     // MARK: - Picker View (inline station selection, same 4×2 size)
     private func pickerView(pal: RailwayPalette) -> some View {
-        let isFrom = entry.pickerMode == "from"
+        let isFrom = entry.pickerMode == .from
         let layout = PickerLayout.of(entry.route.system)
         let stations = Array(entry.pickerStations.prefix(layout.chipCount))
         let other = isFrom ? entry.route.toName : entry.route.fromName
@@ -259,7 +259,7 @@ struct MediumWidgetView: View {
     // so we branch on `entry.route.system` here rather than passing intent factories.
 
     @ViewBuilder
-    private func showPickerButton(mode: String, stationName: String, pal: RailwayPalette) -> some View {
+    private func showPickerButton(mode: StationPickerMode, stationName: String, pal: RailwayPalette) -> some View {
         let label = Text(stationName)
             .font(.system(size: 11))
             .foregroundStyle(pal.accent)

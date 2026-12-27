@@ -4,7 +4,7 @@ import Foundation
 struct TransferWidgetActions {
     var store = TransferWidgetDataSource()
     var baseUrlStore = ApiBaseUrlStore()
-    var transport: BackendAPIClient.Transport = { try await URLSession.shared.data(for: $0) }
+    var transport: BackendAPIClient.Transport = BackendAPIClient.urlSession
     var now: () -> Date = { Date() }
 
     /// 開轉乘站選單（重試也是）時先清掉上次的失敗記號，這次的結果才不會跟上次的混在一起。

@@ -28,7 +28,7 @@ enum TaipeiClock {
         return f
     }()
 
-    static func nowTime(_ date: Date = Date()) -> String {
+    static func nowTime(_ date: Date) -> String {
         timeFormatter.string(from: date)
     }
 
