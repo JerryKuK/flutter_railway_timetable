@@ -375,6 +375,64 @@ void main() {
     );
 
     blocTest<HomeBloc, HomeState>(
+      '連點高鐵再點台鐵、高鐵的車站比較晚讀完：停在後點的台鐵',
+      build: () => homeBloc,
+      act: (bloc) async {
+        final hsrSelection = Completer<Map<String, String>?>();
+        final traSelection = Completer<Map<String, String>?>();
+        when(mockRepo.getLastStationSelection('hsr'))
+            .thenAnswer((_) => hsrSelection.future);
+        when(mockRepo.getLastStationSelection('tra'))
+            .thenAnswer((_) => traSelection.future);
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.tra));
+        await Future<void>.delayed(Duration.zero);
+        traSelection.complete({
+          'departureStation': '松山',
+          'departureStationId': '1020',
+          'arrivalStation': '板橋',
+          'arrivalStationId': '2000',
+        });
+        await Future<void>.delayed(Duration.zero);
+        hsrSelection.complete(null);
+      },
+      verify: (bloc) {
+        expect(bloc.state.railwayType, RailwayType.tra);
+        expect(bloc.state.isTransfer, false);
+        // 台鐵那次有套用：車站是台鐵上次選的，不是原本畫面上的。
+        expect(bloc.state.departureStation, '松山');
+        expect(bloc.state.arrivalStation, '板橋');
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '連點高鐵、台鐵再點轉乘、高鐵的車站最晚讀完：停在轉乘，鐵路系統是後點的台鐵',
+      build: () => homeBloc,
+      act: (bloc) async {
+        final hsrSelection = Completer<Map<String, String>?>();
+        final traSelection = Completer<Map<String, String>?>();
+        when(mockRepo.getLastStationSelection('hsr'))
+            .thenAnswer((_) => hsrSelection.future);
+        when(mockRepo.getLastStationSelection('tra'))
+            .thenAnswer((_) => traSelection.future);
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.tra));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const HomeEvent.switchToTransfer());
+        await Future<void>.delayed(Duration.zero);
+        traSelection.complete(null);
+        await Future<void>.delayed(Duration.zero);
+        hsrSelection.complete(null);
+      },
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, true);
+        expect(bloc.state.railwayType, RailwayType.tra);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
       '在高鐵停在轉乘時點台鐵：回到台鐵的表單',
       build: () => homeBloc,
       act: (bloc) async {

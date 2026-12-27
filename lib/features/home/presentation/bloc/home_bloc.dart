@@ -42,6 +42,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   /// 旅客在台鐵、高鐵、轉乘之間切換的次數，用來認出「讀車站的時候又切走了」。
   int _formSwitches = 0;
 
+  /// 最後一次切到台鐵或高鐵是第幾次切換。
+  int _lastRailwaySwitch = 0;
+
   /// 由殼層提供，這次開 App 期間只有一個。[now] 取得現在的時間，測試時換成固定的時鐘。
   HomeBloc(
     this._recentSearchRepository,
@@ -83,10 +86,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _onSwitchRailwayType(
       SwitchRailwayType event, Emitter<HomeState> emit) async {
     final thisSwitch = ++_formSwitches;
+    _lastRailwaySwitch = thisSwitch;
     _persistCurrentSelection();
 
     final lastSelection =
         await _recentSearchRepository.getLastStationSelection(event.type.name);
+    // 讀車站的時候旅客又點了台鐵或高鐵：後點的算數，這次的結果丟掉。
+    if (thisSwitch != _lastRailwaySwitch) return;
 
     String depStation, depId, arrStation, arrId;
     if (lastSelection != null) {
