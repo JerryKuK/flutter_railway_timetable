@@ -3,7 +3,7 @@ import WidgetKit
 
 // 轉乘小工具的 AppIntent：只接系統的呼叫與要求重畫，主體在 TransferWidgetActions。
 // 系統把 perform() 途中要求的重畫延後到它結束才做，所以只在最後重畫一次；
-// 等連線時的回饋由 TransferWidgetView 的 invalidatableContent 處理。
+// 等連線時畫面不變，跟台鐵、高鐵小工具一樣。
 
 private func redrawTransferWidget() {
     WidgetCenter.shared.reloadTimelines(ofKind: TransferMediumWidget.kind)

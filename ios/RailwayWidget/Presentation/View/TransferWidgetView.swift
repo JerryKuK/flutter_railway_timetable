@@ -39,9 +39,6 @@ private extension Color {
 }
 
 // MARK: - 主畫面
-/// 操作後要等連線才會換掉的內容都加 invalidatableContent：從點下去到新畫面出來，系統會把它們變淡。
-/// 標題與按鈕不加，看得出小工具還在。
-/// 不要加在按鈕、整列外層，或自己帶 contentShape 的文字上：會讓按鈕失效，點下去變成打開 App（模擬器實測）。
 struct TransferWidgetView: View {
     let entry: TransferWidgetEntry
 
@@ -104,7 +101,6 @@ struct TransferWidgetView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(value == nil ? pal.text : .primary)
                 .underline(value == nil, pattern: .dash, color: pal.text)
-                .invalidatableContent()
             Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(.secondary)
@@ -133,7 +129,6 @@ struct TransferWidgetView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
                         .background(second.tint, in: Capsule())
-                        .invalidatableContent()
                 }
             }
             .lineLimit(1)
@@ -153,7 +148,6 @@ struct TransferWidgetView: View {
                 Spacer(minLength: 0)
                 if let totalLabel = timetable.totalLabel {
                     Text("全程 \(Text(totalLabel).fontWeight(.bold).foregroundStyle(Color.primary))")
-                        .invalidatableContent()
                 }
             }
             .font(.system(size: 10))
@@ -171,7 +165,6 @@ struct TransferWidgetView: View {
                     .font(.system(size: 16, weight: .bold))
                     .monospacedDigit()
                     .fixedSize()
-                    .invalidatableContent()
             }
             HStack(spacing: 3) {
                 if picks == .departure {
@@ -189,13 +182,11 @@ struct TransferWidgetView: View {
             .font(.system(size: 11, weight: .medium))
             .fixedSize()
             legDetail(leg.content)
-                .invalidatableContent()
                 .frame(maxWidth: .infinity, alignment: .leading)
             if case .train(_, _, _, let arrival) = leg.content {
                 Text("到 \(arrival)")
                     .font(.system(size: 12, weight: .semibold))
                     .fixedSize()
-                    .invalidatableContent()
             }
         }
         .lineLimit(1)
@@ -286,7 +277,6 @@ struct TransferWidgetView: View {
                     Text(text)
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
-                        .invalidatableContent()
                     if canRetry { retryButton }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -339,7 +329,6 @@ struct TransferWidgetView: View {
             .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? Color.white : Color.primary)
             .lineLimit(1)
-            .invalidatableContent()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
             .background(isSelected ? pal.fill : Color(.systemGray6), in: Capsule())
@@ -368,7 +357,6 @@ struct TransferWidgetView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .layoutPriority(-1)  // 空間不夠時先截斷這一段。
-                    .invalidatableContent(showsSetup)  // 班次畫面的日期會跟著行程換。
             }
             Spacer(minLength: 6)
             if showsSetup { setupButton }
