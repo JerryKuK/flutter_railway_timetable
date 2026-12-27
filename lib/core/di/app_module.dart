@@ -9,6 +9,8 @@ import '../network/dio_client.dart';
 import '../../features/timetable/data/datasource/thsr_api_service.dart';
 import '../../features/timetable/data/datasource/tra_api_service.dart';
 import '../../features/transfer/data/datasource/transfer_api_service.dart';
+import '../../features/widget_config/data/widget_data_service.dart';
+import '../../features/widget_config/domain/searched_route_recorder.dart';
 
 @module
 abstract class AppModule {
@@ -37,4 +39,9 @@ abstract class AppModule {
 
   @lazySingleton
   TransferApiService transferApiService(Dio dio) => TransferApiService(dio);
+
+  /// 記路線與啟動時的初始化是同一個實例：共用車站資料庫只開一次。
+  @lazySingleton
+  SearchedRouteRecorder searchedRouteRecorder(WidgetDataService service) =>
+      service;
 }

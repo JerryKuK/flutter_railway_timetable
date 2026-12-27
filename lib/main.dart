@@ -7,7 +7,7 @@ import 'features/widget_config/data/widget_data_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await configureDependencies();
-  await WidgetDataService.init(apiBaseUrl: getIt<ApiConfig>().baseUrl);
+  await getIt<WidgetDataService>().init(apiBaseUrl: getIt<ApiConfig>().baseUrl);
   runApp(const App());
 }
 

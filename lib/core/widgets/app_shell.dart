@@ -8,6 +8,7 @@ import '../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../features/transfer/domain/repository/transfer_memory_repository.dart';
 import '../../features/transfer/domain/repository/transfer_repository.dart';
 import '../../features/transfer/presentation/bloc/transfer_search_bloc.dart';
+import '../../features/widget_config/domain/searched_route_recorder.dart';
 import '../di/injection.dart';
 import '../enums/railway_type.dart';
 import '../router/timetable_search.dart';
@@ -59,6 +60,7 @@ class AppShell extends StatelessWidget {
           create: (_) => HomeBloc(
             getIt<RecentSearchRepository>(),
             getIt<TimetableRepository>(),
+            getIt<SearchedRouteRecorder>(),
           ),
         ),
         // 建立時就會帶回記憶、取轉乘站清單與車站清單；lazy 讓它等到第一次切到轉乘才建立。
