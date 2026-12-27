@@ -12,7 +12,10 @@ import com.example.flutter_railway_timetable.widget.testutil.contextWith
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,6 +23,7 @@ import org.junit.Test
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.time.Duration.Companion.seconds
 
 class RefreshWidgetActionTest {
 
@@ -37,7 +41,7 @@ class RefreshWidgetActionTest {
     private fun anyQuery() = coEvery { repository.getSchedules(any(), any(), any(), any(), any(), any()) }
 
     @Test
-    fun `成功時寫入台鐵的查詢結果與更新時間，清掉錯誤`() = runBlocking {
+    fun `成功時寫入台鐵的查詢結果與更新時間，清掉錯誤，路線不存回去`() = runBlocking {
         val schedules = listOf(
             WidgetSchedule("10:00", "14:00", "自強", "#152"),
             WidgetSchedule("10:30", "14:30", "自強", "#154"),
@@ -45,20 +49,42 @@ class RefreshWidgetActionTest {
         )
         coEvery { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "09:41", 3) } returns schedules
 
-        RefreshWidgetAction.executeWith(context, trRoute, { repository }, atTaipei("2026-05-08 09:41:00"))
+        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 09:41:00"))
 
         assertEquals(schedules, WidgetPrefsTR.load(context).schedules)
-        assertEquals(trRoute, WidgetPrefsTR.load(context).route)
+        assertNull(WidgetPrefsTR.load(context).route)
         assertEquals("09:41", WidgetPrefsTR.load(context).lastUpdate)
         assertNull(WidgetPrefsTR.load(context).lastError)
         assertNull(WidgetPrefsHSR.load(context).route)
     }
 
     @Test
+    fun `沒選過車站時用預設路線「臺北 → 高雄」查`() = runBlocking {
+        anyQuery() returns emptyList()
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        coVerify { repository.getSchedules("1000", "4400", any(), "TR", any(), any()) }
+    }
+
+    @Test
+    fun `選過車站就查存下的那條路線`() = runBlocking {
+        val keelungToHsinchu = WidgetRoute("基隆", "0900", "新竹", "1210", "TR")
+        WidgetPrefsTR.update(context) { it.copy(route = keelungToHsinchu) }
+        anyQuery() returns emptyList()
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        coVerify { repository.getSchedules("0900", "1210", any(), "TR", any(), any()) }
+        coVerify(exactly = 0) { repository.getSchedules("1000", any(), any(), any(), any(), any()) }
+        assertEquals(keelungToHsinchu, WidgetPrefsTR.load(context).route)
+    }
+
+    @Test
     fun `跨午夜前一刻查詢時，日期與 after 取自同一個現在`() = runBlocking {
         anyQuery() returns emptyList()
 
-        RefreshWidgetAction.executeWith(context, trRoute, { repository }, atTaipei("2026-05-08 23:59:59"))
+        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 23:59:59"))
 
         coVerify { repository.getSchedules("1000", "4400", "2026-05-08", "TR", "23:59", 3) }
         coVerify { repository.getSchedules("1000", "4400", "2026-05-09", "TR", null, 3) }
@@ -69,11 +95,10 @@ class RefreshWidgetActionTest {
     fun `今天與隔天都沒有班次時寫入成功結果而不是錯誤`() = runBlocking {
         anyQuery() returns emptyList()
 
-        RefreshWidgetAction.executeWith(context, trRoute, { repository })
+        RefreshWidgetAction.executeWith(context, { repository })
 
         assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsTR.load(context).schedules)
         assertNull(WidgetPrefsTR.load(context).lastError)
-        assertEquals(trRoute, WidgetPrefsTR.load(context).route)
     }
 
     @Test
@@ -81,7 +106,7 @@ class RefreshWidgetActionTest {
         val freshContext = contextWith()
         var created = false
 
-        RefreshWidgetAction.executeWith(freshContext, trRoute, { created = true; repository })
+        RefreshWidgetAction.executeWith(freshContext, { created = true; repository })
 
         assertEquals("ERR_NO_BASE_URL", WidgetPrefsTR.load(freshContext).lastError)
         assertFalse("must not build a repository without base URL", created)
@@ -91,7 +116,7 @@ class RefreshWidgetActionTest {
     fun `今天尚未提供時寫入 ERR_DATE_UNAVAILABLE 且不寫入更新時間`() = runBlocking {
         anyQuery() throws DateUnavailableException("2026-05-09")
 
-        RefreshWidgetAction.executeWith(context, trRoute, { repository })
+        RefreshWidgetAction.executeWith(context, { repository })
 
         assertEquals("ERR_DATE_UNAVAILABLE", WidgetPrefsTR.load(context).lastError)
         assertNull(WidgetPrefsTR.load(context).lastUpdate)
@@ -105,7 +130,7 @@ class RefreshWidgetActionTest {
         }
         anyQuery() throws RuntimeException("HTTP 503")
 
-        RefreshWidgetAction.executeWith(context, trRoute, { repository })
+        RefreshWidgetAction.executeWith(context, { repository })
 
         assertEquals(
             RailwayWidgetState(route = trRoute, lastError = "ERR_QUERY_FAILED", lastUpdate = "08:42"),
@@ -114,10 +139,79 @@ class RefreshWidgetActionTest {
     }
 
     @Test
+    fun `等連線時旅客換了車站：查到的班次丟掉，畫面維持換站後的樣子`() = runBlocking {
+        val keelungToHsinchu = WidgetRoute("基隆", "0900", "新竹", "1210", "TR")
+        WidgetPrefsTR.update(context) { it.copy(route = trRoute, lastUpdate = "08:42") }
+        anyQuery() coAnswers {
+            WidgetPrefsTR.update(context) { it.withRoute(keelungToHsinchu) }
+            listOf(WidgetSchedule("10:00", "14:00", "自強", "#152"))
+        }
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        assertEquals(RailwayWidgetState(route = keelungToHsinchu, lastUpdate = "08:42"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `等連線時旅客換了車站：查詢失敗的錯誤也丟掉`() = runBlocking {
+        val keelungToHsinchu = WidgetRoute("基隆", "0900", "新竹", "1210", "TR")
+        WidgetPrefsTR.update(context) { it.copy(route = trRoute, lastUpdate = "08:42") }
+        anyQuery() coAnswers {
+            WidgetPrefsTR.update(context) { it.withRoute(keelungToHsinchu) }
+            throw RuntimeException("HTTP 503")
+        }
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        assertEquals(RailwayWidgetState(route = keelungToHsinchu, lastUpdate = "08:42"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `查詢超過時間上限當成查詢失敗：清空班次，更新時間不變`() = runTest(timeout = 5.seconds) {
+        WidgetPrefsTR.update(context) {
+            it.copy(schedules = listOf(WidgetSchedule("10:00", "14:00", "自強", "#152")), lastUpdate = "08:42")
+        }
+        anyQuery() coAnswers { awaitCancellation() }
+
+        RefreshWidgetAction.executeWith(context, { repository })
+
+        assertEquals(RailwayWidgetState(lastError = "ERR_QUERY_FAILED", lastUpdate = "08:42"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `時間上限是 8 秒：差一點到 8 秒回來的照常寫入，超過就算失敗`() = runTest(timeout = 5.seconds) {
+        val schedules = listOf(
+            WidgetSchedule("10:00", "14:00", "自強", "#152"),
+            WidgetSchedule("10:30", "14:30", "自強", "#154"),
+            WidgetSchedule("11:00", "15:00", "自強", "#156"),
+        )
+        anyQuery() coAnswers { delay(7_999); schedules }
+
+        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 09:41:00"))
+        assertEquals(RailwayWidgetState(schedules = schedules, lastUpdate = "09:41"), WidgetPrefsTR.load(context))
+
+        anyQuery() coAnswers { delay(8_001); schedules }
+
+        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 09:50:00"))
+        assertEquals(RailwayWidgetState(lastError = "ERR_QUERY_FAILED", lastUpdate = "09:41"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `今天不夠三班、補查隔天時超過時間上限，當成查詢失敗`() = runTest(timeout = 5.seconds) {
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns
+            listOf(WidgetSchedule("23:10", "03:10", "莒光", "#52"))
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } coAnswers { awaitCancellation() }
+
+        RefreshWidgetAction.executeWith(context, { repository }, atTaipei("2026-05-08 23:00:00"))
+
+        assertEquals(RailwayWidgetState(lastError = "ERR_QUERY_FAILED"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
     fun `其他失敗寫入 ERR_QUERY_FAILED 且不寫入更新時間`() = runBlocking {
         anyQuery() throws RuntimeException("HTTP 503")
 
-        RefreshWidgetAction.executeWith(context, trRoute, { repository })
+        RefreshWidgetAction.executeWith(context, { repository })
 
         assertEquals("ERR_QUERY_FAILED", WidgetPrefsTR.load(context).lastError)
         assertNull(WidgetPrefsTR.load(context).lastUpdate)
