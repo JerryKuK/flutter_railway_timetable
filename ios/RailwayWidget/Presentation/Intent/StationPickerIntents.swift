@@ -1,10 +1,10 @@
 import AppIntents
 import WidgetKit
 
-// Show inline station picker within the widget (no app launch)
+// 在小工具裡直接開選站畫面，不開啟 App
 struct ShowPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "選擇車站（台鐵）"
-    @Parameter(title: "Mode") var mode: String  // "from" or "to"
+    @Parameter(title: "Mode") var mode: String  // "from" 或 "to"
 
     init() { self.mode = "from" }
     init(mode: StationPickerMode) { self.mode = mode.rawValue }
@@ -18,7 +18,7 @@ struct ShowPickerIntent: AppIntent {
     }
 }
 
-// Select a station chip — stationId is passed directly, no lookup needed
+// 點選一個車站膠囊：車站代碼直接帶進來，不必再查
 struct SelectStationIntent: AppIntent {
     static var title: LocalizedStringResource = "設定車站（台鐵）"
     @Parameter(title: "Station Name") var stationName: String
@@ -37,7 +37,7 @@ struct SelectStationIntent: AppIntent {
     }
 }
 
-// Close picker without changing station
+// 關閉選站畫面，不換車站
 struct DismissPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "關閉選站（台鐵）"
 

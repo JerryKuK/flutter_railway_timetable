@@ -2,10 +2,8 @@ package com.example.flutter_railway_timetable.widget.presentation
 
 import androidx.glance.action.ActionParameters
 
-// Glance ActionCallback parameter keys shared by TR and HSR actions. Both widget
-// systems pass the same payload shape (station selection / picker mode), so the
-// keys are factored here instead of being defined on one action class and
-// reached into from the other.
+// 各個小工具的操作共用的 Glance ActionCallback 參數 key。台鐵與高鐵帶的參數相同
+// （選了哪一站、選站模式），所以收在這裡，不放在其中一個操作類別上讓另一個去拿。
 object ActionKeys {
     val stationName = ActionParameters.Key<String>("stationName")
     val stationId = ActionParameters.Key<String>("stationId")

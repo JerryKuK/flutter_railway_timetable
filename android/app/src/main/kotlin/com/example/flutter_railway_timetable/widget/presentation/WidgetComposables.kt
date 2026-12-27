@@ -30,9 +30,8 @@ import androidx.glance.unit.ColorProvider
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 
-// Visual theme shared by all rail widgets (TR / HSR). Mirrors iOS
-// RailwayPalette — callers pick a palette and pass it down so the same
-// @Composable tree renders either system.
+// 台鐵與高鐵小工具共用的配色，與 iOS 的 RailwayPalette 相同。
+// 呼叫端選好配色往下傳，同一棵 @Composable 就能畫出任一個鐵路系統。
 internal data class Palette(
     val accent: Color,
     val accentSoft: Color,
@@ -46,9 +45,8 @@ internal val textTertiary = Color(0xFF9CA3AF)
 internal val chipBg = Color(0xFFF3F4F6)
 internal val selectedChipText = Color.White
 
-// Schedule view shared by TR and HSR widgets. Actions are injected so each
-// widget can wire its own ActionCallback class (e.g. RefreshWidgetAction vs.
-// HSRRefreshWidgetAction) without duplicating the layout.
+// 台鐵與高鐵小工具共用的班次畫面。操作由外面傳進來，各小工具接上自己的 ActionCallback 類別
+// （例如 RefreshWidgetAction 與 HSRRefreshWidgetAction），版面不必各寫一份。
 @Composable
 internal fun WidgetContent(
     timetable: RailwayScreen.Timetable,
@@ -199,8 +197,8 @@ internal fun TrainRow(schedule: WidgetSchedule, palette: Palette) {
     }
 }
 
-// `chunkSize` is the chips-per-row count (TR: 5, HSR: 4). `selectStationAction`
-// is a factory so each chip builds its own (stationName, stationId, isFrom) Action.
+// `chunkSize` 是每列放幾個膠囊（台鐵 5、高鐵 4）。`selectStationAction` 是建立操作的函式，
+// 每個膠囊各自帶上自己的（stationName、stationId、isFrom）。
 @Composable
 internal fun PickerContent(
     picker: RailwayScreen.Picker,

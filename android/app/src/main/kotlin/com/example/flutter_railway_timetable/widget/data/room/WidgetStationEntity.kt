@@ -4,21 +4,18 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-// Schema must match what the Flutter app writes via Drift
-// (see widget_station_database.dart). Two alignment points to keep Room's
-// schema validator happy:
+// 結構必須與 Flutter App 用 Drift 寫出來的一致（見 widget_station_database.dart）。
+// 有兩處要對齊，Room 檢查結構時才不會報錯：
 //
-// 1. `sort_order` carries `DEFAULT 0` in Drift's CREATE TABLE
-//    (`integer().withDefault(const Constant(0))`), so we mirror with
-//    `@ColumnInfo(defaultValue = "0")`. Without this, Room reads a
-//    null defaultValue from PRAGMA and reports a mismatch.
+// 1. Drift 建表時 `sort_order` 帶 `DEFAULT 0`
+//    （`integer().withDefault(const Constant(0))`），所以這裡也寫
+//    `@ColumnInfo(defaultValue = "0")`，Room 記的預設值才與資料庫一致。
 //
-// 2. Drift's `uniqueKeys: [{name, system}]` becomes an inline
-//    `UNIQUE("name","system")` constraint, which SQLite enforces via
-//    an auto-index named `sqlite_autoindex_widget_stations_1`. Room's
-//    `TableInfo.read` filters out `sqlite_autoindex_*` entries during
-//    validation, so we MUST NOT declare an explicit `indices = [...]`
-//    here — doing so would expect a different index that doesn't exist.
+// 2. Drift 的 `uniqueKeys: [{name, system}]` 會變成寫在建表語句裡的
+//    `UNIQUE("name","system")`，SQLite 用自動建立的索引
+//    `sqlite_autoindex_widget_stations_1` 來保證唯一。Room 的 `TableInfo.read`
+//    檢查時會略過 `sqlite_autoindex_*`，所以這裡不可以自己宣告 `indices = [...]`：
+//    宣告了，Room 會去找一個不存在的索引。
 @Entity(tableName = "widget_stations")
 data class WidgetStationEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,

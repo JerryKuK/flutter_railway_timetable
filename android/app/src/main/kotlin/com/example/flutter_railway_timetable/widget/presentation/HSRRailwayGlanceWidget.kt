@@ -20,7 +20,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStationDefaults
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetPickerStationsUseCase
 
-// HSR widget palette — mirrors iOS RailwayPalette.hsr.
+// 高鐵小工具的配色，與 iOS 的 RailwayPalette.of(.hsr) 相同。
 private val hsrPalette = Palette(
     accent = Color(0xFFC86820),
     accentSoft = Color(0xFFFBEEDF),
@@ -35,11 +35,9 @@ class HSRRailwayGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val state = currentState<Preferences>()
-            // HSR picker is a fixed 12-station N→S list, so STATIONS_VERSION_KEY
-            // is never bumped from Flutter — its purpose here is only to keep
-            // produceState from re-running when action callbacks bump VERSION_KEY
-            // for UI recompose. Effectively `Unit` as the key, written explicitly
-            // to mirror the TR widget shape.
+            // 高鐵的選站清單固定是由北到南 12 站，Flutter 不會改動 STATIONS_VERSION_KEY。
+            // 操作會改動 VERSION_KEY 讓畫面重畫；這裡拿不會變的 STATIONS_VERSION_KEY 當 key，
+            // produceState 就不會跟著重跑。效果等同用 `Unit` 當 key，寫出來是為了與台鐵小工具的寫法一致。
             val stationsVersion = state[STATIONS_VERSION_KEY] ?: 0L
 
             val widgetState = WidgetPrefsHSR.load(context)
@@ -56,9 +54,8 @@ class HSRRailwayGlanceWidget : GlanceAppWidget() {
                 is RailwayScreen.Picker -> PickerContent(
                     picker = screen,
                     palette = hsrPalette,
-                    // 4 cols × 3 rows = 12 stations. 6-col rows overflow the
-                    // 4×2 widget width (last chip gets clipped); 4 cols keeps
-                    // ~60dp per chip and renders all 12 reliably.
+                    // 4 欄 × 3 列 = 12 站。一列 6 個會超出 4×2 小工具的寬度（最後一個膠囊被切掉）；
+                    // 4 欄時每個膠囊約 60dp，12 個都放得下。
                     chunkSize = 4,
                     selectStationAction = { station, isFrom ->
                         actionRunCallback<HSRSelectStationAction>(

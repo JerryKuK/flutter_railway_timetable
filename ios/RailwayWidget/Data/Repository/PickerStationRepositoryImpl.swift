@@ -1,6 +1,6 @@
 import GRDB
 
-// MARK: - GRDB record (Data layer only — not exposed to Domain)
+// MARK: - GRDB 的紀錄型別（只在 Data 層用，不外露給 Domain）
 private struct PickerStationRecord: Codable, FetchableRecord, TableRecord {
     var id: Int64?
     var name: String
@@ -18,7 +18,7 @@ private struct PickerStationRecord: Codable, FetchableRecord, TableRecord {
     }
 }
 
-// MARK: - Repository (read-only — writes are handled by the Flutter app via Drift)
+// MARK: - Repository（唯讀；寫入由 Flutter App 用 Drift 負責）
 struct PickerStationRepositoryImpl: IPickerStationRepository {
     private let db: WidgetStationDatabase
 

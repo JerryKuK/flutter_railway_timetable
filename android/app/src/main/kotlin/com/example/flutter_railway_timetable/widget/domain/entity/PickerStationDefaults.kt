@@ -1,7 +1,7 @@
 package com.example.flutter_railway_timetable.widget.domain.entity
 
-// Mirror of iOS PickerStationDefaults — IDs must match because both platforms
-// share the same Drift-written widget_stations.db schema.
+// 與 iOS 的 PickerStationDefaults 相同。代碼必須一致，因為兩個平台讀的是
+// 同一種由 Drift 寫出來的 widget_stations.db。
 object PickerStationDefaults {
 
     private val tr = listOf(
@@ -10,9 +10,8 @@ object PickerStationDefaults {
         "臺東" to "6000", "基隆" to "0900",
     )
 
-    // HSR 12 stations in geographic north-to-south order. Matches iOS
-    // PickerStationDefaults.stations(for: "HSR") and ios-hsr-widget spec
-    // requirement that the picker never reorders by recency.
+    // 高鐵 12 站，由北到南。與 iOS 的 PickerStationDefaults.stations(for: "HSR") 相同，
+    // 也符合 ios-hsr-widget spec 的要求：高鐵的選站清單不依最近查過的路線重排。
     private val hsr = listOf(
         "南港" to "0990", "臺北" to "1000", "板橋" to "1010", "桃園" to "1020",
         "新竹" to "1030", "苗栗" to "1035", "臺中" to "1040", "彰化" to "1043",

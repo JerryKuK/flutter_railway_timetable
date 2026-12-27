@@ -3,7 +3,7 @@ import Foundation
 struct PickerStation: Equatable {
     let name: String
     let stationId: String
-    let system: String   // "TR" or "HSR"
+    let system: String   // "TR" 或 "HSR"
     let sortOrder: Int
 }
 
@@ -14,8 +14,8 @@ enum PickerStationDefaults {
         ("臺東", "6000"), ("基隆", "0900"),
     ]
 
-    // Full 12 HSR stations in north-to-south order. Must match
-    // _hsrDefaults in widget_station_repository_impl.dart exactly.
+    // 高鐵全部 12 站，由北到南。必須與 widget_station_repository_impl.dart 的
+    // _hsrDefaults 完全一致。
     private static let hsr: [(String, String)] = [
         ("南港", "0990"), ("臺北", "1000"), ("板橋", "1010"), ("桃園", "1020"),
         ("新竹", "1030"), ("苗栗", "1035"), ("臺中", "1040"), ("彰化", "1043"),

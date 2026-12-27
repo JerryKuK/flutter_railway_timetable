@@ -16,11 +16,10 @@ private const val PICKER_FROM = "from"
 private const val PICKER_TO = "to"
 private const val PICKER_CLOSED = "home"
 
-// TR and HSR widgets share one SharedPreferences file but namespace their keys
-// via prefix. The two singletons below give each widget a typed accessor — no
-// per-call keyPrefix argument to remember or get wrong.
-//   - WidgetPrefsTR : keys widget_route / widget_schedules / ...
-//   - WidgetPrefsHSR: keys hsr_widget_route / hsr_widget_schedules / ...
+// 台鐵與高鐵小工具共用一個 SharedPreferences 檔，key 用前綴分開。
+// 底下兩個單例各自是一個小工具的存取入口，呼叫時不必每次帶前綴，也就不會帶錯。
+//   - WidgetPrefsTR ：key 是 widget_route / widget_schedules / ...
+//   - WidgetPrefsHSR：key 是 hsr_widget_route / hsr_widget_schedules / ...
 abstract class WidgetPrefsBase(private val keyPrefix: String) {
 
     private fun keyRoute() = "${keyPrefix}widget_route"
