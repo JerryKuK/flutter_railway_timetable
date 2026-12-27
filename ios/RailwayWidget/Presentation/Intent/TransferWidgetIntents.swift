@@ -2,12 +2,14 @@ import AppIntents
 import WidgetKit
 
 // 轉乘小工具的 AppIntent：只接系統的呼叫與要求重畫，主體在 TransferWidgetActions。
+// 系統把 perform() 途中要求的重畫延後到它結束才做，所以只在最後重畫一次；
+// 等連線時的回饋由 TransferWidgetView 的 invalidatableContent 處理。
 
 private func redrawTransferWidget() {
     WidgetCenter.shared.reloadTimelines(ofKind: TransferMediumWidget.kind)
 }
 
-/// 原位開啟選站畫面；選轉乘站時先用上次存的清單打開，再取新的。重試也是這個 intent。
+/// 原位開啟選站畫面；選轉乘站時取完清單才打開。重試也是這個 intent。
 struct TransferShowPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "選擇車站（轉乘）"
     @Parameter(title: "Mode") var mode: String  // TransferPickerMode 的 rawValue
@@ -17,14 +19,10 @@ struct TransferShowPickerIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         guard let mode = TransferPickerMode(rawValue: mode) else { return .result() }
-        let actions = TransferWidgetActions(redraw: redrawTransferWidget)
+        let actions = TransferWidgetActions()
         actions.openPicker(mode)
+        if mode == .transferStation { await actions.loadTransferStations() }
         redrawTransferWidget()
-
-        if mode == .transferStation {
-            await actions.loadTransferStations()
-            redrawTransferWidget()
-        }
         return .result()
     }
 }
@@ -42,7 +40,7 @@ struct TransferSelectStationIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        await TransferWidgetActions(redraw: redrawTransferWidget)
+        await TransferWidgetActions()
             .selectEndStation(TransferSideStation(stationId: stationId, name: stationName))
         redrawTransferWidget()
         return .result()
@@ -66,7 +64,7 @@ struct TransferSelectTransferStationIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        await TransferWidgetActions(redraw: redrawTransferWidget).selectTransferStation(TransferStation(
+        await TransferWidgetActions().selectTransferStation(TransferStation(
             tra: TransferSideStation(stationId: traId, name: traName),
             thsr: TransferSideStation(stationId: thsrId, name: thsrName)
         ))
@@ -80,7 +78,7 @@ struct TransferDismissPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "關閉選站（轉乘）"
 
     func perform() async throws -> some IntentResult {
-        TransferWidgetActions(redraw: redrawTransferWidget).closePicker()
+        TransferWidgetActions().closePicker()
         redrawTransferWidget()
         return .result()
     }
@@ -91,7 +89,7 @@ struct TransferReverseIntent: AppIntent {
     static var title: LocalizedStringResource = "反向（轉乘）"
 
     func perform() async throws -> some IntentResult {
-        await TransferWidgetActions(redraw: redrawTransferWidget).reverse()
+        await TransferWidgetActions().reverse()
         redrawTransferWidget()
         return .result()
     }
@@ -102,7 +100,7 @@ struct TransferOpenRouteSetupIntent: AppIntent {
     static var title: LocalizedStringResource = "路線設定（轉乘）"
 
     func perform() async throws -> some IntentResult {
-        TransferWidgetActions(redraw: redrawTransferWidget).openRouteSetup()
+        TransferWidgetActions().openRouteSetup()
         redrawTransferWidget()
         return .result()
     }
@@ -113,7 +111,7 @@ struct TransferShowTimetableIntent: AppIntent {
     static var title: LocalizedStringResource = "顯示班次（轉乘）"
 
     func perform() async throws -> some IntentResult {
-        await TransferWidgetActions(redraw: redrawTransferWidget).showTimetable()
+        await TransferWidgetActions().showTimetable()
         redrawTransferWidget()
         return .result()
     }
@@ -124,7 +122,7 @@ struct TransferRefreshIntent: AppIntent {
     static var title: LocalizedStringResource = "更新班次（轉乘）"
 
     func perform() async throws -> some IntentResult {
-        await TransferWidgetActions(redraw: redrawTransferWidget).refresh()
+        await TransferWidgetActions().refresh()
         redrawTransferWidget()
         return .result()
     }

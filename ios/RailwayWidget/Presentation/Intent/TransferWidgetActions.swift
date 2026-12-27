@@ -6,10 +6,8 @@ struct TransferWidgetActions {
     var baseUrlStore = ApiBaseUrlStore()
     var transport: BackendAPIClient.Transport = { try await URLSession.shared.data(for: $0) }
     var now: () -> Date = { Date() }
-    /// 要求小工具重畫；改動路線後、取班次之前會先叫一次。
-    var redraw: () -> Void
 
-    /// 開轉乘站選單（重試也是）時先清掉上次的失敗記號，等連線時才不會還顯示著失敗。
+    /// 開轉乘站選單（重試也是）時先清掉上次的失敗記號，這次的結果才不會跟上次的混在一起。
     func openPicker(_ mode: TransferPickerMode) {
         store.savePickerMode(mode)
         if mode == .transferStation { store.saveTransferStationsError(nil) }
@@ -67,10 +65,9 @@ struct TransferWidgetActions {
         store.saveIsInRouteSetup(true)
     }
 
-    /// 路線設定畫面的「顯示班次」：先畫出班次畫面再取一次班次。
+    /// 路線設定畫面的「顯示班次」：離開後取一次班次。
     func showTimetable() async {
         store.saveIsInRouteSetup(false)
-        redraw()
         await refresh()
     }
 
@@ -96,10 +93,9 @@ struct TransferWidgetActions {
         }
     }
 
-    /// 先畫出新路線再取班次，等連線時畫面才不會沒反應。
+    /// 先存新路線並清掉舊的結果再取班次；畫面等整個操作結束才會換成新路線。
     private func changeRoute(to route: TransferRoute) async {
         store.changeRoute(to: route)
-        redraw()
         await refresh()
     }
 }

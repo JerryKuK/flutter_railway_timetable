@@ -13,12 +13,8 @@ struct TransferWidgetActionsTests {
     // 2026-12-09 08:02 台北時間
     private let now = ISO8601DateFormatter().date(from: "2026-12-09T08:02:00+08:00")!
 
-    private func actions(
-        redraw: @escaping () -> Void = {}, transport: @escaping BackendAPIClient.Transport
-    ) -> TransferWidgetActions {
-        TransferWidgetActions(
-            store: store, baseUrlStore: baseUrlStore, transport: transport, now: { now }, redraw: redraw
-        )
+    private func actions(transport: @escaping BackendAPIClient.Transport) -> TransferWidgetActions {
+        TransferWidgetActions(store: store, baseUrlStore: baseUrlStore, transport: transport, now: { now })
     }
 
     private let songshan = TransferSideStation(stationId: "0990", name: "松山")
@@ -318,27 +314,24 @@ struct TransferWidgetActionsTests {
     ))
     private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transferStation: hsinchu, arrival: chiayi) }
 
-    @Test("三站選齊：先存路線、清掉舊的結果並重畫，再取班次寫入行程與更新時間")
+    @Test("三站選齊：先存路線、清掉舊的結果，再取班次寫入行程與更新時間")
     func completingRoute_fetchesJourney() async {
         baseUrlStore.save("https://localhost:8443")
         store.saveRoute(TransferRoute(departure: songshan, transferStation: hsinchu))
         store.saveSearchResult(old, lastUpdate: "07:00")
         store.saveSearchError(WidgetErrorCode.dateUnavailable)
         let fake = FakeTransport(body: Self.trainsJSON)
-        var redraws = 0
         actions.openPicker(.arrival)
 
-        await actions(redraw: {
-            redraws += 1
-            #expect(fake.requests.isEmpty)
+        await actions(transport: { request in
             #expect(store.loadRoute() == completeRoute)
             #expect(store.loadPickerMode() == nil)
             #expect(store.loadSearchResult() == nil)
             #expect(store.loadSearchError() == nil)
             #expect(store.loadLastUpdate() == "07:00")
-        }, transport: fake.send).selectEndStation(chiayi)
+            return try await fake.send(request)
+        }).selectEndStation(chiayi)
 
-        #expect(redraws == 1)
         #expect(fake.requests.map { $0.url?.path } == ["/api/v1/transfers/tra-to-thsr/timetable"])
         #expect(fake.lastQuery == ["from": "0990", "via": "1194", "to": "1050", "date": "2026-12-09", "after": "08:02"])
         #expect(store.loadSearchResult() == found)
@@ -569,23 +562,20 @@ struct TransferWidgetActionsTests {
         #expect(store.loadLastUpdate() == "08:02")
     }
 
-    @Test("路線沒變就按「顯示班次」：先離開並重畫，等連線時原本的行程還在")
+    @Test("路線沒變就按「顯示班次」：先離開，等連線時原本的行程還在")
     func showTimetable_keepsJourneyWhileLoading() async {
         baseUrlStore.save("https://localhost:8443")
         store.saveRoute(completeRoute)
         store.saveSearchResult(old, lastUpdate: "07:00")
         actions.openRouteSetup()
         let fake = FakeTransport(body: Self.trainsJSON)
-        var redraws = 0
 
-        await actions(redraw: {
-            redraws += 1
-            #expect(fake.requests.isEmpty)
+        await actions(transport: { request in
             #expect(!store.loadIsInRouteSetup())
             #expect(store.loadSearchResult() == old)
-        }, transport: fake.send).showTimetable()
+            return try await fake.send(request)
+        }).showTimetable()
 
-        #expect(redraws == 1)
         #expect(fake.requests.count == 1)
         #expect(store.loadSearchResult() == found)
     }
