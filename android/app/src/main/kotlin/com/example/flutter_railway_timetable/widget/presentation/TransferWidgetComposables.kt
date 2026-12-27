@@ -1,0 +1,296 @@
+package com.example.flutter_railway_timetable.widget.presentation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.Action
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.background
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextDecoration
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import com.example.flutter_railway_timetable.R
+import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
+
+// 一個鐵路系統的顏色，淺色用設計稿的文字深色版，深色模式換成較亮的同色系。
+// 台鐵與高鐵小工具的 Palette 只有淺色，所以轉乘另外一組。
+internal data class TransferPalette(
+    val text: ColorProvider,
+    val soft: ColorProvider,
+    val onText: ColorProvider,
+)
+
+private val traPalette = TransferPalette(
+    text = ColorProvider(day = Color(0xFF245E9C), night = Color(0xFF9CC8F0)),
+    soft = ColorProvider(day = Color(0xFFE3EEF9), night = Color(0xFF1D3A56)),
+    onText = ColorProvider(day = Color.White, night = Color(0xFF0F2438)),
+)
+
+private val thsrPalette = TransferPalette(
+    text = ColorProvider(day = Color(0xFFA8530F), night = Color(0xFFF5B97F)),
+    soft = ColorProvider(day = Color(0xFFFBEEDF), night = Color(0xFF50300F)),
+    onText = ColorProvider(day = Color.White, night = Color(0xFF331C06)),
+)
+
+internal fun transferPalette(system: String) = if (system == "HSR") thsrPalette else traPalette
+
+@Composable
+internal fun TransferUnsetContent(
+    route: TransferRoute,
+    reverseAction: Action,
+    pickFromAction: Action,
+    pickToAction: Action,
+) {
+    val first = route.direction.firstSystem
+    val second = route.direction.secondSystem
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(GlanceTheme.colors.widgetBackground)
+            .padding(14.dp)
+    ) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TransferBadge(route.direction)
+            Spacer(GlanceModifier.width(6.dp))
+            Text(
+                text = transferTitle(route.direction),
+                style = TextStyle(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GlanceTheme.colors.onSurface
+                )
+            )
+            Spacer(GlanceModifier.width(6.dp))
+            Text(text = "尚未設定", style = captionStyle())
+            Spacer(GlanceModifier.defaultWeight())
+            ReverseButton(first, reverseAction)
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        StationRow(transferSystemName(first), first, "出發站", route.from?.name, pickFromAction)
+        RowDivider()
+        // 選轉乘站的畫面還沒做，這一列先不能點。
+        StationRow("轉乘", second, "轉乘站", null, null)
+        RowDivider()
+        StationRow(transferSystemName(second), second, "到達站", route.to?.name, pickToAction)
+        Spacer(GlanceModifier.defaultWeight())
+        Text(text = "選好三站後才會顯示班次", style = captionStyle())
+    }
+}
+
+// 排版沿用台鐵與高鐵的 PickerContent：每列 chunkSize 個膠囊。
+@Composable
+internal fun TransferEndStationPickerContent(
+    direction: TransferDirection,
+    picker: TransferScreen.EndStationPicker,
+    stations: List<PickerStation>,
+    selectStationAction: (PickerStation) -> Action,
+    dismissAction: Action,
+) {
+    val palette = transferPalette(picker.system)
+    val chunkSize = if (picker.system == "HSR") 4 else 5
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(GlanceTheme.colors.widgetBackground)
+            .padding(10.dp)
+    ) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TransferBadge(direction)
+            Spacer(GlanceModifier.width(8.dp))
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                Text(
+                    text = "選擇${if (picker.isFrom) "出發" else "到達"}站",
+                    style = TextStyle(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GlanceTheme.colors.onSurface
+                    )
+                )
+                Text(
+                    text = "${transferSystemName(picker.system)} · 點選下方車站",
+                    style = captionStyle()
+                )
+            }
+            Box(
+                modifier = GlanceModifier
+                    .size(24.dp)
+                    .background(GlanceTheme.colors.surfaceVariant)
+                    .cornerRadius(12.dp)
+                    .clickable(dismissAction)
+                    .semantics { contentDescription = "關閉" },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "×",
+                    style = TextStyle(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GlanceTheme.colors.onSurfaceVariant
+                    )
+                )
+            }
+        }
+
+        stations.chunked(chunkSize).forEach { rowStations ->
+            Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+                rowStations.forEachIndexed { index, station ->
+                    if (index > 0) Spacer(GlanceModifier.width(6.dp))
+                    val isSelected = station.stationId == picker.selectedId
+                    Box(
+                        modifier = GlanceModifier
+                            .defaultWeight()
+                            .background(
+                                if (isSelected) palette.text else GlanceTheme.colors.surfaceVariant
+                            )
+                            .cornerRadius(999.dp)
+                            .padding(vertical = 5.dp)
+                            .clickable(selectStationAction(station)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isSelected) "✓ ${station.name}" else station.name,
+                            maxLines = 1,
+                            style = TextStyle(
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) palette.onText else GlanceTheme.colors.onSurface
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransferBadge(direction: TransferDirection) {
+    Image(
+        provider = ImageProvider(
+            when (direction) {
+                TransferDirection.TRA_TO_THSR -> R.drawable.widget_icon_transfer_tra_to_thsr
+                TransferDirection.THSR_TO_TRA -> R.drawable.widget_icon_transfer_thsr_to_tra
+            }
+        ),
+        contentDescription = null,
+        modifier = GlanceModifier.size(22.dp)
+    )
+}
+
+@Composable
+private fun ReverseButton(firstSystem: String, action: Action) {
+    val palette = transferPalette(firstSystem)
+    Row(
+        modifier = GlanceModifier
+            .height(24.dp)
+            .background(palette.soft)
+            .cornerRadius(12.dp)
+            .padding(horizontal = 10.dp)
+            .clickable(action),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.widget_transfer_arrows),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(palette.text),
+            modifier = GlanceModifier.size(12.dp)
+        )
+        Spacer(GlanceModifier.width(4.dp))
+        Text(
+            text = "反向",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.text)
+        )
+    }
+}
+
+@Composable
+private fun StationRow(
+    tag: String,
+    system: String,
+    label: String,
+    value: String?,
+    action: Action?,
+) {
+    val palette = transferPalette(system)
+    val modifier = GlanceModifier.fillMaxWidth().height(26.dp)
+    Row(
+        modifier = if (action != null) modifier.clickable(action) else modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .background(palette.soft)
+                .cornerRadius(6.dp)
+                .padding(horizontal = 7.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = tag,
+                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = palette.text)
+            )
+        }
+        Spacer(GlanceModifier.width(8.dp))
+        Text(
+            text = label,
+            style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant)
+        )
+        Spacer(GlanceModifier.defaultWeight())
+        // Glance 沒有虛線底線，還沒選的用實線底線表示可以點。
+        Text(
+            text = value ?: "選擇$label",
+            maxLines = 1,
+            style = TextStyle(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (value != null) GlanceTheme.colors.onSurface else palette.text,
+                textDecoration = if (value != null) TextDecoration.None else TextDecoration.Underline
+            )
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        Image(
+            provider = ImageProvider(R.drawable.widget_chevron_right),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+            modifier = GlanceModifier.width(7.dp).height(11.dp)
+        )
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.surfaceVariant))
+}
+
+@Composable
+private fun captionStyle() =
+    TextStyle(fontSize = 10.sp, color = GlanceTheme.colors.onSurfaceVariant)

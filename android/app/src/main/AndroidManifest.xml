@@ -55,6 +55,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/railway_widget_hsr_info"/>
         </receiver>
+
+        <!-- 轉乘小工具 -->
+        <receiver
+            android:name=".widget.presentation.TransferRailwayWidgetReceiver"
+            android:exported="true"
+            android:label="@string/transfer_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/railway_widget_transfer_info"/>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
