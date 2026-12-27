@@ -18,13 +18,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidget
 import com.example.flutter_railway_timetable.widget.domain.repository.ITransferRepository
 import com.example.flutter_railway_timetable.widget.domain.usecase.FindNextTransferJourneyUseCase
 import com.example.flutter_railway_timetable.widget.util.TaipeiClock
-import kotlinx.coroutines.withTimeout
 import java.util.Date
-
-// 一次向後端取資料最多等多久。Glance 執行操作用的是系統給廣播接收器的時間（前景廣播 10 到 20 秒），
-// 自己沒有上限；超過會被系統中止，錯誤來不及寫下，畫面就停在「載入中…」。前後各重畫一次，留 2 秒。
-// 取班次最多連兩次（今天、隔天），共用這個上限。
-private const val REQUEST_TIMEOUT_MS = 8_000L
 
 private fun transferRepository(baseUrl: String): ITransferRepository =
     TransferRepositoryImpl(BackendApiClient(baseUrl))
@@ -132,17 +126,14 @@ internal class TransferWidgetActions(
             }
 
         val time = now()
-        // 超過時間上限算在「其他失敗」。
         val result = fetchFromBackend(context, createRepository) { repository ->
-            withTimeout(REQUEST_TIMEOUT_MS) {
-                FindNextTransferJourneyUseCase(repository).execute(
-                    direction = route.direction,
-                    fromId = from.id,
-                    viaId = transferStation.on(route.direction.firstSystem).id,
-                    toId = to.id,
-                    now = time,
-                )
-            }
+            FindNextTransferJourneyUseCase(repository).execute(
+                direction = route.direction,
+                fromId = from.id,
+                viaId = transferStation.on(route.direction.firstSystem).id,
+                toId = to.id,
+                now = time,
+            )
         }
         saveIfCurrent {
             when (result) {
@@ -161,9 +152,7 @@ internal class TransferWidgetActions(
         fun saveIfLatest(change: (TransferWidgetState) -> TransferWidgetState) =
             TransferWidgetPrefs.updateIfLatest(context, request, change)
 
-        val result = fetchFromBackend(context, createRepository) { repository ->
-            withTimeout(REQUEST_TIMEOUT_MS) { repository.getTransferStations() }
-        }
+        val result = fetchFromBackend(context, createRepository) { it.getTransferStations() }
         val fetched = when (result) {
             is BackendResult.Success -> result.value
             is BackendResult.Failure -> when (result.reason) {
