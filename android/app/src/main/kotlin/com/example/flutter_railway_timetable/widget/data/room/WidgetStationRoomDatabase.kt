@@ -5,11 +5,10 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-// Read-only Room handle to the SQLite file the Flutter app writes via Drift.
-// Same path because activity and Glance receiver share filesDir (same UID).
-// fallbackToDestructiveMigration is intentionally NOT enabled — if Room ever
-// detects a schema mismatch we want to fail loudly rather than wipe the
-// Flutter-side data.
+// 開啟 Flutter App 用 Drift 寫的 SQLite 檔；這邊只讀不寫（DAO 只有查詢）。
+// Activity 與 Glance 的 receiver 是同一個 UID、共用同一個資料目錄，所以路徑相同。
+// 刻意不開 fallbackToDestructiveMigration：Room 發現結構不符時要直接報錯，
+// 不可以把 Flutter 那邊寫的資料清掉。
 @Database(entities = [WidgetStationEntity::class], version = 1, exportSchema = false)
 abstract class WidgetStationRoomDatabase : RoomDatabase() {
 

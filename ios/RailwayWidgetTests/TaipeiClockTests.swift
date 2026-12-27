@@ -27,7 +27,7 @@ struct TaipeiClockTests {
 
     @Test("nowTime uses zero-padded 24-hour format, not locale-specific AM/PM")
     func nowTime_uses24HourPaddedFormat() {
-        // 2026-01-15T00:05:00Z = 2026-01-15T08:05:00+08:00 → "08:05" not "8:05 AM"
+        // 2026-01-15T00:05:00Z = 2026-01-15T08:05:00+08:00 → "08:05"，不是 "8:05 AM"
         let date = Date(timeIntervalSince1970: 1768435500)
         let result = TaipeiClock.nowTime(date)
         #expect(result == "08:05")

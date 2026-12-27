@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
-// MARK: - Palette
+// MARK: - 配色
 struct RailwayPalette {
     let gradTop: Color
     let gradBottom: Color
@@ -25,7 +25,7 @@ struct RailwayPalette {
     }
 }
 
-// MARK: - Picker grid layout per system
+// MARK: - 各鐵路系統的選站格子排法
 struct PickerLayout {
     let chipCount: Int
     let columnCount: Int
@@ -39,7 +39,7 @@ struct PickerLayout {
     }
 }
 
-// MARK: - Main View
+// MARK: - 主畫面
 // 台鐵與高鐵的 4×2 小工具共用這個畫面。兩者只差在每個按鈕送出的 AppIntent 型別
 //（iOS 依型別分派，每種小工具要用自己的型別）與選站格子的大小，都依 `entry.system` 決定。
 struct MediumWidgetView: View {
@@ -56,12 +56,12 @@ struct MediumWidgetView: View {
         .background(Color(.systemBackground))
     }
 
-    // MARK: - Schedule View (home state)
+    // MARK: - 班次畫面（選站畫面關著時）
     private func scheduleView(_ timetable: RailwayTimetable, pal: RailwayPalette) -> some View {
         VStack(spacing: 0) {
-            // Header — left group grows, right group is fixed size
+            // 標題列：左邊那組可以伸縮，右邊那組固定大小
             HStack(spacing: 0) {
-                // Left: system icon + name + route
+                // 左：鐵路系統的圖示、名稱與路線
                 HStack(spacing: 6) {
                     ZStack {
                         Circle()
@@ -87,7 +87,7 @@ struct MediumWidgetView: View {
 
                 Spacer(minLength: 6)
 
-                // Right: date + query button — fixedSize prevents compression
+                // 右：日期與查詢按鈕；fixedSize 讓它不被壓縮
                 HStack(spacing: 6) {
                     Text(timetable.dateLabel)
                         .font(.system(size: 10))
@@ -102,7 +102,7 @@ struct MediumWidgetView: View {
 
             divider
 
-            // Train rows
+            // 班次列
             switch timetable.content {
             case .error(let message):
                 HStack(spacing: 6) {
@@ -137,7 +137,7 @@ struct MediumWidgetView: View {
 
             Spacer(minLength: 0)
 
-            // Footer
+            // 頁尾列
             HStack {
                 if let updateLabel = timetable.updateLabel {
                     Text(updateLabel)
@@ -185,12 +185,12 @@ struct MediumWidgetView: View {
         .padding(.vertical, 6)
     }
 
-    // MARK: - Picker View (inline station selection, same 4×2 size)
+    // MARK: - 選站畫面（在小工具裡直接選站，同樣是 4×2 大小）
     private func pickerView(_ picker: RailwayStationPicker, pal: RailwayPalette) -> some View {
         let layout = PickerLayout.of(entry.system)
 
         return VStack(spacing: 0) {
-            // Header
+            // 標題列
             HStack(spacing: 6) {
                 ZStack {
                     Circle()
@@ -215,7 +215,7 @@ struct MediumWidgetView: View {
             .padding(.top, 10)
             .padding(.bottom, 6)
 
-            // Chips grid (5×2 for TR, 6×2 for HSR)
+            // 車站膠囊的格子（台鐵 5×2、高鐵 6×2）
             let columns = Array(
                 repeating: GridItem(.flexible(), spacing: layout.chipSpacing),
                 count: layout.columnCount
@@ -229,7 +229,7 @@ struct MediumWidgetView: View {
 
             Spacer(minLength: 0)
 
-            // Footer
+            // 頁尾列
             divider
             HStack(spacing: 4) {
                 Text(picker.otherLabel)
@@ -245,7 +245,7 @@ struct MediumWidgetView: View {
         }
     }
 
-    // MARK: - Intent-dispatch buttons
+    // MARK: - 送出 AppIntent 的按鈕
     // AppIntent 的型別要在編譯時就確定（iOS 依型別分派），
     // 所以在這裡依 `entry.system` 分支，不從外面傳建立 intent 的函式。
 
@@ -318,7 +318,7 @@ struct MediumWidgetView: View {
         }
     }
 
-    // MARK: - Helpers
+    // MARK: - 輔助
     private var divider: some View {
         Rectangle()
             .fill(Color(.systemGray6))
@@ -327,7 +327,7 @@ struct MediumWidgetView: View {
     }
 }
 
-// MARK: - Color hex
+// MARK: - 十六進位色碼
 extension Color {
     init(hex: String) {
         let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)

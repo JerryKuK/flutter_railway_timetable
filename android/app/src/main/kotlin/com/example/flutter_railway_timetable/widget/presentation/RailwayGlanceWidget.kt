@@ -34,10 +34,9 @@ class RailwayGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val state = currentState<Preferences>()
-            // STATIONS_VERSION_KEY is only bumped by MainActivity.reloadWidget when
-            // Flutter syncs Drift station data. Action callbacks bump VERSION_KEY
-            // (which Glance observes for recompose) but NOT this key, so they
-            // don't trigger an unnecessary Room re-query for stations.
+            // STATIONS_VERSION_KEY 只在 Flutter 更新了共用車站資料庫時，由 MainActivity 的 reloadWidget 改動。
+            // 操作改動的是 VERSION_KEY（Glance 靠它重畫），不動這個 key，
+            // 所以不會白白讓 Room 重讀一次車站。
             val stationsVersion = state[STATIONS_VERSION_KEY] ?: 0L
 
             val widgetState = WidgetPrefsTR.load(context)

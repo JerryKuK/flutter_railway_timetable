@@ -1,10 +1,10 @@
 import AppIntents
 import WidgetKit
 
-// Show inline station picker within the HSR widget (no app launch)
+// 在高鐵小工具裡直接開選站畫面，不開啟 App
 struct HSRShowPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "選擇車站（高鐵）"
-    @Parameter(title: "Mode") var mode: String  // "from" or "to"
+    @Parameter(title: "Mode") var mode: String  // "from" 或 "to"
 
     init() { self.mode = "from" }
     init(mode: StationPickerMode) { self.mode = mode.rawValue }
@@ -18,7 +18,7 @@ struct HSRShowPickerIntent: AppIntent {
     }
 }
 
-// Select a HSR station chip — stationId is passed directly, no lookup needed
+// 點選一個高鐵車站膠囊：車站代碼直接帶進來，不必再查
 struct HSRSelectStationIntent: AppIntent {
     static var title: LocalizedStringResource = "設定車站（高鐵）"
     @Parameter(title: "Station Name") var stationName: String
@@ -37,7 +37,7 @@ struct HSRSelectStationIntent: AppIntent {
     }
 }
 
-// Close HSR picker without changing station
+// 關閉高鐵的選站畫面，不換車站
 struct HSRDismissPickerIntent: AppIntent {
     static var title: LocalizedStringResource = "關閉選站（高鐵）"
 

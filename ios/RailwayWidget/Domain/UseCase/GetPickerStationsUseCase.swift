@@ -5,9 +5,9 @@ struct GetPickerStationsUseCase {
         self.repository = repository
     }
 
-    /// Returns up to 10 ordered picker stations for `system`.
-    /// Defaults are seeded by the Flutter app on first launch (Dart/Drift).
-    /// Falls back to in-memory defaults if the DB is unavailable or empty.
+    /// 回傳 `system` 排好順序的選站清單。
+    /// 預設的車站由 Flutter App 第一次啟動時寫進資料庫（Dart／Drift）。
+    /// 資料庫讀不到或是空的，就用寫在程式裡的預設清單；不足 10 站時用它補到 10 站。
     func execute(system: String) -> [PickerStation] {
         do {
             let dbStations = try repository.getStations(system: system)

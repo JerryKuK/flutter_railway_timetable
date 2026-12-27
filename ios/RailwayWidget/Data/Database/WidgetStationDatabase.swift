@@ -4,9 +4,8 @@ import Foundation
 final class WidgetStationDatabase {
     let pool: DatabasePool
 
-    // Opens the shared SQLite written by the Flutter app (Dart/Drift).
-    // Uses DatabasePool so WAL readers from the widget extension don't
-    // conflict with the write connection held open by the main app process.
+    // 開啟 Flutter App（Dart／Drift）寫的共用 SQLite。
+    // 用 DatabasePool：小工具這邊以 WAL 讀取，不會跟主 App 一直開著的寫入連線衝突。
     static func make() -> WidgetStationDatabase? {
         guard let containerURL = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: AppGroup.id

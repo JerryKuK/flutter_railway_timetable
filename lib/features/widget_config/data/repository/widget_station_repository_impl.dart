@@ -3,14 +3,14 @@ import '../../domain/entity/widget_station.dart';
 import '../../domain/repository/i_widget_station_repository.dart';
 import '../database/widget_station_database.dart';
 
-// Must match PickerStationDefaults in PickerStation.swift exactly.
+// 必須與 iOS（PickerStation.swift）、Android（PickerStationDefaults.kt）的 PickerStationDefaults 完全一致。
 const _trDefaults = [
   ('臺北', '1000'), ('板橋', '1020'), ('桃園', '1080'), ('新竹', '1210'),
   ('臺中', '3300'), ('臺南', '4220'), ('高雄', '4400'), ('花蓮', '7000'),
   ('臺東', '6000'), ('基隆', '0900'),
 ];
-// Full 12 HSR stations in north-to-south order. Must match
-// PickerStationDefaults.hsr in PickerStation.swift exactly.
+// 高鐵全部 12 站，由北到南。必須與 iOS、Android 的
+// PickerStationDefaults.hsr 完全一致。
 const _hsrDefaults = [
   ('南港', '0990'), ('臺北', '1000'), ('板橋', '1010'), ('桃園', '1020'),
   ('新竹', '1030'), ('苗栗', '1035'), ('臺中', '1040'), ('彰化', '1043'),
@@ -82,7 +82,7 @@ class WidgetStationRepositoryImpl implements IWidgetStationRepository {
       // 清單還沒準備好時不動，免得寫出一份殘缺的清單。
       if (existing.length < _maxStations(system)) return;
 
-      // Build new order: from first, to second, then remaining (preserving old order)
+      // 新的順序：出發站排第一、到達站排第二，其餘照原本的順序
       final newOrder = <(String name, String id)>[];
       newOrder.add((fromName, fromId));
       if (toName != fromName) newOrder.add((toName, toId));
@@ -94,7 +94,7 @@ class WidgetStationRepositoryImpl implements IWidgetStationRepository {
 
       final trimmed = newOrder.take(_maxStations(system)).toList();
 
-      // Delete all rows for this system, then reinsert in new order
+      // 先刪掉這個鐵路系統的全部資料列，再照新的順序寫回去
       await (_db.delete(_db.widgetStations)
             ..where((t) => t.system.equals(system)))
           .go();

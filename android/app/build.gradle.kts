@@ -53,7 +53,7 @@ dependencies {
     // WidgetPrefs 用 SharedPreferences.edit { }；原本只靠 Flutter embedding 間接帶入 1.2.0
     implementation("androidx.core:core-ktx:1.19.1")
 
-    // Glance Widget
+    // Glance 小工具
     implementation("androidx.glance:glance-appwidget:1.2.0")
 
     // Room
@@ -69,11 +69,11 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
-    // Test
+    // 測試
     testImplementation("junit:junit:4.13.2")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
-    // Real org.json for JVM unit tests (Android stubs throw "not mocked")
+    // JVM 單元測試用真的 org.json（Android 的 stub 會丟 "not mocked"）
     testImplementation("org.json:json:20260814")
 }

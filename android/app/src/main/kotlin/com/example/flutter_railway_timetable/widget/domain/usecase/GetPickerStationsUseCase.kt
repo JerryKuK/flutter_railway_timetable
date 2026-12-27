@@ -4,9 +4,8 @@ import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStationDefaults
 import com.example.flutter_railway_timetable.widget.domain.repository.IWidgetStationRepository
 
-// Mirrors iOS GetPickerStationsUseCase: returns up to 10 ordered picker stations,
-// falling back to / topping up with PickerStationDefaults when the DB is missing
-// rows or unavailable.
+// 與 iOS 的 GetPickerStationsUseCase 相同：回傳排好順序的選站清單。
+// 資料庫讀不到或沒有資料時用 PickerStationDefaults；不足 10 站時用它補到 10 站。
 class GetPickerStationsUseCase(private val repository: IWidgetStationRepository) {
 
     suspend fun execute(system: String): List<PickerStation> {

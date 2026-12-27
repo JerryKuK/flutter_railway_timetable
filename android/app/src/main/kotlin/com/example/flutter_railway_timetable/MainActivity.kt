@@ -20,11 +20,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    // iOS uses an App Group container. Android's widget receiver
-                    // shares the same UID as the activity, so "any directory in this
-                    // app" works — but Room expects its DB inside <dataDir>/databases/.
-                    // We return that exact directory so Flutter's Drift writes land
-                    // where Room reads them.
+                    // iOS 用的是 App Group 的共用目錄。Android 的小工具與 Activity 是同一個 UID，
+                    // App 裡任何目錄都讀得到；但 Room 的資料庫固定放在 <dataDir>/databases/，
+                    // 所以回傳這個目錄，Flutter 用 Drift 寫的檔案才會落在 Room 讀的位置。
                     "getAppGroupDir" -> {
                         val dbDir = applicationContext
                             .getDatabasePath("widget_stations.db")

@@ -4,7 +4,7 @@ import Foundation
 @Suite("台鐵／高鐵小工具的顯示判斷：已存的狀態決定顯示什麼")
 struct RailwayWidgetEntryTests {
 
-    // MARK: - Task 3.1 — hsrPlaceholderRoute defaults to 臺北 → 左營
+    // MARK: - Task 3.1：hsrPlaceholderRoute 預設是臺北 → 左營
 
     @Test("hsrPlaceholderRoute uses traditional '臺北' and '左營' for HSR system")
     func hsrPlaceholderRoute_isTaipeiToZuoying() {

@@ -7,7 +7,7 @@ class TrainCardWidget extends StatelessWidget {
   const TrainCardWidget({super.key, required this.train});
 
   String _formatTravelTime(String raw) {
-    // TDX API returns HH:MM format
+    // HH:MM 格式的行車時間換成 h、m 的寫法；其餘（例如「3 時 42 分」）照原樣顯示
     final parts = raw.split(':');
     if (parts.length == 2) {
       final h = int.tryParse(parts[0]) ?? 0;
@@ -42,7 +42,7 @@ class TrainCardWidget extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
-          // Top row: train name + fare
+          // 上排：車種車次與票價
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -66,7 +66,7 @@ class TrainCardWidget extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          // Middle row: departure | duration | arrival
+          // 中排：出發時間｜行車時間｜到達時間
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

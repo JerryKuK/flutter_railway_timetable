@@ -1,7 +1,7 @@
 class WidgetStation {
   final String name;
   final String stationId;
-  final String system;    // 'TR' or 'HSR'
+  final String system;    // 'TR' 或 'HSR'
   final int sortOrder;
 
   const WidgetStation({

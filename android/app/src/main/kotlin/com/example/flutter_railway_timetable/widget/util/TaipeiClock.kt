@@ -6,9 +6,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-// All widget code (refresh actions, GetNextTrainsUseCase) formats dates in
-// Asia/Taipei; centralising here keeps SimpleDateFormat allocations + timezone
-// setup in one place and lets unit tests inject a fixed `now`.
+// 小工具的程式（查詢的操作、GetNextTrainsUseCase）一律用 Asia/Taipei 格式化日期與時間。
+// 集中在這裡，SimpleDateFormat 的建立與時區設定只有一處，單元測試也能傳入固定的 `now`。
 object TaipeiClock {
     val taipeiTz: TimeZone = TimeZone.getTimeZone("Asia/Taipei")
 

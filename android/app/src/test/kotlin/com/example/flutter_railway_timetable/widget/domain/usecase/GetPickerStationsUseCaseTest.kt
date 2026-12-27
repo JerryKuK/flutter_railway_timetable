@@ -47,10 +47,10 @@ class GetPickerStationsUseCaseTest {
         val result = useCase.execute("TR")
 
         assertEquals(10, result.size)
-        // DB entries come first
+        // 資料庫裡的排在前面
         assertEquals("臺北", result[0].name)
         assertEquals("板橋", result[1].name)
-        // Remaining filled from defaults, no duplicate names
+        // 其餘用預設清單補，站名不重複
         assertEquals(10, result.map { it.name }.toSet().size)
     }
 
@@ -71,7 +71,7 @@ class GetPickerStationsUseCaseTest {
         val result = useCase.execute("HSR")
 
         assertTrue(result.all { it.system == "HSR" })
-        // 南港 / 左營 are HSR-specific; should never appear in TR defaults
+        // 南港、左營只有高鐵有，台鐵的預設清單裡不會出現
         assertTrue(result.any { it.name == "南港" })
     }
 }
