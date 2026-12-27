@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../features/home/domain/entity/timetable_search.dart';
 import '../../features/home/presentation/page/home_page.dart';
 import '../../features/timetable/presentation/page/timetable_no_search_page.dart';
 import '../../features/timetable/presentation/page/timetable_page.dart';
@@ -7,7 +8,6 @@ import '../../features/my_tickets/presentation/page/my_tickets_page.dart';
 import '../../features/transfer/presentation/page/transfer_result_page.dart';
 import '../../features/profile/presentation/page/profile_page.dart';
 import '../widgets/app_shell.dart';
-import 'timetable_search.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',

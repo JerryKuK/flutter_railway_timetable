@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
-import 'package:flutter_railway_timetable/core/router/timetable_search.dart';
+import 'package:flutter_railway_timetable/features/home/domain/entity/timetable_search.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart';

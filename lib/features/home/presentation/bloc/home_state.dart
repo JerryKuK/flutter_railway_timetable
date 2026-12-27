@@ -1,8 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../../../core/enums/railway_type.dart';
-import '../../../../core/router/timetable_search.dart';
 import '../../../../features/timetable/domain/entity/station.dart';
 import '../../domain/entity/recent_search.dart';
+import '../../domain/entity/timetable_search.dart';
 
 part 'home_state.freezed.dart';
 

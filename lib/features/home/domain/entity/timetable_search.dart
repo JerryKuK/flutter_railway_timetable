@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import '../../features/transfer/domain/entity/transfer_query.dart';
-import '../enums/railway_type.dart';
+import '../../../../core/enums/railway_type.dart';
+import '../../../transfer/domain/entity/transfer_query.dart';
 
 part 'timetable_search.freezed.dart';
 
