@@ -4,6 +4,7 @@ import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsHSR
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
 import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.RailwayWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.repository.ITrainScheduleRepository
@@ -46,11 +47,11 @@ class RefreshWidgetActionTest {
 
         RefreshWidgetAction.executeWith(context, trRoute, { repository }, atTaipei("2026-05-08 09:41:00"))
 
-        assertEquals(schedules, WidgetPrefsTR.loadSchedules(context))
-        assertEquals(trRoute, WidgetPrefsTR.loadRoute(context))
-        assertEquals("09:41", WidgetPrefsTR.loadLastUpdate(context))
-        assertNull(WidgetPrefsTR.loadLastError(context))
-        assertNull(WidgetPrefsHSR.loadRoute(context))
+        assertEquals(schedules, WidgetPrefsTR.load(context).schedules)
+        assertEquals(trRoute, WidgetPrefsTR.load(context).route)
+        assertEquals("09:41", WidgetPrefsTR.load(context).lastUpdate)
+        assertNull(WidgetPrefsTR.load(context).lastError)
+        assertNull(WidgetPrefsHSR.load(context).route)
     }
 
     @Test
@@ -70,9 +71,9 @@ class RefreshWidgetActionTest {
 
         RefreshWidgetAction.executeWith(context, trRoute, { repository })
 
-        assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsTR.loadSchedules(context))
-        assertNull(WidgetPrefsTR.loadLastError(context))
-        assertEquals(trRoute, WidgetPrefsTR.loadRoute(context))
+        assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsTR.load(context).schedules)
+        assertNull(WidgetPrefsTR.load(context).lastError)
+        assertEquals(trRoute, WidgetPrefsTR.load(context).route)
     }
 
     @Test
@@ -82,7 +83,7 @@ class RefreshWidgetActionTest {
 
         RefreshWidgetAction.executeWith(freshContext, trRoute, { created = true; repository })
 
-        assertEquals("ERR_NO_BASE_URL", WidgetPrefsTR.loadLastError(freshContext))
+        assertEquals("ERR_NO_BASE_URL", WidgetPrefsTR.load(freshContext).lastError)
         assertFalse("must not build a repository without base URL", created)
     }
 
@@ -92,9 +93,24 @@ class RefreshWidgetActionTest {
 
         RefreshWidgetAction.executeWith(context, trRoute, { repository })
 
-        assertEquals("ERR_DATE_UNAVAILABLE", WidgetPrefsTR.loadLastError(context))
-        assertEquals("", WidgetPrefsTR.loadLastUpdate(context))
-        assertNull(WidgetPrefsTR.loadRoute(context))
+        assertEquals("ERR_DATE_UNAVAILABLE", WidgetPrefsTR.load(context).lastError)
+        assertNull(WidgetPrefsTR.load(context).lastUpdate)
+        assertNull(WidgetPrefsTR.load(context).route)
+    }
+
+    @Test
+    fun `查過之後再查詢失敗：清空班次、記下錯誤碼，路線與更新時間不變`() = runBlocking {
+        WidgetPrefsTR.update(context) {
+            it.copy(route = trRoute, schedules = listOf(WidgetSchedule("10:00", "14:00", "自強", "#152")), lastUpdate = "08:42")
+        }
+        anyQuery() throws RuntimeException("HTTP 503")
+
+        RefreshWidgetAction.executeWith(context, trRoute, { repository })
+
+        assertEquals(
+            RailwayWidgetState(route = trRoute, lastError = "ERR_QUERY_FAILED", lastUpdate = "08:42"),
+            WidgetPrefsTR.load(context),
+        )
     }
 
     @Test
@@ -103,8 +119,8 @@ class RefreshWidgetActionTest {
 
         RefreshWidgetAction.executeWith(context, trRoute, { repository })
 
-        assertEquals("ERR_QUERY_FAILED", WidgetPrefsTR.loadLastError(context))
-        assertEquals("", WidgetPrefsTR.loadLastUpdate(context))
+        assertEquals("ERR_QUERY_FAILED", WidgetPrefsTR.load(context).lastError)
+        assertNull(WidgetPrefsTR.load(context).lastUpdate)
         coVerify(exactly = 1) { repository.getSchedules(any(), any(), any(), any(), any(), any()) }
     }
 }

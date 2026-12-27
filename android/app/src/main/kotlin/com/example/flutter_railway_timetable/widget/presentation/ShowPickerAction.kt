@@ -22,9 +22,7 @@ class ShowPickerAction : ActionCallback {
     }
 
     companion object {
-        suspend fun applyShowPicker(context: Context, parameters: ActionParameters) {
-            val mode = parameters[ActionKeys.mode] ?: "from"
-            WidgetPrefsTR.savePickerMode(context, mode)
-        }
+        fun applyShowPicker(context: Context, parameters: ActionParameters) =
+            showRailwayPicker(context, WidgetPrefsTR, parameters)
     }
 }

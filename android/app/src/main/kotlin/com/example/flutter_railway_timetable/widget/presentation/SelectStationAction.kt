@@ -6,7 +6,6 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 
 class SelectStationAction : ActionCallback {
 
@@ -23,22 +22,7 @@ class SelectStationAction : ActionCallback {
     }
 
     companion object {
-        suspend fun applyStationSelection(context: Context, parameters: ActionParameters) {
-            val stationName = parameters[ActionKeys.stationName] ?: return
-            val stationId = parameters[ActionKeys.stationId] ?: return
-            val isFrom = parameters[ActionKeys.isFrom] ?: true
-
-            val current = WidgetPrefsTR.loadRoute(context) ?: WidgetRoute.defaultFor("TR")
-
-            val updated = if (isFrom) {
-                current.copy(fromName = stationName, fromId = stationId)
-            } else {
-                current.copy(toName = stationName, toId = stationId)
-            }
-
-            WidgetPrefsTR.saveRoute(context, updated)
-            WidgetPrefsTR.saveSchedules(context, emptyList())
-            WidgetPrefsTR.savePickerMode(context, "home")
-        }
+        fun applyStationSelection(context: Context, parameters: ActionParameters) =
+            selectRailwayStation(context, WidgetPrefsTR, "TR", parameters)
     }
 }

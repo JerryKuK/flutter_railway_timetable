@@ -22,8 +22,6 @@ class DismissPickerAction : ActionCallback {
     }
 
     companion object {
-        suspend fun applyDismiss(context: Context) {
-            WidgetPrefsTR.savePickerMode(context, "home")
-        }
+        fun applyDismiss(context: Context) = dismissRailwayPicker(context, WidgetPrefsTR)
     }
 }

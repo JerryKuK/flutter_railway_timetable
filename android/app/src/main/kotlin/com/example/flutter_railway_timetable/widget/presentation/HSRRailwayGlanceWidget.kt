@@ -18,7 +18,6 @@ import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsHSR
 import com.example.flutter_railway_timetable.widget.data.repository.WidgetStationRepositoryImpl
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStationDefaults
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetPickerStationsUseCase
 
 // HSR widget palette — mirrors iOS RailwayPalette.hsr.
@@ -43,11 +42,7 @@ class HSRRailwayGlanceWidget : GlanceAppWidget() {
             // to mirror the TR widget shape.
             val stationsVersion = state[STATIONS_VERSION_KEY] ?: 0L
 
-            val pickerMode = WidgetPrefsHSR.loadPickerMode(context)
-            val route = WidgetPrefsHSR.loadRoute(context) ?: WidgetRoute.defaultFor("HSR")
-            val schedules = WidgetPrefsHSR.loadSchedules(context)
-            val lastError = WidgetPrefsHSR.loadLastError(context)
-            val lastUpdate = WidgetPrefsHSR.loadLastUpdate(context)
+            val widgetState = WidgetPrefsHSR.load(context)
 
             val stations: List<PickerStation> by produceState(
                 initialValue = PickerStationDefaults.stations("HSR"),
@@ -57,11 +52,9 @@ class HSRRailwayGlanceWidget : GlanceAppWidget() {
                     .execute("HSR")
             }
 
-            if (pickerMode == "from" || pickerMode == "to") {
-                PickerContent(
-                    route = route,
-                    stations = stations,
-                    mode = pickerMode,
+            when (val screen = railwayScreen(widgetState, "HSR", stations)) {
+                is RailwayScreen.Picker -> PickerContent(
+                    picker = screen,
                     palette = hsrPalette,
                     // 4 cols × 3 rows = 12 stations. 6-col rows overflow the
                     // 4×2 widget width (last chip gets clipped); 4 cols keeps
@@ -78,12 +71,8 @@ class HSRRailwayGlanceWidget : GlanceAppWidget() {
                     },
                     dismissAction = actionRunCallback<HSRDismissPickerAction>(),
                 )
-            } else {
-                WidgetContent(
-                    route = route,
-                    schedules = schedules,
-                    lastError = lastError,
-                    lastUpdate = lastUpdate,
+                is RailwayScreen.Timetable -> WidgetContent(
+                    timetable = screen,
                     palette = hsrPalette,
                     showFromPickerAction = actionRunCallback<HSRShowPickerAction>(
                         actionParametersOf(ActionKeys.mode to "from")

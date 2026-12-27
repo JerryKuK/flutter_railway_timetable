@@ -28,7 +28,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 
 // Visual theme shared by all rail widgets (TR / HSR). Mirrors iOS
@@ -52,10 +51,7 @@ internal val selectedChipText = Color.White
 // HSRRefreshWidgetAction) without duplicating the layout.
 @Composable
 internal fun WidgetContent(
-    route: WidgetRoute,
-    schedules: List<WidgetSchedule>,
-    lastError: String?,
-    lastUpdate: String,
+    timetable: RailwayScreen.Timetable,
     palette: Palette,
     showFromPickerAction: Action,
     showToPickerAction: Action,
@@ -92,7 +88,7 @@ internal fun WidgetContent(
                         .clickable(showFromPickerAction)
                     ) {
                         Text(
-                            text = route.fromName,
+                            text = timetable.fromName,
                             style = TextStyle(fontSize = 12.sp, color = ColorProvider(palette.accent))
                         )
                     }
@@ -105,13 +101,13 @@ internal fun WidgetContent(
                         .clickable(showToPickerAction)
                     ) {
                         Text(
-                            text = route.toName,
+                            text = timetable.toName,
                             style = TextStyle(fontSize = 12.sp, color = ColorProvider(palette.accent))
                         )
                     }
                 }
             }
-            if (lastUpdate.isNotEmpty()) {
+            if (timetable.updatedLabel != null) {
                 Box(
                     modifier = GlanceModifier
                         .background(palette.accentSoft)
@@ -119,7 +115,7 @@ internal fun WidgetContent(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "更新 $lastUpdate",
+                        text = timetable.updatedLabel,
                         style = TextStyle(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -149,13 +145,13 @@ internal fun WidgetContent(
 
         Spacer(GlanceModifier.height(10.dp))
 
-        if (schedules.isEmpty()) {
+        if (timetable.message != null) {
             Text(
-                text = lastError?.let(WidgetErrorText::display) ?: "點站名選路線，再按查詢",
+                text = timetable.message,
                 style = TextStyle(fontSize = 13.sp, color = ColorProvider(textTertiary))
             )
         } else {
-            schedules.forEach { s -> TrainRow(s, palette) }
+            timetable.trains.forEach { s -> TrainRow(s, palette) }
         }
     }
 }
@@ -207,18 +203,12 @@ internal fun TrainRow(schedule: WidgetSchedule, palette: Palette) {
 // is a factory so each chip builds its own (stationName, stationId, isFrom) Action.
 @Composable
 internal fun PickerContent(
-    route: WidgetRoute,
-    stations: List<PickerStation>,
-    mode: String,
+    picker: RailwayScreen.Picker,
     palette: Palette,
     chunkSize: Int,
     selectStationAction: (station: PickerStation, isFrom: Boolean) -> Action,
     dismissAction: Action,
 ) {
-    val isFrom = mode == "from"
-    val other = if (isFrom) route.toName else route.fromName
-    val currentName = if (isFrom) route.fromName else route.toName
-
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -237,7 +227,7 @@ internal fun PickerContent(
             Spacer(GlanceModifier.width(8.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
-                    text = "選擇${if (isFrom) "出發" else "到達"}站",
+                    text = picker.title,
                     style = TextStyle(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -270,19 +260,18 @@ internal fun PickerContent(
 
         Spacer(GlanceModifier.height(10.dp))
 
-        val rows = stations.chunked(chunkSize)
-        rows.forEach { rowStations ->
+        val rows = picker.options.chunked(chunkSize)
+        rows.forEach { rowOptions ->
             Row(modifier = GlanceModifier.fillMaxWidth()) {
-                rowStations.forEachIndexed { index, station ->
+                rowOptions.forEachIndexed { index, (station, isSelected) ->
                     if (index > 0) Spacer(GlanceModifier.width(5.dp))
-                    val isSelected = station.name == currentName
                     Box(
                         modifier = GlanceModifier
                             .defaultWeight()
                             .background(if (isSelected) palette.accent else chipBg)
                             .cornerRadius(999.dp)
                             .padding(vertical = 6.dp)
-                            .clickable(selectStationAction(station, isFrom)),
+                            .clickable(selectStationAction(station, picker.isFrom)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -307,12 +296,12 @@ internal fun PickerContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (isFrom) "到達" else "出發",
+                text = picker.otherLabel,
                 style = TextStyle(fontSize = 12.sp, color = ColorProvider(textSecondary))
             )
             Spacer(GlanceModifier.width(4.dp))
             Text(
-                text = other,
+                text = picker.otherName,
                 style = TextStyle(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,

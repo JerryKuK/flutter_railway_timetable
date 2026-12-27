@@ -49,9 +49,9 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(context, hsrRoute, { repository })
 
-        assertEquals(schedules, WidgetPrefsHSR.loadSchedules(context))
-        assertEquals(hsrRoute, WidgetPrefsHSR.loadRoute(context))
-        assertNull(WidgetPrefsHSR.loadLastError(context))
+        assertEquals(schedules, WidgetPrefsHSR.load(context).schedules)
+        assertEquals(hsrRoute, WidgetPrefsHSR.load(context).route)
+        assertNull(WidgetPrefsHSR.load(context).lastError)
     }
 
     @Test
@@ -74,7 +74,7 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(freshContext, hsrRoute, { created = true; repository })
 
-        assertEquals("ERR_NO_BASE_URL", WidgetPrefsHSR.loadLastError(freshContext))
+        assertEquals("ERR_NO_BASE_URL", WidgetPrefsHSR.load(freshContext).lastError)
         assertFalse("must not build a repository without base URL", created)
     }
 
@@ -84,7 +84,7 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(context, hsrRoute, { repository })
 
-        assertEquals("ERR_NO_BASE_URL", WidgetPrefsHSR.loadLastError(context))
+        assertEquals("ERR_NO_BASE_URL", WidgetPrefsHSR.load(context).lastError)
         coVerify(exactly = 0) { repository.getSchedules(any(), any(), any(), any(), any(), any()) }
     }
 
@@ -94,9 +94,9 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(context, hsrRoute, { repository })
 
-        assertEquals("ERR_DATE_UNAVAILABLE", WidgetPrefsHSR.loadLastError(context))
-        assertEquals("", WidgetPrefsHSR.loadLastUpdate(context))
-        assertNull(WidgetPrefsHSR.loadRoute(context))
+        assertEquals("ERR_DATE_UNAVAILABLE", WidgetPrefsHSR.load(context).lastError)
+        assertNull(WidgetPrefsHSR.load(context).lastUpdate)
+        assertNull(WidgetPrefsHSR.load(context).route)
     }
 
     @Test
@@ -105,8 +105,8 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(context, hsrRoute, { repository })
 
-        assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsHSR.loadSchedules(context))
-        assertNull(WidgetPrefsHSR.loadLastError(context))
+        assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsHSR.load(context).schedules)
+        assertNull(WidgetPrefsHSR.load(context).lastError)
     }
 
     @Test
@@ -115,8 +115,8 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(context, hsrRoute, { repository })
 
-        assertEquals("ERR_QUERY_FAILED", WidgetPrefsHSR.loadLastError(context))
-        assertEquals("", WidgetPrefsHSR.loadLastUpdate(context))
+        assertEquals("ERR_QUERY_FAILED", WidgetPrefsHSR.load(context).lastError)
+        assertNull(WidgetPrefsHSR.load(context).lastUpdate)
     }
 
     @Test
@@ -125,15 +125,15 @@ class HSRRefreshWidgetActionTest {
 
         HSRRefreshWidgetAction.executeWith(context, hsrRoute, { repository })
 
-        assertNull(WidgetPrefsTR.loadRoute(context))
-        assertNull(WidgetPrefsTR.loadLastError(context))
-        assertEquals("", WidgetPrefsTR.loadLastUpdate(context))
-        assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsTR.loadSchedules(context))
+        assertNull(WidgetPrefsTR.load(context).route)
+        assertNull(WidgetPrefsTR.load(context).lastError)
+        assertNull(WidgetPrefsTR.load(context).lastUpdate)
+        assertEquals(emptyList<WidgetSchedule>(), WidgetPrefsTR.load(context).schedules)
     }
 
     @Test
     fun `resolveRoute returns saved route when available`() = runBlocking {
-        WidgetPrefsHSR.saveRoute(context, hsrRoute)
+        WidgetPrefsHSR.update(context) { it.copy(route = hsrRoute) }
 
         val resolved = HSRRefreshWidgetAction.resolveRoute(context)
 

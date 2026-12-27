@@ -18,7 +18,6 @@ import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsTR
 import com.example.flutter_railway_timetable.widget.data.repository.WidgetStationRepositoryImpl
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStationDefaults
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.usecase.GetPickerStationsUseCase
 
 private val trPalette = Palette(
@@ -41,11 +40,7 @@ class RailwayGlanceWidget : GlanceAppWidget() {
             // don't trigger an unnecessary Room re-query for stations.
             val stationsVersion = state[STATIONS_VERSION_KEY] ?: 0L
 
-            val pickerMode = WidgetPrefsTR.loadPickerMode(context)
-            val route = WidgetPrefsTR.loadRoute(context) ?: WidgetRoute.defaultFor("TR")
-            val schedules = WidgetPrefsTR.loadSchedules(context)
-            val lastError = WidgetPrefsTR.loadLastError(context)
-            val lastUpdate = WidgetPrefsTR.loadLastUpdate(context)
+            val widgetState = WidgetPrefsTR.load(context)
 
             val stations: List<PickerStation> by produceState(
                 initialValue = PickerStationDefaults.stations("TR"),
@@ -55,11 +50,9 @@ class RailwayGlanceWidget : GlanceAppWidget() {
                     .execute("TR")
             }
 
-            if (pickerMode == "from" || pickerMode == "to") {
-                PickerContent(
-                    route = route,
-                    stations = stations,
-                    mode = pickerMode,
+            when (val screen = railwayScreen(widgetState, "TR", stations)) {
+                is RailwayScreen.Picker -> PickerContent(
+                    picker = screen,
                     palette = trPalette,
                     chunkSize = 5,
                     selectStationAction = { station, isFrom ->
@@ -73,12 +66,8 @@ class RailwayGlanceWidget : GlanceAppWidget() {
                     },
                     dismissAction = actionRunCallback<DismissPickerAction>(),
                 )
-            } else {
-                WidgetContent(
-                    route = route,
-                    schedules = schedules,
-                    lastError = lastError,
-                    lastUpdate = lastUpdate,
+                is RailwayScreen.Timetable -> WidgetContent(
+                    timetable = screen,
                     palette = trPalette,
                     showFromPickerAction = actionRunCallback<ShowPickerAction>(
                         actionParametersOf(ActionKeys.mode to "from")
