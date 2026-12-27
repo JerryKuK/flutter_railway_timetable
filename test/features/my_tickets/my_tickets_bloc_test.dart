@@ -30,7 +30,7 @@ void main() {
       final first = bloc.state.tickets.first;
       expect(first.trainNo, '171');
       expect(first.status, TicketStatus.upcoming);
-      expect(first.departureStation, '台北車站');
+      expect(first.departureStation, '臺北車站');
       expect(first.arrivalStation, '高雄車站');
     });
 

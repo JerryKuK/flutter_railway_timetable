@@ -11,7 +11,7 @@ class MyTicketsBloc extends Cubit<MyTicketsState> {
       trainTypeName: '自強3000',
       departureTime: '08:15',
       arrivalTime: '11:57',
-      departureStation: '台北車站',
+      departureStation: '臺北車站',
       arrivalStation: '高雄車站',
       date: '2026/04/05 (日)',
       carriage: '3',
