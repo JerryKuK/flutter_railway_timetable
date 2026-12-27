@@ -171,6 +171,59 @@ void main() {
         _loaded([_firstLeg('1')], expandedIndex: 0),
       ],
     );
+
+    late Completer<TransferPage> staleFirstPage;
+    blocTest<TransferResultBloc, TransferResultState>(
+      '第一頁還沒回來又重新查詢時，先發的那次較晚回來也不蓋掉後發的結果',
+      build: buildBloc,
+      setUp: () {
+        staleFirstPage = Completer<TransferPage>();
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 1))
+            .thenAnswer((_) => staleFirstPage.future);
+        when(mockRepository.getTransferTimetable(_hsrToTra, page: 1))
+            .thenAnswer((_) async =>
+                TransferPage(firstLegs: [_firstLeg('new')], total: 1));
+      },
+      act: (bloc) async {
+        bloc.add(const TransferResultEvent.load(_traToHsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.load(_hsrToTra));
+        await Future<void>.delayed(Duration.zero);
+        staleFirstPage
+            .complete(TransferPage(firstLegs: [_firstLeg('old')], total: 1));
+        await Future<void>.delayed(Duration.zero);
+      },
+      expect: () => [
+        const TransferResultState.loading(),
+        _loaded([_firstLeg('new')], expandedIndex: 0),
+      ],
+    );
+
+    late Completer<TransferPage> staleFailure;
+    blocTest<TransferResultBloc, TransferResultState>(
+      '第一頁還沒回來又重新查詢時，先發的那次較晚失敗也不顯示錯誤',
+      build: buildBloc,
+      setUp: () {
+        staleFailure = Completer<TransferPage>();
+        when(mockRepository.getTransferTimetable(_traToHsr, page: 1))
+            .thenAnswer((_) => staleFailure.future);
+        when(mockRepository.getTransferTimetable(_hsrToTra, page: 1))
+            .thenAnswer((_) async =>
+                TransferPage(firstLegs: [_firstLeg('new')], total: 1));
+      },
+      act: (bloc) async {
+        bloc.add(const TransferResultEvent.load(_traToHsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const TransferResultEvent.load(_hsrToTra));
+        await Future<void>.delayed(Duration.zero);
+        staleFailure.completeError(Exception('斷線'));
+        await Future<void>.delayed(Duration.zero);
+      },
+      expect: () => [
+        const TransferResultState.loading(),
+        _loaded([_firstLeg('new')], expandedIndex: 0),
+      ],
+    );
   });
 
   group('載入下一頁', () {
@@ -347,6 +400,16 @@ void main() {
       ],
     );
   });
+
+  blocTest<TransferResultBloc, TransferResultState>(
+    '還沒查過時，重試與載入下一頁都不做任何事',
+    build: buildBloc,
+    act: (bloc) => bloc
+      ..add(const TransferResultEvent.retry())
+      ..add(const TransferResultEvent.loadNextPage()),
+    expect: () => <TransferResultState>[],
+    verify: (_) => verifyZeroInteractions(mockRepository),
+  );
 
   group('展開與收起', () {
     blocTest<TransferResultBloc, TransferResultState>(
