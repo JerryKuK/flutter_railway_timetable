@@ -494,6 +494,107 @@ void main() {
       ],
     );
 
+    late Completer<TrainPage> staleFirstPage;
+    blocTest<TimetableBloc, TimetableState>(
+      '第一頁還沒回來又重新查詢時，先發的那次較晚回來也不蓋掉後發的結果',
+      build: buildBloc,
+      setUp: () {
+        staleFirstPage = Completer<TrainPage>();
+        var calls = 0;
+        when(pageQuery(1)).thenAnswer((_) {
+          calls++;
+          return calls == 1
+              ? staleFirstPage.future
+              : Future.value(TrainPage(trains: [train('new')], total: 1));
+        });
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        staleFirstPage.complete(TrainPage(trains: [train('old')], total: 1));
+        await Future<void>.delayed(Duration.zero);
+      },
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('new')]], hasNextPage: false),
+      ],
+    );
+
+    late Completer<TrainPage> staleFailure;
+    blocTest<TimetableBloc, TimetableState>(
+      '第一頁還沒回來又重新查詢時，先發的那次較晚失敗也不顯示錯誤',
+      build: buildBloc,
+      setUp: () {
+        staleFailure = Completer<TrainPage>();
+        var calls = 0;
+        when(pageQuery(1)).thenAnswer((_) {
+          calls++;
+          return calls == 1
+              ? staleFailure.future
+              : Future.value(TrainPage(trains: [train('new')], total: 1));
+        });
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        staleFailure.completeError(timeout);
+        await Future<void>.delayed(Duration.zero);
+      },
+      expect: () => [
+        const TimetableState.loading(),
+        loaded([[train('new')]], hasNextPage: false),
+      ],
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '下一頁還在載入時再收到載入下一頁，不重複查同一頁',
+      build: buildBloc,
+      setUp: () {
+        when(pageQuery(1)).thenAnswer(
+            (_) async => TrainPage(trains: [train('1')], total: 2));
+        when(pageQuery(2)).thenAnswer(
+            (_) async => TrainPage(trains: [train('2')], total: 2));
+      },
+      act: (bloc) async {
+        bloc.add(loadEvent);
+        await Future<void>.delayed(Duration.zero);
+        bloc
+          ..add(const TimetableEvent.loadNextPage())
+          ..add(const TimetableEvent.loadNextPage());
+      },
+      skip: 2,
+      expect: () => [
+        loaded([
+          [train('1')]
+        ], hasNextPage: true, isLoading: true),
+        loaded([
+          [train('1')],
+          [train('2')]
+        ], hasNextPage: false),
+      ],
+      verify: (_) => verify(pageQuery(2)).called(1),
+    );
+
+    blocTest<TimetableBloc, TimetableState>(
+      '失敗的例外沒有訊息時顯示連線失敗',
+      build: buildBloc,
+      setUp: () {
+        when(anyQuery()).thenThrow(DioException(
+          requestOptions: RequestOptions(path: ''),
+          type: DioExceptionType.connectionError,
+        ));
+      },
+      act: (bloc) => bloc.add(loadEvent),
+      expect: () => [
+        const TimetableState.loading(),
+        const TimetableState.error('連線失敗'),
+      ],
+    );
+
     blocTest<TimetableBloc, TimetableState>(
       '還沒載入過時，載入下一頁不做任何事',
       build: buildBloc,
