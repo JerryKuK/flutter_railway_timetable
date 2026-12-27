@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart';
+import 'package:flutter_railway_timetable/core/network/timetable_response_dto.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/train.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_date_unavailable_exception.dart';

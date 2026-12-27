@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-import '../../../timetable/data/dto/timetable_response_dto.dart';
+import '../../../../core/network/timetable_response_dto.dart';
 
 part 'transfer_timetable_response_dto.g.dart';
 

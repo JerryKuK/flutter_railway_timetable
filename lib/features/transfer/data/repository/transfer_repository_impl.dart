@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import '../../../timetable/domain/entity/station.dart';
 import '../../../timetable/domain/station_list.dart';
-import '../../../timetable/data/repository/timetable_response_mapping.dart';
+import '../../../../core/network/timetable_response_mapping.dart';
 import '../../domain/entity/transfer_direction.dart';
 import '../../domain/entity/transfer_first_leg.dart';
 import '../../domain/entity/transfer_page.dart';

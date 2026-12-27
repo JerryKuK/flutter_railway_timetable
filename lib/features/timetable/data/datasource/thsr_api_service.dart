@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import '../../../../core/network/timetable_response_dto.dart';
 import '../dto/station_response_dto.dart';
-import '../dto/timetable_response_dto.dart';
 
 part 'thsr_api_service.g.dart';
 

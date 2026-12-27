@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_railway_timetable/features/timetable/data/dto/timetable_response_dto.dart';
+import 'package:flutter_railway_timetable/core/network/timetable_response_dto.dart';
 
 void main() {
   group('TraTimetableResponseDto.fromJson（後端 /api/v1/tra/timetable 的回應）', () {
