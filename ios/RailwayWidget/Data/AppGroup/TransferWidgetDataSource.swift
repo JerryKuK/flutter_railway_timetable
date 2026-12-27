@@ -10,6 +10,8 @@ struct TransferWidgetDataSource {
     private static let searchResultKey = "transfer_widget_search_result"
     private static let searchErrorKey = "transfer_widget_last_error"
     private static let lastUpdateKey = "transfer_widget_last_update"
+    private static let searchRequestKey = "transfer_widget_search_request"
+    private static let transferStationsRequestKey = "transfer_widget_transfer_stations_request"
 
     private let suiteName: String
 
@@ -70,7 +72,27 @@ struct TransferWidgetDataSource {
         defaults?.set(error?.rawValue, forKey: Self.transferStationsErrorKey)
     }
 
+    /// 記下這是最後一次發出的取清單，回傳它的識別碼。
+    func beginTransferStationsRequest() -> String { begin(Self.transferStationsRequestKey) }
+
+    func isLatestTransferStationsRequest(_ id: String) -> Bool {
+        defaults?.string(forKey: Self.transferStationsRequestKey) == id
+    }
+
+    private func begin(_ key: String) -> String {
+        let id = UUID().uuidString
+        defaults?.set(id, forKey: key)
+        return id
+    }
+
     // MARK: - 班次
+
+    /// 記下這是最後一次發出的取班次，回傳它的識別碼。
+    func beginSearchRequest() -> String { begin(Self.searchRequestKey) }
+
+    func isLatestSearchRequest(_ id: String) -> Bool {
+        defaults?.string(forKey: Self.searchRequestKey) == id
+    }
 
     /// 目前路線上次取到的行程或查不到的種類；nil 是還沒取到。
     func loadSearchResult() -> TransferSearchResult? {

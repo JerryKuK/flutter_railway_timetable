@@ -26,6 +26,10 @@ import com.example.flutter_railway_timetable.widget.testutil.contextWith
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -313,6 +317,27 @@ class TransferWidgetActionsTest {
                 route = TransferRoute(TransferDirection.THSR_TO_TRA),
                 transferStations = listOf(taipei),
             ),
+            TransferWidgetPrefs.load(context),
+        )
+    }
+
+    @Test
+    fun `連續取兩次清單，第一次晚回來時丟掉它的清單`() = runBlocking {
+        saveBaseUrl()
+        var calls = 0
+        coEvery { transferRepository.getTransferStations() } coAnswers {
+            if (calls++ == 0) {
+                TransferShowPickerAction.loadTransferStations(context) { transferRepository }
+                listOf(taipei)
+            } else {
+                listOf(hsinchu, taipei)
+            }
+        }
+
+        TransferShowPickerAction.loadTransferStations(context) { transferRepository }
+
+        assertEquals(
+            TransferWidgetState(transferStations = listOf(hsinchu, taipei)),
             TransferWidgetPrefs.load(context),
         )
     }
@@ -621,6 +646,62 @@ class TransferWidgetActionsTest {
 
             assertEquals(TransferWidgetState(viaHsinchu.reversed()), TransferWidgetPrefs.load(context))
         }
+    }
+
+    @Test
+    fun `連續取兩次班次，第一次晚回來時丟掉它的結果與錯誤`() = runBlocking {
+        saveBaseUrl()
+        val staleTrains = listOf(TransferTrain(firstLeg, listOf(TransferConnection(secondLeg, 99))))
+        listOf<() -> List<TransferTrain>>(
+            { staleTrains },
+            { throw RuntimeException("timeout") },
+        ).forEach { lateResponse ->
+            TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu, updatedAt = "08:02"))
+            var calls = 0
+            anyTrains() coAnswers {
+                if (calls++ == 0) {
+                    refresh()
+                    lateResponse()
+                } else {
+                    trains
+                }
+            }
+
+            refresh()
+
+            assertEquals(
+                TransferWidgetState(viaHsinchu, result = journey, updatedAt = "09:41"),
+                TransferWidgetPrefs.load(context),
+            )
+        }
+    }
+
+    @Test
+    fun `第二次取班次還在等時，第一次的失敗不寫入`() = runBlocking {
+        saveBaseUrl()
+        TransferWidgetPrefs.save(context, TransferWidgetState(viaHsinchu, result = oldJourney, updatedAt = "08:02"))
+        val secondResponse = CompletableDeferred<List<TransferTrain>>()
+        lateinit var second: Job
+        var calls = 0
+        anyTrains() coAnswers {
+            if (calls++ == 0) {
+                second = launch(start = CoroutineStart.UNDISPATCHED) { refresh() }
+                throw RuntimeException("timeout")
+            }
+            secondResponse.await()
+        }
+
+        refresh()
+        val waiting = TransferWidgetPrefs.load(context)
+        assertEquals(null, waiting.error)
+        assertEquals(oldJourney, waiting.result)
+
+        secondResponse.complete(trains)
+        second.join()
+        assertEquals(
+            TransferWidgetState(viaHsinchu, result = journey, updatedAt = "09:41"),
+            TransferWidgetPrefs.load(context),
+        )
     }
 
     @Test

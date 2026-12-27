@@ -27,6 +27,8 @@ object TransferWidgetPrefs {
     private const val KEY_LAST_ERROR = "transfer_widget_last_error"
     private const val KEY_UPDATED_AT = "transfer_widget_updated_at"
     private const val KEY_IN_ROUTE_SETUP = "transfer_widget_in_route_setup"
+    private const val KEY_JOURNEY_REQUEST = "transfer_widget_journey_request"
+    private const val KEY_TRANSFER_STATIONS_REQUEST = "transfer_widget_transfer_stations_request"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -47,6 +49,8 @@ object TransferWidgetPrefs {
             error = prefs.getString(KEY_LAST_ERROR, null),
             updatedAt = prefs.getString(KEY_UPDATED_AT, null),
             isInRouteSetup = prefs.getBoolean(KEY_IN_ROUTE_SETUP, false),
+            journeyRequestId = prefs.getString(KEY_JOURNEY_REQUEST, null),
+            transferStationsRequestId = prefs.getString(KEY_TRANSFER_STATIONS_REQUEST, null),
         )
     }
 
@@ -65,6 +69,8 @@ object TransferWidgetPrefs {
             putString(KEY_LAST_ERROR, state.error)
             putString(KEY_UPDATED_AT, state.updatedAt)
             putBoolean(KEY_IN_ROUTE_SETUP, state.isInRouteSetup)
+            putString(KEY_JOURNEY_REQUEST, state.journeyRequestId)
+            putString(KEY_TRANSFER_STATIONS_REQUEST, state.transferStationsRequestId)
         }
     }
 

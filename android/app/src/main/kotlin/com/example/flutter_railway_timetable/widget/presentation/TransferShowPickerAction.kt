@@ -9,6 +9,7 @@ import com.example.flutter_railway_timetable.widget.data.prefs.TransferWidgetPre
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.repository.ITransferRepository
+import java.util.UUID
 
 class TransferShowPickerAction : ActionCallback {
 
@@ -41,23 +42,30 @@ class TransferShowPickerAction : ActionCallback {
             val baseUrl = ApiBaseUrlPrefs.load(context)
             if (baseUrl.isNullOrBlank()) {
                 TransferWidgetPrefs.update(context) {
-                    it.copy(transferStationsError = TransferStationsError.NO_BASE_URL)
+                    it.copy(
+                        transferStationsError = TransferStationsError.NO_BASE_URL,
+                        transferStationsRequestId = null,
+                    )
                 }
                 return
             }
+            val requestId = UUID.randomUUID().toString()
+            TransferWidgetPrefs.update(context) { it.copy(transferStationsRequestId = requestId) }
             // 後端回空清單也當成失敗。
             val fetched = try {
                 createRepository(baseUrl).getTransferStations().ifEmpty { null }
             } catch (_: Exception) {
                 null
             }
-            // 等連線時旅客可能又做了別的操作，所以取完才讀狀態，只改清單的部分。
+            // 等連線時旅客可能又做了別的操作，所以取完才讀狀態，只改清單的部分；又取了一次就丟掉這次的。
             TransferWidgetPrefs.update(context) { state ->
+                if (state.transferStationsRequestId != requestId) return@update state
                 val stations = fetched ?: state.transferStations
                 state.copy(
                     transferStations = stations,
                     transferStationsError =
                         if (stations.isEmpty()) TransferStationsError.LOAD_FAILED else null,
+                    transferStationsRequestId = null,
                 )
             }
         }

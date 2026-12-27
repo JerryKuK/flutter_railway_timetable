@@ -16,17 +16,21 @@ struct TransferWidgetActions {
     }
 
     /// 取轉乘站清單並存起來；失敗或拿到空的清單時沿用上次存的。只寫清單與失敗原因，等連線期間的其他操作不受影響。
+    /// 只有最後一次發出的可以寫入，晚回來的舊清單才不會蓋掉新的。
     func loadTransferStations() async {
+        let request = store.beginTransferStationsRequest()
+        var fetched: [TransferStation] = []
         do {
-            let stations = try await TransferRepositoryImpl.make(store: baseUrlStore, transport: transport)
+            fetched = try await TransferRepositoryImpl.make(store: baseUrlStore, transport: transport)
                 .getTransferStations()
-            if !stations.isEmpty { store.saveTransferStations(stations) }
         } catch is MissingBaseURLError {
             store.saveTransferStationsError(.noBaseUrl)
             return
         } catch {
             // 沿用上次存的。
         }
+        guard store.isLatestTransferStationsRequest(request) else { return }
+        if !fetched.isEmpty { store.saveTransferStations(fetched) }
         store.saveTransferStationsError(store.loadTransferStations().isEmpty ? .loadFailed : nil)
     }
 
@@ -71,20 +75,23 @@ struct TransferWidgetActions {
     }
 
     /// 取目前路線的下一趟行程；路線不完整或還在路線設定畫面就不取。
+    /// 等連線時路線改了，或又取了一次，就丟掉這次的結果與錯誤。
     func refresh() async {
         guard !store.loadIsInRouteSetup() else { return }
         let route = store.loadRoute()
         guard let departure = route.departure, let transferStation = route.transferStation, let arrival = route.arrival else { return }
+        let request = store.beginSearchRequest()
+        func isCurrent() -> Bool { store.isLatestSearchRequest(request) && store.loadRoute() == route }
         do {
             let repository = try TransferRepositoryImpl.make(store: baseUrlStore, transport: transport)
             let result = try await FindNextTransferJourneyUseCase(repository: repository).execute(
                 direction: route.direction, from: departure.stationId,
                 via: transferStation.side(route.direction.first).stationId, to: arrival.stationId, now: now()
             )
-            guard store.loadRoute() == route else { return }  // 等連線時路線改了，這次的結果不屬於它。
+            guard isCurrent() else { return }
             store.saveSearchResult(result, lastUpdate: TaipeiClock.nowTime(now()))
         } catch {
-            guard store.loadRoute() == route else { return }
+            guard isCurrent() else { return }
             store.saveSearchError(WidgetErrorCode.of(error))
         }
     }

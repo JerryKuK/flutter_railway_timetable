@@ -203,6 +203,20 @@ struct TransferWidgetActionsTests {
         #expect(store.loadTransferStations() == [taipei])
     }
 
+    @Test("連續取兩次清單，第一次晚回來：丟掉它的清單")
+    func loadTransferStations_onlyLatestRequestWrites() async {
+        baseUrlStore.save("https://localhost:8443")
+        let first = stationsResponse(Self.taipeiJSON)
+        let second = stationsResponse(Self.hsinchuJSON, Self.taipeiJSON)
+
+        await actions(transport: { request in
+            await self.actions(transport: second.send).loadTransferStations()
+            return try await first.send(request)
+        }).loadTransferStations()
+
+        #expect(store.loadTransferStations() == [hsinchu, taipei])
+    }
+
     // MARK: - 選轉乘站
 
     /// 在選轉乘站的畫面選一對，回傳存下的路線。
@@ -443,6 +457,55 @@ struct TransferWidgetActionsTests {
         #expect(store.loadSearchResult() == nil)
         #expect(store.loadSearchError() == nil)
         #expect(store.loadLastUpdate() == nil)
+    }
+
+    @Test("連點兩次更新，第一次晚回來：丟掉它的結果與錯誤", arguments: [200, 500])
+    func refresh_onlyLatestRequestWrites(lateStatus: Int) async {
+        baseUrlStore.save("https://localhost:8443")
+        store.saveRoute(completeRoute)
+        store.saveSearchResult(old, lastUpdate: "07:00")
+        let first = FakeTransport(status: lateStatus, body: #"{"trains":[{"train_no":"1","departure_time":"2026-12-09T08:15:00+08:00","arrival_time":"2026-12-09T08:52:00+08:00","second_legs":[]}]}"#)
+        let second = FakeTransport(body: Self.trainsJSON)
+
+        await actions(transport: { request in
+            await self.actions(transport: second.send).refresh()
+            return try await first.send(request)
+        }).refresh()
+
+        #expect(second.requests.count == 1)
+        #expect(store.loadSearchResult() == found)
+        #expect(store.loadSearchError() == nil)
+        #expect(store.loadLastUpdate() == "08:02")
+    }
+
+    @Test("第二次更新還在等時，第一次的失敗不寫入")
+    func refresh_staleFailureWhileWaiting() async {
+        baseUrlStore.save("https://localhost:8443")
+        store.saveRoute(completeRoute)
+        store.saveSearchResult(old, lastUpdate: "07:00")
+        let secondStarted = AsyncStream.makeStream(of: Void.self)
+        let secondMayFinish = AsyncStream.makeStream(of: Void.self)
+        let fake = FakeTransport(body: Self.trainsJSON)
+        var second: Task<Void, Never>?
+
+        await actions(transport: { _ in
+            second = Task {
+                await self.actions(transport: { request in
+                    secondStarted.continuation.finish()
+                    for await _ in secondMayFinish.stream {}
+                    return try await fake.send(request)
+                }).refresh()
+            }
+            for await _ in secondStarted.stream {}
+            throw URLError(.timedOut)
+        }).refresh()
+        #expect(store.loadSearchError() == nil)
+        #expect(store.loadSearchResult() == old)
+
+        secondMayFinish.continuation.finish()
+        await second?.value
+        #expect(store.loadSearchResult() == found)
+        #expect(store.loadLastUpdate() == "08:02")
     }
 
     @Test("等連線時開了選站畫面：選站畫面不會被關掉")

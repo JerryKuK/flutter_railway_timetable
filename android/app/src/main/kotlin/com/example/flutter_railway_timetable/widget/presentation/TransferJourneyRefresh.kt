@@ -12,6 +12,7 @@ import com.example.flutter_railway_timetable.widget.domain.repository.ITransferR
 import com.example.flutter_railway_timetable.widget.domain.usecase.FindNextTransferJourneyUseCase
 import com.example.flutter_railway_timetable.widget.util.TaipeiClock
 import java.util.Date
+import java.util.UUID
 
 internal fun transferRepository(baseUrl: String): ITransferRepository =
     TransferRepositoryImpl(BackendApiClient(baseUrl))
@@ -36,13 +37,18 @@ internal suspend fun refreshTransferJourney(
     val transferStation = route.transferStation ?: return
     val to = route.to ?: return
 
-    // 等連線時旅客可能又做了別的操作：路線改了就丟掉這次的結果，沒改也只改班次的部分。
-    fun saveIfSameRoute(change: (TransferWidgetState) -> TransferWidgetState) =
-        TransferWidgetPrefs.update(context) { if (it.route == route) change(it) else it }
+    val requestId = UUID.randomUUID().toString()
+    TransferWidgetPrefs.update(context) { it.copy(journeyRequestId = requestId) }
+
+    // 等連線時旅客可能又做了別的操作：路線改了或又取了一次就丟掉這次的結果，否則也只改班次的部分。
+    fun saveIfCurrent(change: (TransferWidgetState) -> TransferWidgetState) =
+        TransferWidgetPrefs.update(context) {
+            if (it.journeyRequestId == requestId && it.route == route) change(it).copy(journeyRequestId = null) else it
+        }
 
     val baseUrl = ApiBaseUrlPrefs.load(context)
     if (baseUrl.isNullOrBlank()) {
-        saveIfSameRoute { it.copy(error = WidgetErrorText.ERR_NO_BASE_URL) }
+        saveIfCurrent { it.copy(error = WidgetErrorText.ERR_NO_BASE_URL) }
         return
     }
     try {
@@ -53,10 +59,10 @@ internal suspend fun refreshTransferJourney(
             toId = to.id,
             now = now,
         )
-        saveIfSameRoute { it.copy(result = result, error = null, updatedAt = TaipeiClock.nowTime(now)) }
+        saveIfCurrent { it.copy(result = result, error = null, updatedAt = TaipeiClock.nowTime(now)) }
     } catch (_: DateUnavailableException) {
-        saveIfSameRoute { it.copy(error = WidgetErrorText.ERR_DATE_UNAVAILABLE) }
+        saveIfCurrent { it.copy(error = WidgetErrorText.ERR_DATE_UNAVAILABLE) }
     } catch (_: Exception) {
-        saveIfSameRoute { it.copy(error = WidgetErrorText.ERR_QUERY_FAILED) }
+        saveIfCurrent { it.copy(error = WidgetErrorText.ERR_QUERY_FAILED) }
     }
 }
