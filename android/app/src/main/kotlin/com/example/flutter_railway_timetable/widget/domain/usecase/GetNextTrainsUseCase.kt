@@ -9,11 +9,13 @@ import java.util.Date
 class GetNextTrainsUseCase(private val repository: ITrainScheduleRepository) {
 
     // 今天的日期、after 與隔天的日期都由同一個 [now] 推出，跨午夜時不會一個是今天、一個是明天。
+    // 補查隔天之前先把只有今天的結果交給 [onResultWithoutTomorrow]：補查被中止（超過時間上限）時，呼叫端還有它可以用。
     suspend fun execute(
         fromId: String,
         toId: String,
         system: String,
         now: Date = Date(),
+        onResultWithoutTomorrow: (List<WidgetSchedule>) -> Unit = {},
     ): List<WidgetSchedule> {
         val today = repository.getSchedules(
             fromId, toId, TaipeiClock.todayDate(now), system,
@@ -22,6 +24,7 @@ class GetNextTrainsUseCase(private val repository: ITrainScheduleRepository) {
         ).take(MAX_RESULTS)
 
         if (today.size >= MAX_RESULTS) return today
+        onResultWithoutTomorrow(today)
 
         val tomorrow = try {
             repository.getSchedules(

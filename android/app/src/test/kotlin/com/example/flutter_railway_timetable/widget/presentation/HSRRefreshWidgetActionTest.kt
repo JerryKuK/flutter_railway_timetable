@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Date
 import kotlin.time.Duration.Companion.seconds
 
 class HSRRefreshWidgetActionTest {
@@ -55,6 +56,21 @@ class HSRRefreshWidgetActionTest {
         assertEquals(schedules, WidgetPrefsHSR.load(context).schedules)
         assertNull(WidgetPrefsHSR.load(context).route)
         assertNull(WidgetPrefsHSR.load(context).lastError)
+    }
+
+    @Test
+    fun `更新時間記的是寫入結果的時間；查詢用的「現在之後」仍是發出查詢那一刻`() = runBlocking {
+        // 1970-01-01 的台北時間 08:00 發出查詢，08:01 才回來。
+        var clock = Date(0)
+        anyQuery() coAnswers {
+            clock = Date(60_000)
+            schedules
+        }
+
+        HSRRefreshWidgetAction.executeWith(context, { repository }, { clock })
+
+        coVerify { repository.getSchedules("1000", "1070", "1970-01-01", "HSR", "08:00", 3) }
+        assertEquals("08:01", WidgetPrefsHSR.load(context).lastUpdate)
     }
 
     @Test
