@@ -32,7 +32,7 @@ class RefreshWidgetAction : ActionCallback {
         // Saved route wins; otherwise derive from/to from picker stations (first two
         // entries — same fallback iOS uses), falling back to platform defaults.
         suspend fun resolveRoute(context: Context): WidgetRoute {
-            WidgetPrefsTR.loadRoute(context)?.let { return it }
+            WidgetPrefsTR.load(context).route?.let { return it }
             val system = "TR"
             val stations = GetPickerStationsUseCase(WidgetStationRepositoryImpl(context)).execute(system)
             val first = stations.getOrNull(0)

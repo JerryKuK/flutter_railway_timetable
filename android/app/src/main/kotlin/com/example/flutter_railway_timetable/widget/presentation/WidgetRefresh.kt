@@ -25,18 +25,23 @@ internal suspend fun refreshSchedules(
     createRepository: (baseUrl: String) -> ITrainScheduleRepository,
     now: Date,
 ) {
+    // 失敗：清空班次、記下錯誤碼。
+    fun fail(code: String) = prefs.update(context) { it.copy(schedules = emptyList(), lastError = code) }
+
     val baseUrl = ApiBaseUrlPrefs.load(context)
     if (baseUrl.isNullOrBlank()) {
-        prefs.saveRefreshError(context, WidgetErrorText.ERR_NO_BASE_URL)
+        fail(WidgetErrorText.ERR_NO_BASE_URL)
         return
     }
     try {
         val schedules = GetNextTrainsUseCase(createRepository(baseUrl))
             .execute(route.fromId, route.toId, system, now)
-        prefs.saveRefreshResult(context, route, schedules, TaipeiClock.nowTime(now))
+        prefs.update(context) {
+            it.copy(route = route, schedules = schedules, lastError = null, lastUpdate = TaipeiClock.nowTime(now))
+        }
     } catch (_: DateUnavailableException) {
-        prefs.saveRefreshError(context, WidgetErrorText.ERR_DATE_UNAVAILABLE)
+        fail(WidgetErrorText.ERR_DATE_UNAVAILABLE)
     } catch (_: Exception) {
-        prefs.saveRefreshError(context, WidgetErrorText.ERR_QUERY_FAILED)
+        fail(WidgetErrorText.ERR_QUERY_FAILED)
     }
 }

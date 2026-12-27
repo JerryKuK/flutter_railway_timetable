@@ -17,6 +17,7 @@ import com.example.flutter_railway_timetable.widget.domain.entity.TransferStatio
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferStationsError
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferTrain
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferWidgetState
+import com.example.flutter_railway_timetable.widget.domain.entity.StationPickerMode
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
@@ -797,10 +798,8 @@ class TransferWidgetActionsTest {
     fun `所有操作只寫 transfer_widget_ 開頭的 key，台鐵與高鐵的狀態不變`() = runBlocking {
         val prefs = InMemorySharedPreferences()
         val context = contextWith(prefs)
-        WidgetPrefsTR.saveRoute(context, WidgetRoute.defaultFor("TR"))
-        WidgetPrefsTR.savePickerMode(context, "from")
-        WidgetPrefsHSR.saveRoute(context, WidgetRoute.defaultFor("HSR"))
-        WidgetPrefsHSR.savePickerMode(context, "to")
+        WidgetPrefsTR.update(context) { it.copy(route = WidgetRoute.defaultFor("TR"), picker = StationPickerMode.FROM) }
+        WidgetPrefsHSR.update(context) { it.copy(route = WidgetRoute.defaultFor("HSR"), picker = StationPickerMode.TO) }
         ApiBaseUrlPrefs.save(context, "http://10.0.2.2:8080")
         val before = prefs.all.toMap()
 

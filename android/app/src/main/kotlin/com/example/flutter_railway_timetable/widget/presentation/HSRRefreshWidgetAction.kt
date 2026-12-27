@@ -31,7 +31,7 @@ class HSRRefreshWidgetAction : ActionCallback {
         // HSR picker is fixed N→S order, so first-two would always be
         // 南港 → 臺北 instead of the canonical 臺北 → 左營 default.
         suspend fun resolveRoute(context: Context): WidgetRoute {
-            return WidgetPrefsHSR.loadRoute(context)
+            return WidgetPrefsHSR.load(context).route
                 ?: WidgetRoute.defaultFor("HSR")
         }
 

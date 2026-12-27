@@ -22,8 +22,6 @@ class HSRDismissPickerAction : ActionCallback {
     }
 
     companion object {
-        suspend fun applyDismiss(context: Context) {
-            WidgetPrefsHSR.savePickerMode(context, "home")
-        }
+        fun applyDismiss(context: Context) = dismissRailwayPicker(context, WidgetPrefsHSR)
     }
 }

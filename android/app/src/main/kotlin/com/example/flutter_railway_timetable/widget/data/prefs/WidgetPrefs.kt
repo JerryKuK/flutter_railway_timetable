@@ -2,12 +2,19 @@ package com.example.flutter_railway_timetable.widget.data.prefs
 
 import android.content.Context
 import androidx.core.content.edit
+import com.example.flutter_railway_timetable.widget.domain.entity.RailwayWidgetState
+import com.example.flutter_railway_timetable.widget.domain.entity.StationPickerMode
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 import org.json.JSONArray
 import org.json.JSONObject
 
 internal const val PREFS_NAME = "com.example.flutter_railway_timetable.widget_prefs"
+
+// 選站模式存進去的字串；關著是 home。
+private const val PICKER_FROM = "from"
+private const val PICKER_TO = "to"
+private const val PICKER_CLOSED = "home"
 
 // TR and HSR widgets share one SharedPreferences file but namespace their keys
 // via prefix. The two singletons below give each widget a typed accessor — no
@@ -25,7 +32,71 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun loadRoute(context: Context): WidgetRoute? {
+    // 沒存過或認不得的選站模式都算選站畫面關著。
+    fun load(context: Context): RailwayWidgetState = RailwayWidgetState(
+        route = loadRoute(context),
+        picker = when (prefs(context).getString(keyPickerMode(), null)) {
+            PICKER_FROM -> StationPickerMode.FROM
+            PICKER_TO -> StationPickerMode.TO
+            else -> null
+        },
+        schedules = loadSchedules(context),
+        lastError = prefs(context).getString(keyLastError(), null),
+        lastUpdate = prefs(context).getString(keyLastUpdate(), null)?.takeIf { it.isNotEmpty() },
+    )
+
+    // 讀出目前的狀態、改完，把有變的 key 在一次寫入裡存回去。
+    // 同一個鐵路系統的操作一次只進行一個（@Synchronized），不會拿舊的狀態蓋掉別人剛寫的。
+    @Synchronized
+    fun update(context: Context, change: (RailwayWidgetState) -> RailwayWidgetState) {
+        val before = load(context)
+        val state = change(before)
+        prefs(context).edit {
+            if (state.route != before.route) {
+                state.route?.let { putString(keyRoute(), encodeRoute(it)) } ?: remove(keyRoute())
+            }
+            if (state.picker != before.picker) {
+                putString(
+                    keyPickerMode(),
+                    when (state.picker) {
+                        StationPickerMode.FROM -> PICKER_FROM
+                        StationPickerMode.TO -> PICKER_TO
+                        null -> PICKER_CLOSED
+                    },
+                )
+            }
+            if (state.schedules != before.schedules) {
+                putString(keySchedules(), encodeSchedules(state.schedules))
+            }
+            if (state.lastError != before.lastError) {
+                state.lastError?.let { putString(keyLastError(), it) } ?: remove(keyLastError())
+            }
+            if (state.lastUpdate != before.lastUpdate) {
+                state.lastUpdate?.let { putString(keyLastUpdate(), it) } ?: remove(keyLastUpdate())
+            }
+        }
+    }
+
+    private fun encodeRoute(route: WidgetRoute): String = JSONObject().apply {
+        put("fromName", route.fromName)
+        put("fromId", route.fromId)
+        put("toName", route.toName)
+        put("toId", route.toId)
+        put("system", route.system)
+    }.toString()
+
+    private fun encodeSchedules(schedules: List<WidgetSchedule>): String = JSONArray().apply {
+        schedules.forEach { s ->
+            put(JSONObject().apply {
+                put("dep", s.dep)
+                put("arr", s.arr)
+                put("type", s.type)
+                put("num", s.num)
+            })
+        }
+    }.toString()
+
+    private fun loadRoute(context: Context): WidgetRoute? {
         val json = prefs(context).getString(keyRoute(), null) ?: return null
         return try {
             val obj = JSONObject(json)
@@ -39,18 +110,7 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
         } catch (e: Exception) { null }
     }
 
-    fun saveRoute(context: Context, route: WidgetRoute) {
-        val obj = JSONObject().apply {
-            put("fromName", route.fromName)
-            put("fromId", route.fromId)
-            put("toName", route.toName)
-            put("toId", route.toId)
-            put("system", route.system)
-        }
-        prefs(context).edit { putString(keyRoute(), obj.toString()) }
-    }
-
-    fun loadSchedules(context: Context): List<WidgetSchedule> {
+    private fun loadSchedules(context: Context): List<WidgetSchedule> {
         val json = prefs(context).getString(keySchedules(), null) ?: return emptyList()
         return try {
             val arr = JSONArray(json)
@@ -64,75 +124,6 @@ abstract class WidgetPrefsBase(private val keyPrefix: String) {
                 )
             }
         } catch (e: Exception) { emptyList() }
-    }
-
-    fun saveSchedules(context: Context, schedules: List<WidgetSchedule>) {
-        val arr = JSONArray()
-        schedules.forEach { s ->
-            arr.put(JSONObject().apply {
-                put("dep", s.dep)
-                put("arr", s.arr)
-                put("type", s.type)
-                put("num", s.num)
-            })
-        }
-        prefs(context).edit { putString(keySchedules(), arr.toString()) }
-    }
-
-    fun loadLastError(context: Context): String? =
-        prefs(context).getString(keyLastError(), null)
-
-    fun loadLastUpdate(context: Context): String =
-        prefs(context).getString(keyLastUpdate(), "") ?: ""
-
-    fun loadPickerMode(context: Context): String =
-        prefs(context).getString(keyPickerMode(), "home") ?: "home"
-
-    fun savePickerMode(context: Context, mode: String) {
-        prefs(context).edit { putString(keyPickerMode(), mode) }
-    }
-
-    // One-edit batch for a successful refresh: route + schedules + lastUpdate +
-    // clear lastError. Avoids 4 separate apply() calls (4 disk schedules).
-    fun saveRefreshResult(
-        context: Context,
-        route: WidgetRoute,
-        schedules: List<WidgetSchedule>,
-        lastUpdate: String,
-    ) {
-        val routeJson = JSONObject().apply {
-            put("fromName", route.fromName)
-            put("fromId", route.fromId)
-            put("toName", route.toName)
-            put("toId", route.toId)
-            put("system", route.system)
-        }.toString()
-
-        val schedulesJson = JSONArray().apply {
-            schedules.forEach { s ->
-                put(JSONObject().apply {
-                    put("dep", s.dep)
-                    put("arr", s.arr)
-                    put("type", s.type)
-                    put("num", s.num)
-                })
-            }
-        }.toString()
-
-        prefs(context).edit {
-            putString(keyRoute(), routeJson)
-            putString(keySchedules(), schedulesJson)
-            putString(keyLastUpdate(), lastUpdate)
-            remove(keyLastError())
-        }
-    }
-
-    // One-edit batch for a failed refresh: clear schedules + write error.
-    fun saveRefreshError(context: Context, errorMessage: String) {
-        prefs(context).edit {
-            putString(keySchedules(), "[]")
-            putString(keyLastError(), errorMessage)
-        }
     }
 }
 
