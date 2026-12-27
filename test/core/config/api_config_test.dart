@@ -8,6 +8,7 @@ void main() {
         isAndroid: true,
         baseUrl: 'https://localhost:8443',
         androidBaseUrl: 'http://10.0.2.2:8080',
+        isRelease: false,
       );
 
       expect(config.baseUrl, 'http://10.0.2.2:8080');
@@ -18,6 +19,7 @@ void main() {
         isAndroid: true,
         baseUrl: 'https://api.example.com',
         androidBaseUrl: '',
+        isRelease: false,
       );
 
       expect(config.baseUrl, 'https://api.example.com');
@@ -28,6 +30,7 @@ void main() {
         isAndroid: false,
         baseUrl: 'https://localhost:8443',
         androidBaseUrl: 'http://10.0.2.2:8080',
+        isRelease: false,
       );
 
       expect(config.baseUrl, 'https://localhost:8443');
@@ -39,6 +42,7 @@ void main() {
           isAndroid: false,
           baseUrl: '',
           androidBaseUrl: 'http://10.0.2.2:8080',
+          isRelease: false,
         ),
         throwsA(isA<StateError>().having(
           (e) => e.message,
@@ -46,6 +50,33 @@ void main() {
           contains('--dart-define-from-file'),
         )),
       );
+    });
+
+    test('正式版的後端網址不是 https 時丟出錯誤', () {
+      expect(
+        () => ApiConfig.resolve(
+          isAndroid: true,
+          baseUrl: 'http://api.example.com',
+          androidBaseUrl: '',
+          isRelease: true,
+        ),
+        throwsA(isA<StateError>().having(
+          (e) => e.message,
+          'message',
+          contains('https://'),
+        )),
+      );
+    });
+
+    test('正式版的後端網址是 https 時照常使用', () {
+      final config = ApiConfig.resolve(
+        isAndroid: true,
+        baseUrl: 'https://api.example.com',
+        androidBaseUrl: '',
+        isRelease: true,
+      );
+
+      expect(config.baseUrl, 'https://api.example.com');
     });
   });
 }

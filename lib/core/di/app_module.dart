@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import '../config/api_config.dart';
 import '../database/app_database.dart';
@@ -20,6 +21,7 @@ abstract class AppModule {
         isAndroid: Platform.isAndroid,
         baseUrl: const String.fromEnvironment('API_BASE_URL'),
         androidBaseUrl: const String.fromEnvironment('API_BASE_URL_ANDROID'),
+        isRelease: kReleaseMode,
       );
 
   @lazySingleton

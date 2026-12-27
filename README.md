@@ -88,7 +88,7 @@ AI 程式開發助理，負責根據規格撰寫 Flutter 程式碼、修正問�
 | 檔案 | 用途 | 內容 |
 |---|---|---|
 | `config/dev.json` | 本機開發，連本機的後端 | `API_BASE_URL`：`https://localhost:8443`（iOS 模擬器）；`API_BASE_URL_ANDROID`：`http://10.0.2.2:8080`（Android 模擬器，只在 Android 上覆寫） |
-| `config/release.json` | 正式版，連部署後的後端 | `API_BASE_URL` |
+| `config/release.json` | 正式版，連部署後的後端 | `API_BASE_URL`，必須以 `https://` 開頭，否則 release 版一啟動就報錯 |
 
 Flutter 版本由 [fvm](https://fvm.app) 綁在 `.fvmrc`，指令前面加 `fvm`；第一次使用先跑 `fvm install`。
 
