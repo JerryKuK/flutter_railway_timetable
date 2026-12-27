@@ -65,4 +65,16 @@ void main() {
     expect(await stationMemory.getLastStationSelection('hsr'), isNull);
     expect(await repo.getLastSelection(), _first);
   });
+
+  test('存的是舊寫法的站名時，讀回來一律是「臺」', () async {
+    await repo.saveLastSelection(_first.copyWith(
+      departure: const Station(stationId: '1000', stationName: '台北'),
+      arrival: const Station(stationId: '1040', stationName: '台中'),
+    ));
+
+    final memory = await repo.getLastSelection();
+
+    expect(memory!.departure.stationName, '臺北');
+    expect(memory.arrival.stationName, '臺中');
+  });
 }

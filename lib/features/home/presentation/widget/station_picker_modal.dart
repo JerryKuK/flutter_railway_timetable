@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/core/theme/railway_theme.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/station_list.dart';
 
 const _textColor = Color(0xFF1F2937);
 const _mutedColor = Color(0xFF6B7280);
@@ -182,9 +183,8 @@ class _StationPickerModalState extends State<StationPickerModal> {
   /// 站名含關鍵字的車站，跨縣市，順序與清單相同。
   List<({String city, Station station})> get _searchResults => [
         for (final section in _sections)
-          for (final station in section.stations)
-            if (station.stationName.contains(_searchQuery))
-              (city: section.city, station: station),
+          for (final station in section.stations.matching(_searchQuery))
+            (city: section.city, station: station),
       ];
 
   @override

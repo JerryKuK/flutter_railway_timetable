@@ -1,24 +1,32 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/enums/railway_type.dart';
-import '../../../../features/timetable/domain/entity/station.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
+import '../../../../features/timetable/domain/station_list.dart';
 import '../../domain/entity/recent_search.dart';
 import '../../domain/repository/recent_search_repository.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
-// THSR default stations
-const _hsrDefaultDep = '南港';
-const _hsrDefaultDepId = '0990';
-const _hsrDefaultArr = '左營';
-const _hsrDefaultArrId = '1070';
-
-// TRA default stations
-const _traDefaultDep = '臺北';
-const _traDefaultDepId = '1000';
-const _traDefaultArr = '高雄';
-const _traDefaultArrId = '4400';
+/// 剛開啟時的首頁：車站是該鐵路系統的預設路線。
+HomeState _initialState({
+  required String date,
+  required String time,
+  required RailwayType railwayType,
+  required bool isTransfer,
+}) {
+  final route = defaultRoute(railwayType);
+  return HomeState(
+    date: date,
+    time: time,
+    railwayType: railwayType,
+    isTransfer: isTransfer,
+    departureStation: route.departure.stationName,
+    departureStationId: route.departure.stationId,
+    arrivalStation: route.arrival.stationName,
+    arrivalStationId: route.arrival.stationId,
+  );
+}
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final RecentSearchRepository _recentSearchRepository;
@@ -35,23 +43,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     bool initialIsTransfer = false,
     /// 這次開 App 期間旅客選過的日期與時間；沒選過時用 [initialDate]、[initialTime]。
     ({String date, String time})? pickedDateTime,
-  }) : super(HomeState(
+  }) : super(_initialState(
           date: pickedDateTime?.date ?? initialDate,
           time: pickedDateTime?.time ?? initialTime,
           railwayType: initialRailwayType,
           isTransfer: initialIsTransfer,
-          departureStation: initialRailwayType == RailwayType.hsr
-              ? _hsrDefaultDep
-              : _traDefaultDep,
-          departureStationId: initialRailwayType == RailwayType.hsr
-              ? _hsrDefaultDepId
-              : _traDefaultDepId,
-          arrivalStation: initialRailwayType == RailwayType.hsr
-              ? _hsrDefaultArr
-              : _traDefaultArr,
-          arrivalStationId: initialRailwayType == RailwayType.hsr
-              ? _hsrDefaultArrId
-              : _traDefaultArrId,
         )) {
     on<SwitchRailwayType>(_onSwitchRailwayType);
     on<SwitchToTransfer>(_onSwitchToTransfer);
@@ -74,12 +70,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       SwitchRailwayType event, Emitter<HomeState> emit) async {
     _persistCurrentSelection();
 
-    final isHsr = event.type == RailwayType.hsr;
-    final defaultDep = isHsr ? _hsrDefaultDep : _traDefaultDep;
-    final defaultDepId = isHsr ? _hsrDefaultDepId : _traDefaultDepId;
-    final defaultArr = isHsr ? _hsrDefaultArr : _traDefaultArr;
-    final defaultArrId = isHsr ? _hsrDefaultArrId : _traDefaultArrId;
-
     final lastSelection =
         await _recentSearchRepository.getLastStationSelection(event.type.name);
 
@@ -90,24 +80,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       arrStation = lastSelection['arrivalStation']!;
       arrId = lastSelection['arrivalStationId']!;
     } else {
-      depStation = defaultDep;
-      depId = defaultDepId;
-      arrStation = defaultArr;
-      arrId = defaultArrId;
-
-      final stations = isHsr ? state.hsrStations : state.traStations;
-      if (stations.isNotEmpty) {
-        final dep = _findStation(stations, defaultDep);
-        final arr = _findStation(stations, defaultArr);
-        if (dep != null) {
-          depStation = dep.stationName;
-          depId = dep.stationId;
-        }
-        if (arr != null) {
-          arrStation = arr.stationName;
-          arrId = arr.stationId;
-        }
-      }
+      // 車站清單載入後，以清單裡的那一站為準。
+      final stations = event.type == RailwayType.hsr
+          ? state.hsrStations
+          : state.traStations;
+      final route = defaultRoute(event.type);
+      final dep =
+          stations.findByName(route.departure.stationName) ?? route.departure;
+      final arr =
+          stations.findByName(route.arrival.stationName) ?? route.arrival;
+      depStation = dep.stationName;
+      depId = dep.stationId;
+      arrStation = arr.stationName;
+      arrId = arr.stationId;
     }
 
     emit(state.copyWith(
@@ -214,8 +199,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       final isHsr = state.railwayType == RailwayType.hsr;
       final list = isHsr ? hsrStations : traStations;
-      final depStation = _findStation(list, state.departureStation);
-      final arrStation = _findStation(list, state.arrivalStation);
+      final depStation = list.findByName(state.departureStation);
+      final arrStation = list.findByName(state.arrivalStation);
 
       emit(state.copyWith(
         traStations: traStations,
@@ -232,21 +217,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         stationsError: e.toString(),
       ));
     }
-  }
-
-  /// 依站名查找站點，正規化 臺/台 差異（TDX API 用臺，介面顯示用台）。
-  Station? _findStation(List<Station> stations, String name) {
-    if (stations.isEmpty || name.isEmpty) return null;
-    String n(String s) => s.replaceAll('臺', '台');
-    final normalized = n(name);
-    final exact =
-        stations.where((s) => n(s.stationName) == normalized).firstOrNull;
-    if (exact != null) return exact;
-    return stations
-        .where((s) =>
-            n(s.stationName).contains(normalized) ||
-            normalized.contains(n(s.stationName)))
-        .firstOrNull;
   }
 
   void _onSelectDepartureStation(

@@ -233,6 +233,18 @@ void main() {
       ]);
     });
 
+    test('站名的「台」換成「臺」', () async {
+      when(mockApiService.getStations()).thenAnswer(
+        (_) async => const TraStationsResponseDto(stations: [
+          TraStationDto(stationId: '1000', nameZh: '台北', city: '臺北市'),
+        ]),
+      );
+
+      final result = await repository.getStations();
+
+      expect(result.single.stationName, '臺北');
+    });
+
     test('縣市是空字串的車站保留空字串', () async {
       when(mockApiService.getStations()).thenAnswer(
         (_) async => const TraStationsResponseDto(stations: [

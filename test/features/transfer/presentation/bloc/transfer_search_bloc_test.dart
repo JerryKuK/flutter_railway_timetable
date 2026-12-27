@@ -21,8 +21,8 @@ const _nangang = TransferStation(
   hsr: Station(stationId: '0990', stationName: '南港'),
 );
 const _taipei = TransferStation(
-  tra: Station(stationId: '1000', stationName: '台北'),
-  hsr: Station(stationId: '1000', stationName: '台北'),
+  tra: Station(stationId: '1000', stationName: '臺北'),
+  hsr: Station(stationId: '1000', stationName: '臺北'),
 );
 const _banqiao = TransferStation(
   tra: Station(stationId: '1020', stationName: '板橋'),
@@ -89,7 +89,7 @@ void main() {
     });
 
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '建立後取得轉乘站清單，順序不變，預設選台北 : 台北',
+      '建立後取得轉乘站清單，順序不變，預設選臺北 : 臺北',
       build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
       verify: (bloc) {
         expect(
@@ -151,7 +151,7 @@ void main() {
     );
 
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '選出發站與到達站後更新，站名的「臺」顯示成「台」，再次收到車站清單不會蓋掉',
+      '選出發站與到達站後更新，站名維持車站清單的寫法，再次收到車站清單不會蓋掉',
       build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
       act: (bloc) async {
         await _ready(bloc);
@@ -166,9 +166,9 @@ void main() {
       verify: (bloc) {
         final selection = bloc.state.selection;
         expect(selection.departure.stationId, '1000');
-        expect(selection.departure.stationName, '台北');
+        expect(selection.departure.stationName, '臺北');
         expect(selection.arrival.stationId, '1000');
-        expect(selection.arrival.stationName, '台北');
+        expect(selection.arrival.stationName, '臺北');
       },
     );
 
@@ -276,7 +276,7 @@ void main() {
     );
 
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '台鐵臺北到高鐵台北代碼都是 1000，經別的轉乘站時可以查',
+      '台鐵臺北到高鐵臺北代碼都是 1000，經別的轉乘站時可以查',
       build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),
       act: (bloc) async {
         await _ready(bloc);
@@ -377,7 +377,7 @@ void main() {
 
     // 六家在台鐵那一側是 1194，高鐵那一側換成別站就不是同一對
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '記住的那一對不在清單裡時換成台北 : 台北，其他照記憶',
+      '記住的那一對不在清單裡時換成臺北 : 臺北，其他照記憶',
       setUp: () => when(mockMemoryRepo.getLastSelection()).thenAnswer(
           (_) async => _remembered.copyWith(transferHsrStationId: '1010')),
       build: () => TransferSearchBloc(mockRepo, mockMemoryRepo),

@@ -24,11 +24,11 @@ void main() {
   final tTime = '08:30';
 
   final tTraStations = [
-    const Station(stationId: '1000', stationName: '台北', city: '臺北市'),
+    const Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
     const Station(stationId: '9000', stationName: '高雄', city: '高雄市'),
   ];
   final tHsrStations = [
-    const Station(stationId: '1000', stationName: '台北'),
+    const Station(stationId: '1000', stationName: '臺北'),
     const Station(stationId: '9900', stationName: '左營'),
   ];
 
@@ -91,7 +91,7 @@ void main() {
         initialDate: tDate, initialTime: tTime,
       );
       await Future.delayed(Duration.zero);
-      expect(bloc.state.departureStation, '台北');
+      expect(bloc.state.departureStation, '臺北');
       expect(bloc.state.arrivalStation, '高雄');
       await bloc.close();
     });
@@ -103,7 +103,7 @@ void main() {
       expect: () => [
         isA<HomeState>()
             .having((s) => s.departureStation, 'departure', '高雄')
-            .having((s) => s.arrivalStation, 'arrival', '台北'),
+            .having((s) => s.arrivalStation, 'arrival', '臺北'),
       ],
     );
 
@@ -199,7 +199,7 @@ void main() {
         isA<HomeState>().having((s) => s.railwayType, 'r', RailwayType.hsr),
         isA<HomeState>()
             .having((s) => s.railwayType, 'railwayType', RailwayType.tra)
-            .having((s) => s.departureStation, 'departure', '台北')
+            .having((s) => s.departureStation, 'departure', '臺北')
             .having((s) => s.arrivalStationId, 'arrId', '9000'),
       ],
     );
@@ -212,7 +212,7 @@ void main() {
         isA<HomeState>()
             .having((s) => s.isTransfer, 'isTransfer', true)
             .having((s) => s.railwayType, 'railwayType', RailwayType.tra)
-            .having((s) => s.departureStation, 'departure', '台北')
+            .having((s) => s.departureStation, 'departure', '臺北')
             .having((s) => s.arrivalStation, 'arrival', '高雄'),
       ],
     );
@@ -366,6 +366,25 @@ void main() {
       expect(bloc.state.departureStationId, '0990');
       expect(bloc.state.arrivalStation, '左營');
       expect(bloc.state.arrivalStationId, '1070');
+      await bloc.close();
+    });
+
+    test('車站清單裡只有站名相近的車站時，到達站不會換成那一站', () async {
+      when(mockTraRepo.getStations()).thenAnswer((_) async => const [
+            Station(stationId: '1000', stationName: '臺北'),
+            Station(stationId: '4410', stationName: '高雄港'),
+          ]);
+      final bloc = HomeBloc(
+        mockRepo,
+        mockTraRepo,
+        mockHsrRepo,
+        initialDate: tDate,
+        initialTime: tTime,
+      );
+      await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
+      expect(bloc.state.arrivalStation, '高雄');
+      expect(bloc.state.arrivalStationId, '4400');
       await bloc.close();
     });
 
