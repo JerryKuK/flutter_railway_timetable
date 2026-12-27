@@ -1,6 +1,6 @@
-import 'package:dio/dio.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import '../../domain/exception/timetable_date_unavailable_exception.dart';
+import '../../domain/exception/timetable_query_exception.dart';
 
 /// 一頁的項目，加上符合條件的總筆數。
 typedef PageOf<T> = ({List<T> items, int total});
@@ -109,13 +109,12 @@ class PagedQuery<Q, T> {
 
   /// 第一頁與下一頁失敗共用的錯誤字樣。
   String _errorMessage(Object e) {
-    if (e is DioException) {
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.sendTimeout) {
-        return '連線逾時，請檢查網路後重試';
-      }
-      return e.message ?? '連線失敗';
+    if (e is TimetableQueryException) {
+      return switch (e.reason) {
+        TimetableQueryFailure.timeout => '連線逾時，請檢查網路後重試',
+        TimetableQueryFailure.rateLimited => 'API 請求頻率超限，請稍後再試',
+        TimetableQueryFailure.other => e.detail ?? '連線失敗',
+      };
     }
     return e.toString();
   }

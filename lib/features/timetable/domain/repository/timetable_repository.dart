@@ -6,7 +6,8 @@ abstract class TimetableRepository {
   /// 查詢 [railwayType] 在 [date] 從 [origin] 到 [destination]、出發時間不早於
   /// [after]（`HH:mm`，null 表示不限）的第 [page] 頁班次（從 1 起）。
   ///
-  /// 這個營運日後端沒有資料時丟出 `TimetableDateUnavailableException`。
+  /// 這個營運日後端沒有資料時丟出 `TimetableDateUnavailableException`；
+  /// 其餘的網路失敗丟出 `TimetableQueryException`。
   Future<TrainPage> getDailyTimetable({
     required RailwayType railwayType,
     required String origin,

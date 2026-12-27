@@ -10,6 +10,7 @@ import 'package:flutter_railway_timetable/features/transfer/data/datasource/tran
 import 'package:flutter_railway_timetable/features/transfer/data/dto/transfer_stations_response_dto.dart';
 import 'package:flutter_railway_timetable/features/transfer/data/dto/transfer_timetable_response_dto.dart';
 import 'package:flutter_railway_timetable/features/transfer/data/repository/transfer_repository_impl.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_first_leg.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_page.dart';
@@ -236,12 +237,40 @@ void main() {
           throwsA(isA<TimetableDateUnavailableException>()));
     });
 
-    test('其他錯誤原樣拋出', () async {
+    test('429 換成原因是頻率超限的查詢失敗', () async {
+      when(mockApiService.getTraToThsrTimetable(any, any, any, any, any, any))
+          .thenThrow(_httpError(429));
+
+      expect(
+        () => repository.getTransferTimetable(_traToHsr, page: 1),
+        throwsA(isA<TimetableQueryException>().having(
+            (e) => e.reason, 'reason', TimetableQueryFailure.rateLimited)),
+      );
+    });
+
+    test('逾時換成原因是逾時的查詢失敗', () async {
+      when(mockApiService.getTraToThsrTimetable(any, any, any, any, any, any))
+          .thenThrow(DioException(
+        requestOptions: RequestOptions(path: '/api/v1/transfers'),
+        type: DioExceptionType.receiveTimeout,
+      ));
+
+      expect(
+        () => repository.getTransferTimetable(_traToHsr, page: 1),
+        throwsA(isA<TimetableQueryException>()
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.timeout)),
+      );
+    });
+
+    test('其他錯誤換成原因是其他的查詢失敗', () async {
       when(mockApiService.getTraToThsrTimetable(any, any, any, any, any, any))
           .thenThrow(_httpError(500));
 
-      expect(() => repository.getTransferTimetable(_traToHsr, page: 1),
-          throwsA(isA<DioException>()));
+      expect(
+        () => repository.getTransferTimetable(_traToHsr, page: 1),
+        throwsA(isA<TimetableQueryException>()
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)),
+      );
     });
   });
 
