@@ -10,10 +10,10 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:dio/dio.dart' as _i361;
+import 'package:flutter_railway_timetable/app/di/app_module.dart' as _i837;
 import 'package:flutter_railway_timetable/core/config/api_config.dart' as _i916;
 import 'package:flutter_railway_timetable/core/database/app_database.dart'
     as _i974;
-import 'package:flutter_railway_timetable/core/di/app_module.dart' as _i580;
 import 'package:flutter_railway_timetable/features/home/data/repository/drift_recent_search_repository.dart'
     as _i117;
 import 'package:flutter_railway_timetable/features/home/domain/repository/recent_search_repository.dart'
@@ -91,4 +91,4 @@ extension GetItInjectableX on _i174.GetIt {
   }
 }
 
-class _$AppModule extends _i580.AppModule {}
+class _$AppModule extends _i837.AppModule {}
