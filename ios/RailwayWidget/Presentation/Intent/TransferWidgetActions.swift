@@ -5,6 +5,9 @@ struct TransferWidgetActions {
     var store = TransferWidgetDataSource()
     var baseUrlStore = ApiBaseUrlStore()
     var transport: BackendAPIClient.Transport = { try await URLSession.shared.data(for: $0) }
+    var now: () -> Date = { Date() }
+    /// 要求小工具重畫；改動路線後、取班次之前會先叫一次。
+    var redraw: () -> Void
 
     /// 開轉乘站選單（重試也是）時先清掉上次的失敗記號，等連線時才不會還顯示著失敗。
     func openPicker(_ mode: TransferPickerMode) {
@@ -32,7 +35,7 @@ struct TransferWidgetActions {
     }
 
     /// 選站畫面已經關閉時（例如連點兩下）不做任何事。
-    func selectEndStation(_ station: TransferSideStation) {
+    func selectEndStation(_ station: TransferSideStation) async {
         guard let mode = store.loadPickerMode() else { return }
         var route = store.loadRoute()
         switch mode {
@@ -40,18 +43,43 @@ struct TransferWidgetActions {
         case .arrival: route.arrival = station
         case .transfer: return
         }
-        store.saveRoute(route)
         store.savePickerMode(nil)
+        await changeRoute(to: route)
     }
 
     /// 選轉乘站的畫面已經關閉時不做任何事。
-    func selectTransferStation(_ station: TransferStation) {
+    func selectTransferStation(_ station: TransferStation) async {
         guard store.loadPickerMode() == .transfer else { return }
-        store.saveRoute(store.loadRoute().withTransfer(station))
         store.savePickerMode(nil)
+        await changeRoute(to: store.loadRoute().withTransfer(station))
     }
 
-    func reverse() {
-        store.saveRoute(store.loadRoute().reversed)
+    func reverse() async {
+        await changeRoute(to: store.loadRoute().reversed)
+    }
+
+    /// 取目前路線的下一趟行程；路線不完整就不取。
+    func refresh() async {
+        let route = store.loadRoute()
+        guard let departure = route.departure, let transfer = route.transfer, let arrival = route.arrival else { return }
+        do {
+            let repository = try TransferRepositoryImpl.make(store: baseUrlStore, transport: transport)
+            let result = try await FindNextTransferJourneyUseCase(repository: repository).execute(
+                direction: route.direction, from: departure.stationId,
+                via: transfer.side(route.direction.first).stationId, to: arrival.stationId, now: now()
+            )
+            guard store.loadRoute() == route else { return }  // 等連線時路線改了，這次的結果不屬於它。
+            store.saveSearchResult(result, lastUpdate: TaipeiClock.nowTime(now()))
+        } catch {
+            guard store.loadRoute() == route else { return }
+            store.saveSearchError(WidgetErrorCode.of(error))
+        }
+    }
+
+    /// 先畫出新路線再取班次，等連線時畫面才不會沒反應。
+    private func changeRoute(to route: TransferRoute) async {
+        store.changeRoute(to: route)
+        redraw()
+        await refresh()
     }
 }

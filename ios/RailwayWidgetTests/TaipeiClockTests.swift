@@ -49,6 +49,13 @@ struct TaipeiClockTests {
         #expect(TaipeiClock.todayDate(date) == "2026-01-16")
     }
 
+    @Test("monthDayWeekday 把營運日寫成月/日與星期，不補零", arguments: [
+        ("2026-04-27", "4/27 週一"), ("2027-01-03", "1/3 週日"), ("2026-12-26", "12/26 週六"),
+    ])
+    func monthDayWeekday(date: String, expected: String) {
+        #expect(TaipeiClock.monthDayWeekday(date) == expected)
+    }
+
     @Test("trainTime 把班次時刻以台北時間的 HH:mm 顯示，跨日照樣換算")
     func trainTime_formatsTaipeiHourMinute() {
         // 2026-01-15T16:30:00Z = 2026-01-16T00:30:00+08:00

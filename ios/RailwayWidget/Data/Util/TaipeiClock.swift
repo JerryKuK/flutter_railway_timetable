@@ -19,6 +19,15 @@ enum TaipeiClock {
         return f
     }()
 
+    private static let monthDayWeekdayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_Hant_TW")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = TimeZone(identifier: "Asia/Taipei")
+        f.dateFormat = "M/d EEE"
+        return f
+    }()
+
     static func nowTime(_ date: Date = Date()) -> String {
         timeFormatter.string(from: date)
     }
@@ -30,5 +39,15 @@ enum TaipeiClock {
 
     static func todayDate(_ date: Date = Date()) -> String {
         dateFormatter.string(from: date)
+    }
+
+    /// "2026-04-27" → "4/27 週一"。
+    static func monthDayWeekday(_ date: String) -> String? {
+        dateFormatter.date(from: date).map(monthDayWeekdayFormatter.string(from:))
+    }
+
+    /// 台北沒有日光節約時間，隔天就是 24 小時後。
+    static func tomorrowDate(_ date: Date = Date()) -> String {
+        todayDate(date.addingTimeInterval(24 * 60 * 60))
     }
 }

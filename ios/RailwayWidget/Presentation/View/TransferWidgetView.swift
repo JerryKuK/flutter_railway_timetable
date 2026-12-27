@@ -50,24 +50,15 @@ struct TransferWidgetView: View {
         case .picker(let mode):         pickerView(mode: mode)
         case .transferPicker(let menu): transferPickerView(menu)
         case .unset:                    unsetView
+        case .timetable(let timetable): timetableView(timetable)
         }
     }
 
     // MARK: - 未設定
     private var unsetView: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                badge
-                Text("\(first.name)轉乘\(second.name)")
-                    .font(.system(size: 13, weight: .bold))
-                Text("尚未設定")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 6)
-                reverseButton
-            }
-            .lineLimit(1)
-            .padding(.bottom, 4)
+            routeHeader(caption: "尚未設定")
+                .padding(.bottom, 4)
 
             stationRow(.departure, tag: first.name, pal: first, name: "出發站", value: entry.route.departure?.name)
             divider
@@ -96,12 +87,7 @@ struct TransferWidgetView: View {
 
     private func stationRowLabel(tag: String, pal: TransferPalette, name: String, value: String?) -> some View {
         HStack(spacing: 8) {
-            Text(tag)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(pal.text)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(pal.tint, in: RoundedRectangle(cornerRadius: 8))
+            systemTag(tag, pal: pal)
             Text(name)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
@@ -117,6 +103,122 @@ struct TransferWidgetView: View {
         .lineLimit(1)
         .frame(maxHeight: 26)
         .contentShape(Rectangle())
+    }
+
+    // MARK: - 班次
+    private func timetableView(_ timetable: TransferTimetable) -> some View {
+        VStack(spacing: 0) {
+            routeHeader(caption: timetable.dateLabel)
+                .padding(.bottom, 6)
+
+            legRow(timetable.firstLeg, pal: first, picks: .departure)
+            HStack(spacing: 8) {
+                stationLink(
+                    "經 \(timetable.transferLabel)", pal: second, mode: .transfer,
+                    accessibilityLabel: "更換轉乘站，目前 \(timetable.transferLabel)"
+                )
+                if let waitLabel = timetable.waitLabel {
+                    Text(waitLabel)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(second.text)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(second.tint, in: Capsule())
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, maxHeight: 22, alignment: .leading)
+            .padding(.leading, 46)
+            legRow(timetable.secondLeg, pal: second, picks: .arrival)
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 8) {
+                Button(intent: TransferRefreshIntent()) {
+                    Text(timetable.updateLabel)
+                        .contentShape(Rectangle().inset(by: -8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("取最新的一趟")
+                Spacer(minLength: 0)
+                if let totalLabel = timetable.totalLabel {
+                    Text("全程 \(Text(totalLabel).fontWeight(.bold).foregroundStyle(Color.primary))")
+                }
+            }
+            .font(.system(size: 10))
+            .foregroundStyle(.secondary)
+        }
+        .padding(14)
+    }
+
+    /// 一段車程；`picks` 是這一段可以點來更換的車站：第一段的起站是出發站，第二段的迄站是到達站。
+    private func legRow(_ leg: TransferLegRow, pal: TransferPalette, picks: TransferPickerMode) -> some View {
+        HStack(spacing: 8) {
+            systemTag(pal.name, pal: pal)
+            if case .train(let departure, _, _, _) = leg.content {
+                Text(departure)
+                    .font(.system(size: 16, weight: .bold))
+                    .monospacedDigit()
+                    .fixedSize()
+            }
+            HStack(spacing: 3) {
+                if picks == .departure {
+                    stationLink(leg.from, pal: pal, mode: picks, accessibilityLabel: "更換出發站，目前 \(leg.from)")
+                } else {
+                    Text(leg.from)
+                }
+                Text("→")
+                if picks == .arrival {
+                    stationLink(leg.to, pal: pal, mode: picks, accessibilityLabel: "更換到達站，目前 \(leg.to)")
+                } else {
+                    Text(leg.to)
+                }
+            }
+            .font(.system(size: 11, weight: .medium))
+            .fixedSize()
+            legDetail(leg.content)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if case .train(_, _, _, let arrival) = leg.content {
+                Text("到 \(arrival)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .fixedSize()
+            }
+        }
+        .lineLimit(1)
+        .frame(maxHeight: 26)
+    }
+
+    /// 車種與車次那一格；空間不夠時只截斷車種。
+    @ViewBuilder
+    private func legDetail(_ content: TransferLegRow.Content) -> some View {
+        switch content {
+        case .train(_, let type, let number, _):
+            HStack(spacing: 3) {
+                Text(type)
+                Text(number).fixedSize()
+            }
+            .font(.system(size: 10))
+            .foregroundStyle(.secondary)
+        case .message(let text):
+            Text(text).font(.system(size: 11))
+        case .empty:
+            Color.clear.frame(height: 0)
+        }
+    }
+
+    /// 可以點來更換的車站，用虛線底線標出。
+    private func stationLink(
+        _ text: String, pal: TransferPalette, mode: TransferPickerMode, accessibilityLabel: String
+    ) -> some View {
+        Button(intent: TransferShowPickerIntent(mode: mode)) {
+            Text(text)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(pal.text)
+                .underline(pattern: .dash, color: pal.text)
+                .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
     }
 
     // MARK: - 選出發站、到達站
@@ -240,6 +342,32 @@ struct TransferWidgetView: View {
     }
 
     // MARK: - 共用元件
+    private func routeHeader(caption: String?) -> some View {
+        HStack(spacing: 6) {
+            badge
+            Text("\(first.name)轉乘\(second.name)")
+                .font(.system(size: 13, weight: .bold))
+            if let caption {
+                Text(caption)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            reverseButton
+        }
+        .lineLimit(1)
+    }
+
+    private func systemTag(_ text: String, pal: TransferPalette) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(pal.text)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(pal.tint, in: RoundedRectangle(cornerRadius: 8))
+            .fixedSize()
+    }
+
     /// 雙色圓形圖示：前半是第一段的鐵路系統，後半是第二段。
     private var badge: some View {
         Image(systemName: "arrow.left.arrow.right")

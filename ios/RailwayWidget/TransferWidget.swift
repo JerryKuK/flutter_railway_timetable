@@ -18,7 +18,10 @@ struct TransferTimelineProvider: TimelineProvider {
             date: Date(), route: route, pickerMode: pickerMode,
             pickerStations: pickerMode.flatMap(route.system(for:)).map(stations(for:)) ?? [],
             transferStations: dataSource.loadTransferStations(),
-            transferStationsError: dataSource.loadTransferStationsError()
+            transferStationsError: dataSource.loadTransferStationsError(),
+            searchResult: dataSource.loadSearchResult(),
+            searchError: dataSource.loadSearchError(),
+            lastUpdate: dataSource.loadLastUpdate()
         )
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))

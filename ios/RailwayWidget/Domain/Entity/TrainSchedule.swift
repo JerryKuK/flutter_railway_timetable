@@ -1,6 +1,6 @@
 import Foundation
 
-struct TrainSchedule: Equatable {
+struct TrainSchedule: Codable, Equatable {
     let departureTime: String  // HH:mm
     let arrivalTime: String    // HH:mm
     let trainType: String

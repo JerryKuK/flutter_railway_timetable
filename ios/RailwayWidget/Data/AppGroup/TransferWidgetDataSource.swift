@@ -6,6 +6,9 @@ struct TransferWidgetDataSource {
     private static let pickerModeKey = "transfer_widget_picker_mode"
     private static let transferStationsKey = "transfer_widget_transfer_stations"
     private static let transferStationsErrorKey = "transfer_widget_transfer_stations_error"
+    private static let searchResultKey = "transfer_widget_search_result"
+    private static let searchErrorKey = "transfer_widget_last_error"
+    private static let lastUpdateKey = "transfer_widget_last_update"
 
     private let suiteName: String
 
@@ -55,5 +58,43 @@ struct TransferWidgetDataSource {
 
     func saveTransferStationsError(_ error: TransferStationsError?) {
         defaults?.set(error?.rawValue, forKey: Self.transferStationsErrorKey)
+    }
+
+    // MARK: - 班次
+
+    /// 目前路線上次取到的行程或查不到的種類；nil 是還沒取到。
+    func loadSearchResult() -> TransferSearchResult? {
+        guard let data = defaults?.data(forKey: Self.searchResultKey) else { return nil }
+        return try? JSONDecoder().decode(TransferSearchResult.self, from: data)
+    }
+
+    /// 取班次成功：寫入結果與更新時間，清掉錯誤。
+    func saveSearchResult(_ result: TransferSearchResult, lastUpdate: String) {
+        guard let data = try? JSONEncoder().encode(result) else { return }
+        defaults?.set(data, forKey: Self.searchResultKey)
+        defaults?.set(lastUpdate, forKey: Self.lastUpdateKey)
+        defaults?.removeObject(forKey: Self.searchErrorKey)
+    }
+
+    /// `WidgetErrorCode` 的錯誤碼；nil 是上次沒有失敗。
+    func loadSearchError() -> String? {
+        defaults?.string(forKey: Self.searchErrorKey)
+    }
+
+    /// 取班次失敗：只寫錯誤碼，存著的行程與更新時間不變。
+    func saveSearchError(_ code: String) {
+        defaults?.set(code, forKey: Self.searchErrorKey)
+    }
+
+    /// 上次成功取到班次的時間，HH:mm（ADR-0006）；nil 是從沒成功過。
+    func loadLastUpdate() -> String? {
+        defaults?.string(forKey: Self.lastUpdateKey)
+    }
+
+    /// 換路線：清掉屬於舊路線的結果與錯誤，更新時間保留。
+    func changeRoute(to route: TransferRoute) {
+        saveRoute(route)
+        defaults?.removeObject(forKey: Self.searchResultKey)
+        defaults?.removeObject(forKey: Self.searchErrorKey)
     }
 }

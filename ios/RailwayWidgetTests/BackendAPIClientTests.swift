@@ -137,6 +137,126 @@ struct BackendTransferStationsTests {
     }
 }
 
+@Suite("BackendAPIClient — 向後端查轉乘班次")
+struct BackendTransferTrainsTests {
+
+    private func client(_ fake: FakeTransport) -> BackendAPIClient {
+        BackendAPIClient(baseURL: "https://localhost:8443", transport: fake.send)
+    }
+
+    @Test("台鐵轉乘高鐵：送出路徑與參數，轉成第一段與接得上的第二段，第二段可以是空的")
+    func traToThsr() async throws {
+        // 後端真實形狀：多出用不到的欄位；第二段沒有車種名稱
+        let fake = FakeTransport(body: """
+        {
+          "service_date": "2026-12-27",
+          "total": 65,
+          "transfer_station": { "tra_station_id": "1194", "thsr_station_id": "1030" },
+          "trains": [
+            {
+              "train_no": "1227",
+              "train_type_name_zh": "區間",
+              "departure_time": "2026-12-27T17:03:00+08:00",
+              "arrival_time": "2026-12-27T17:10:00+08:00",
+              "fares": { "adult": 22 },
+              "second_legs": []
+            },
+            {
+              "train_no": "223",
+              "train_type_name_zh": "自強(3000)(EMU3000 型電車)",
+              "departure_time": "2026-12-27T17:08:00+08:00",
+              "arrival_time": "2026-12-27T17:15:00+08:00",
+              "second_legs": [
+                {
+                  "train_no": "0667",
+                  "departure_time": "2026-12-27T17:21:00+08:00",
+                  "arrival_time": "2026-12-27T18:48:00+08:00",
+                  "transfer_minutes": 6
+                },
+                {
+                  "train_no": "0669",
+                  "departure_time": "2026-12-27T17:46:00+08:00",
+                  "arrival_time": "2026-12-27T19:13:00+08:00",
+                  "transfer_minutes": 31
+                }
+              ]
+            }
+          ]
+        }
+        """)
+
+        let result = try await client(fake).fetchTransferTrains(
+            direction: .traToThsr, from: "0990", via: "1194", to: "1050", date: "2026-12-27", after: "17:00"
+        )
+
+        #expect(fake.requests.map { $0.url?.path } == ["/api/v1/transfers/tra-to-thsr/timetable"])
+        #expect(fake.lastQuery == ["from": "0990", "via": "1194", "to": "1050", "date": "2026-12-27", "after": "17:00"])
+        #expect(result == [
+            TransferTrain(
+                firstLeg: TrainSchedule(departureTime: "17:03", arrivalTime: "17:10", trainType: "區間", trainNumber: "#1227", fare: 0),
+                connections: []
+            ),
+            TransferTrain(
+                firstLeg: TrainSchedule(
+                    departureTime: "17:08", arrivalTime: "17:15",
+                    trainType: "自強(3000)(EMU3000 型電車)", trainNumber: "#223", fare: 0
+                ),
+                connections: [
+                    TransferConnection(
+                        secondLeg: TrainSchedule(departureTime: "17:21", arrivalTime: "18:48", trainType: "標準", trainNumber: "#0667", fare: 0),
+                        transferMinutes: 6
+                    ),
+                    TransferConnection(
+                        secondLeg: TrainSchedule(departureTime: "17:46", arrivalTime: "19:13", trainType: "標準", trainNumber: "#0669", fare: 0),
+                        transferMinutes: 31
+                    ),
+                ]
+            ),
+        ])
+    }
+
+    @Test("高鐵轉乘台鐵：打另一個端點，第一段是「標準」、第二段用台鐵車種；沒有 after 就不帶")
+    func thsrToTra() async throws {
+        let fake = FakeTransport(body: """
+        {"trains":[{
+          "train_no":"0854","departure_time":"2026-12-27T20:00:00+08:00","arrival_time":"2026-12-27T21:39:00+08:00",
+          "second_legs":[{
+            "train_no":"1268","train_type_name_zh":"區間",
+            "departure_time":"2026-12-27T21:40:00+08:00","arrival_time":"2026-12-27T21:46:00+08:00","transfer_minutes":1
+          }]
+        }]}
+        """)
+
+        let result = try await client(fake).fetchTransferTrains(
+            direction: .thsrToTra, from: "1050", via: "1000", to: "0990", date: "2026-12-28", after: nil
+        )
+
+        #expect(fake.requests.map { $0.url?.path } == ["/api/v1/transfers/thsr-to-tra/timetable"])
+        #expect(fake.lastQuery == ["from": "1050", "via": "1000", "to": "0990", "date": "2026-12-28"])
+        #expect(result == [
+            TransferTrain(
+                firstLeg: TrainSchedule(departureTime: "20:00", arrivalTime: "21:39", trainType: "標準", trainNumber: "#0854", fare: 0),
+                connections: [TransferConnection(
+                    secondLeg: TrainSchedule(departureTime: "21:40", arrivalTime: "21:46", trainType: "區間", trainNumber: "#1268", fare: 0),
+                    transferMinutes: 1
+                )]
+            ),
+        ])
+    }
+
+    @Test("404 是尚未提供，其他非 2xx 是 httpError")
+    func failures() async throws {
+        for (status, error) in [(404, BackendAPIError.dateUnavailable), (500, .httpError(500))] {
+            let fake = FakeTransport(status: status, body: #"{"error":"boom"}"#)
+            await #expect(throws: error) {
+                try await client(fake).fetchTransferTrains(
+                    direction: .traToThsr, from: "0990", via: "1000", to: "1050", date: "2027-06-30", after: nil
+                )
+            }
+        }
+    }
+}
+
 @Suite("BackendAPIClient — 解析後端的班次 JSON")
 struct BackendDecodeTests {
 
