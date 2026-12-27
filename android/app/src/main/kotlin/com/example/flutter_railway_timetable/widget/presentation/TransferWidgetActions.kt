@@ -3,11 +3,12 @@ package com.example.flutter_railway_timetable.widget.presentation
 import android.content.Context
 import androidx.glance.GlanceId
 import com.example.flutter_railway_timetable.widget.data.network.BackendApiClient
-import com.example.flutter_railway_timetable.widget.data.prefs.ApiBaseUrlPrefs
+import com.example.flutter_railway_timetable.widget.data.network.fetchFromBackend
 import com.example.flutter_railway_timetable.widget.data.prefs.TransferRequestKind
 import com.example.flutter_railway_timetable.widget.data.prefs.TransferWidgetPrefs
 import com.example.flutter_railway_timetable.widget.data.repository.TransferRepositoryImpl
-import com.example.flutter_railway_timetable.widget.domain.entity.DateUnavailableException
+import com.example.flutter_railway_timetable.widget.domain.entity.BackendFailure
+import com.example.flutter_railway_timetable.widget.domain.entity.BackendResult
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferPicker
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferSideStation
@@ -130,15 +131,11 @@ internal class TransferWidgetActions(
                 if (it.route == route) change(it) else it
             }
 
-        val baseUrl = ApiBaseUrlPrefs.load(context)
-        if (baseUrl.isNullOrBlank()) {
-            saveIfCurrent { it.copy(error = WidgetErrorText.ERR_NO_BASE_URL) }
-            return
-        }
         val time = now()
-        try {
-            val result = withTimeout(REQUEST_TIMEOUT_MS) {
-                FindNextTransferJourneyUseCase(createRepository(baseUrl)).execute(
+        // 超過時間上限算在「其他失敗」。
+        val result = fetchFromBackend(context, createRepository) { repository ->
+            withTimeout(REQUEST_TIMEOUT_MS) {
+                FindNextTransferJourneyUseCase(repository).execute(
                     direction = route.direction,
                     fromId = from.id,
                     viaId = transferStation.on(route.direction.firstSystem).id,
@@ -146,12 +143,13 @@ internal class TransferWidgetActions(
                     now = time,
                 )
             }
-            saveIfCurrent { it.copy(result = result, error = null, updatedAt = TaipeiClock.nowTime(time)) }
-        } catch (_: DateUnavailableException) {
-            saveIfCurrent { it.copy(error = WidgetErrorText.ERR_DATE_UNAVAILABLE) }
-        } catch (_: Exception) {
-            // 超過時間上限也算在這裡。
-            saveIfCurrent { it.copy(error = WidgetErrorText.ERR_QUERY_FAILED) }
+        }
+        saveIfCurrent {
+            when (result) {
+                is BackendResult.Success ->
+                    it.copy(result = result.value, error = null, updatedAt = TaipeiClock.nowTime(time))
+                is BackendResult.Failure -> it.copy(error = WidgetErrorText.code(result.reason))
+            }
         }
     }
 
@@ -163,19 +161,22 @@ internal class TransferWidgetActions(
         fun saveIfLatest(change: (TransferWidgetState) -> TransferWidgetState) =
             TransferWidgetPrefs.updateIfLatest(context, request, change)
 
-        val baseUrl = ApiBaseUrlPrefs.load(context)
-        if (baseUrl.isNullOrBlank()) {
-            saveIfLatest { it.copy(transferStationsError = TransferStationsError.NO_BASE_URL) }
-            return
+        val result = fetchFromBackend(context, createRepository) { repository ->
+            withTimeout(REQUEST_TIMEOUT_MS) { repository.getTransferStations() }
+        }
+        val fetched = when (result) {
+            is BackendResult.Success -> result.value
+            is BackendResult.Failure -> when (result.reason) {
+                BackendFailure.NO_BASE_URL -> {
+                    saveIfLatest { it.copy(transferStationsError = TransferStationsError.NO_BASE_URL) }
+                    return
+                }
+                BackendFailure.DATE_UNAVAILABLE, BackendFailure.QUERY_FAILED -> emptyList()
+            }
         }
         // 後端回空清單也當成失敗。
-        val fetched = try {
-            withTimeout(REQUEST_TIMEOUT_MS) { createRepository(baseUrl).getTransferStations() }.ifEmpty { null }
-        } catch (_: Exception) {
-            null
-        }
         saveIfLatest { state ->
-            val stations = fetched ?: state.transferStations
+            val stations = fetched.ifEmpty { state.transferStations }
             state.copy(
                 transferStations = stations,
                 transferStationsError = if (stations.isEmpty()) TransferStationsError.LOAD_FAILED else null,
