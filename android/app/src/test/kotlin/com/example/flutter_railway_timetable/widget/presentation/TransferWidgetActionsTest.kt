@@ -41,6 +41,7 @@ class TransferWidgetActionsTest {
 
     private val songshan = TransferSideStation("0990", "松山")
     private val chiayi = TransferSideStation("1050", "嘉義")
+    private val taoyuan = TransferSideStation("1020", "桃園")
 
     private fun selectParams(station: TransferSideStation, isFrom: Boolean) = actionParametersOf(
         ActionKeys.stationId to station.id,
@@ -89,6 +90,44 @@ class TransferWidgetActionsTest {
             TransferWidgetState(route = TransferRoute(from = songshan, to = chiayi)),
             TransferWidgetPrefs.load(context),
         )
+    }
+
+    // 開啟對應的選站畫面再選一站。
+    private fun selectEndStation(station: TransferSideStation, isFrom: Boolean, context: Context = this.context) {
+        val picker = if (isFrom) TransferPicker.FROM else TransferPicker.TO
+        TransferShowPickerAction.applyShowPicker(context, actionParametersOf(ActionKeys.mode to picker.name))
+        TransferSelectStationAction.applyStationSelection(context, selectParams(station, isFrom))
+    }
+
+    @Test
+    fun `選站畫面已關或正在選別的站時，選出發站或到達站什麼都不做`() {
+        listOf(
+            null to true,
+            null to false,
+            TransferPicker.TO to true,
+            TransferPicker.FROM to false,
+            TransferPicker.TRANSFER_STATION to true,
+        ).forEach { (picker, isFrom) ->
+            val state = TransferWidgetState(TransferRoute(from = chiayi, to = songshan), picker)
+            TransferWidgetPrefs.save(context, state)
+
+            assertFalse(
+                "回 true 會再取一次班次",
+                TransferSelectStationAction.applyStationSelection(context, selectParams(taoyuan, isFrom)),
+            )
+            assertEquals(state, TransferWidgetPrefs.load(context))
+        }
+    }
+
+    @Test
+    fun `選轉乘站的畫面已關或正在選別的站時，選轉乘站什麼都不做`() {
+        listOf(null, TransferPicker.FROM, TransferPicker.TO).forEach { picker ->
+            val state = TransferWidgetState(viaHsinchu, picker, result = journey, updatedAt = "08:02")
+            TransferWidgetPrefs.save(context, state)
+
+            assertFalse("回 true 會再取一次班次", applyTransferStation(taipei))
+            assertEquals(state, TransferWidgetPrefs.load(context))
+        }
     }
 
     @Test
@@ -280,7 +319,16 @@ class TransferWidgetActionsTest {
 
     // 選轉乘站
 
-    private fun selectTransferStation(pair: TransferStation, context: Context = this.context) =
+    // 開啟選轉乘站的畫面再選一對。
+    private fun selectTransferStation(pair: TransferStation, context: Context = this.context) {
+        TransferShowPickerAction.applyShowPicker(
+            context,
+            actionParametersOf(ActionKeys.mode to TransferPicker.TRANSFER_STATION.name),
+        )
+        applyTransferStation(pair, context)
+    }
+
+    private fun applyTransferStation(pair: TransferStation, context: Context = this.context) =
         TransferSelectTransferStationAction.applySelection(
             context,
             actionParametersOf(
@@ -450,8 +498,8 @@ class TransferWidgetActionsTest {
     @Test
     fun `改動路線的操作先清掉行程、查不到的種類與錯誤，更新時間保留`() {
         val changes = listOf<() -> Unit>(
-            { TransferSelectStationAction.applyStationSelection(context, selectParams(songshan, isFrom = true)) },
-            { TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = false)) },
+            { selectEndStation(songshan, isFrom = true) },
+            { selectEndStation(chiayi, isFrom = false) },
             { selectTransferStation(taipei) },
             { TransferReverseAction.applyReverse(context) },
         )
@@ -613,7 +661,7 @@ class TransferWidgetActionsTest {
         val tainan = TransferSideStation("1060", "台南")
         val xinwuri = TransferStation(TransferSideStation("3340", "新烏日"), TransferSideStation("1040", "台中"))
         listOf<Pair<() -> Unit, TransferRoute>>(
-            { TransferSelectStationAction.applyStationSelection(context, selectParams(tainan, isFrom = false)) } to
+            { selectEndStation(tainan, isFrom = false) } to
                 viaHsinchu.copy(to = tainan),
             { selectTransferStation(xinwuri) } to viaHsinchu.copy(transferStation = xinwuri),
             { TransferReverseAction.applyReverse(context) } to viaHsinchu.reversed(),
@@ -679,16 +727,16 @@ class TransferWidgetActionsTest {
             context,
             actionParametersOf(ActionKeys.mode to TransferPicker.FROM.name),
         )
-        TransferSelectStationAction.applyStationSelection(context, selectParams(songshan, isFrom = true))
-        TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = false))
+        selectEndStation(songshan, isFrom = true, context)
+        selectEndStation(chiayi, isFrom = false, context)
         coEvery { transferRepository.getTransferStations() } returns listOf(taipei)
         TransferShowPickerAction.loadTransferStations(context) { transferRepository }
         selectTransferStation(taipei, context)
         TransferReverseAction.applyReverse(context)
         TransferDismissPickerAction.applyDismiss(context)
         coEvery { transferRepository.getTransferTrains(any(), any(), any(), any(), any(), any()) } returns trains
-        TransferSelectStationAction.applyStationSelection(context, selectParams(songshan, isFrom = false))
-        TransferSelectStationAction.applyStationSelection(context, selectParams(chiayi, isFrom = true))
+        selectEndStation(songshan, isFrom = false, context)
+        selectEndStation(chiayi, isFrom = true, context)
         refreshTransferJourney(context, { transferRepository }, now)
         assertEquals("09:41", TransferWidgetPrefs.load(context).updatedAt)
         TransferShowRouteSetupAction.applyShowRouteSetup(context)
