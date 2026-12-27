@@ -38,7 +38,11 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
                     is TransferScreen.EndStationPicker -> TransferEndStationPickerContent(
                         direction = state.route.direction,
                         picker = screen,
-                        stations = pickerStations(context, screen.system),
+                        stations = selectableStations(
+                            state.route,
+                            screen.system,
+                            pickerStations(context, screen.system)
+                        ),
                         selectStationAction = { station ->
                             actionRunCallback<TransferSelectStationAction>(
                                 actionParametersOf(
@@ -51,10 +55,29 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
                         dismissAction = actionRunCallback<TransferDismissPickerAction>(),
                     )
 
+                    is TransferScreen.TransferStationPicker -> TransferStationPickerContent(
+                        direction = state.route.direction,
+                        picker = screen,
+                        selectAction = { pair ->
+                            actionRunCallback<TransferSelectTransferStationAction>(
+                                actionParametersOf(
+                                    ActionKeys.traStationId to pair.tra.id,
+                                    ActionKeys.traStationName to pair.tra.name,
+                                    ActionKeys.thsrStationId to pair.thsr.id,
+                                    ActionKeys.thsrStationName to pair.thsr.name
+                                )
+                            )
+                        },
+                        // 重試就是再開一次選單。
+                        retryAction = showPickerAction(TransferPicker.TRANSFER_STATION),
+                        dismissAction = actionRunCallback<TransferDismissPickerAction>(),
+                    )
+
                     TransferScreen.Unset -> TransferUnsetContent(
                         route = state.route,
                         reverseAction = actionRunCallback<TransferReverseAction>(),
                         pickFromAction = showPickerAction(TransferPicker.FROM),
+                        pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
                         pickToAction = showPickerAction(TransferPicker.TO),
                     )
                 }

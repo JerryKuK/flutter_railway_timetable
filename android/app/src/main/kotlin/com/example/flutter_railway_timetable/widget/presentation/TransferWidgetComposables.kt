@@ -36,6 +36,7 @@ import com.example.flutter_railway_timetable.R
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferDirection
 import com.example.flutter_railway_timetable.widget.domain.entity.TransferRoute
+import com.example.flutter_railway_timetable.widget.domain.entity.TransferStation
 
 // 一個鐵路系統的顏色，淺色用設計稿的文字深色版，深色模式換成較亮的同色系。
 // 台鐵與高鐵小工具的 Palette 只有淺色，所以轉乘另外一組。
@@ -64,6 +65,7 @@ internal fun TransferUnsetContent(
     route: TransferRoute,
     reverseAction: Action,
     pickFromAction: Action,
+    pickTransferStationAction: Action,
     pickToAction: Action,
 ) {
     val first = route.direction.firstSystem
@@ -96,8 +98,13 @@ internal fun TransferUnsetContent(
         Spacer(GlanceModifier.height(4.dp))
         StationRow(transferSystemName(first), first, "出發站", route.from?.name, pickFromAction)
         RowDivider()
-        // 選轉乘站的畫面還沒做，這一列先不能點。
-        StationRow("轉乘", second, "轉乘站", null, null)
+        StationRow(
+            tag = "轉乘",
+            system = second,
+            label = "轉乘站",
+            value = route.transferStation?.let { transferStationLabel(it, route.direction) },
+            action = pickTransferStationAction
+        )
         RowDivider()
         StationRow(transferSystemName(second), second, "到達站", route.to?.name, pickToAction)
         Spacer(GlanceModifier.defaultWeight())
@@ -122,75 +129,161 @@ internal fun TransferEndStationPickerContent(
             .background(GlanceTheme.colors.widgetBackground)
             .padding(10.dp)
     ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TransferBadge(direction)
-            Spacer(GlanceModifier.width(8.dp))
-            Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(
-                    text = "選擇${if (picker.isFrom) "出發" else "到達"}站",
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSurface
-                    )
-                )
-                Text(
-                    text = "${transferSystemName(picker.system)} · 點選下方車站",
-                    style = captionStyle()
-                )
-            }
-            Box(
-                modifier = GlanceModifier
-                    .size(24.dp)
-                    .background(GlanceTheme.colors.surfaceVariant)
-                    .cornerRadius(12.dp)
-                    .clickable(dismissAction)
-                    .semantics { contentDescription = "關閉" },
-                contentAlignment = Alignment.Center
+        PickerHeader(
+            direction = direction,
+            title = "選擇${if (picker.isFrom) "出發" else "到達"}站",
+            subtitle = "${transferSystemName(picker.system)} · 點選下方車站",
+            dismissAction = dismissAction
+        )
+        ChipRows(stations, chunkSize) { station, modifier ->
+            StationChip(
+                text = station.name,
+                isSelected = station.stationId == picker.selectedId,
+                palette = palette,
+                action = selectStationAction(station),
+                modifier = modifier
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TransferStationPickerContent(
+    direction: TransferDirection,
+    picker: TransferScreen.TransferStationPicker,
+    selectAction: (TransferStation) -> Action,
+    retryAction: Action,
+    dismissAction: Action,
+) {
+    val palette = transferPalette(direction.firstSystem)
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(GlanceTheme.colors.widgetBackground)
+            .padding(10.dp)
+    ) {
+        PickerHeader(direction, "選擇轉乘站", "僅列出可轉乘車站", dismissAction)
+        // 一對站名比單一站名長，每列只放 3 個。
+        ChipRows(picker.options, chunkSize = 3) { option, modifier ->
+            StationChip(
+                text = option.label,
+                isSelected = option.isSelected,
+                palette = palette,
+                action = selectAction(option.station),
+                modifier = modifier
+            )
+        }
+        if (picker.message != null) {
+            Column(
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "×",
-                    style = TextStyle(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSurfaceVariant
-                    )
+                    text = picker.message,
+                    style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant)
                 )
-            }
-        }
-
-        stations.chunked(chunkSize).forEach { rowStations ->
-            Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
-                rowStations.forEachIndexed { index, station ->
-                    if (index > 0) Spacer(GlanceModifier.width(6.dp))
-                    val isSelected = station.stationId == picker.selectedId
-                    Box(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .background(
-                                if (isSelected) palette.text else GlanceTheme.colors.surfaceVariant
-                            )
-                            .cornerRadius(999.dp)
-                            .padding(vertical = 5.dp)
-                            .clickable(selectStationAction(station)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isSelected) "✓ ${station.name}" else station.name,
-                            maxLines = 1,
-                            style = TextStyle(
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) palette.onText else GlanceTheme.colors.onSurface
-                            )
-                        )
-                    }
+                if (picker.canRetry) {
+                    Spacer(GlanceModifier.height(8.dp))
+                    StationChip(
+                        text = "重試",
+                        isSelected = false,
+                        palette = palette,
+                        action = retryAction,
+                        modifier = GlanceModifier.width(72.dp)
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PickerHeader(
+    direction: TransferDirection,
+    title: String,
+    subtitle: String,
+    dismissAction: Action,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TransferBadge(direction)
+        Spacer(GlanceModifier.width(8.dp))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(
+                text = title,
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GlanceTheme.colors.onSurface
+                )
+            )
+            Text(text = subtitle, style = captionStyle())
+        }
+        Box(
+            modifier = GlanceModifier
+                .size(24.dp)
+                .background(GlanceTheme.colors.surfaceVariant)
+                .cornerRadius(12.dp)
+                .clickable(dismissAction)
+                .semantics { contentDescription = "關閉" },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "×",
+                style = TextStyle(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GlanceTheme.colors.onSurfaceVariant
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun <T> ChipRows(
+    items: List<T>,
+    chunkSize: Int,
+    chip: @Composable (item: T, modifier: GlanceModifier) -> Unit,
+) {
+    items.chunked(chunkSize).forEach { rowItems ->
+        Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+            rowItems.forEachIndexed { index, item ->
+                if (index > 0) Spacer(GlanceModifier.width(6.dp))
+                chip(item, GlanceModifier.defaultWeight())
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationChip(
+    text: String,
+    isSelected: Boolean,
+    palette: TransferPalette,
+    action: Action,
+    modifier: GlanceModifier,
+) {
+    Box(
+        modifier = modifier
+            .background(if (isSelected) palette.text else GlanceTheme.colors.surfaceVariant)
+            .cornerRadius(999.dp)
+            .padding(vertical = 5.dp)
+            .clickable(action),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (isSelected) "✓ $text" else text,
+            maxLines = 1,
+            style = TextStyle(
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSelected) palette.onText else GlanceTheme.colors.onSurface
+            )
+        )
     }
 }
 
@@ -240,12 +333,11 @@ private fun StationRow(
     system: String,
     label: String,
     value: String?,
-    action: Action?,
+    action: Action,
 ) {
     val palette = transferPalette(system)
-    val modifier = GlanceModifier.fillMaxWidth().height(26.dp)
     Row(
-        modifier = if (action != null) modifier.clickable(action) else modifier,
+        modifier = GlanceModifier.fillMaxWidth().height(26.dp).clickable(action),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
