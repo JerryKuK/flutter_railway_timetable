@@ -119,6 +119,47 @@ void main() {
       expect(tester.getSemantics(_inRail('基隆市')), marked(false));
       semantics.dispose();
     });
+
+    testWidgets('滑到的縣市在左側畫面外時，左側自動捲到看得見', (tester) async {
+      // 20 個縣市，左側一頁放不下。
+      final cities = [for (var i = 10; i < 30; i++) '第$i縣'];
+      await _openPicker(tester, stations: [
+        for (final city in cities) ..._in(city, ['$city甲站', '$city乙站']),
+      ]);
+      expect(_inRail(cities.last).hitTestable(), findsNothing);
+
+      await tester.tap(_inRail(cities[10]));
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        _inList('${cities.last}甲站'),
+        find.byKey(StationPickerModal.stationListKey),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_inRail(cities.last).hitTestable(), findsOneWidget);
+    });
+  });
+
+  group('顏色', () {
+    Color checkColor(WidgetTester tester) =>
+        tester.widget<Icon>(find.byIcon(Icons.check)).color!;
+
+    testWidgets('台鐵的已選車站用藍色標記', (tester) async {
+      await _openPicker(tester, selectedStationId: '基隆市-八堵');
+
+      expect(checkColor(tester), const Color(0xFF2E72B8));
+    });
+
+    testWidgets('高鐵的已選車站用橘色標記', (tester) async {
+      await _openPicker(
+        tester,
+        selectedStationId: '基隆市-八堵',
+        railwayType: RailwayType.hsr,
+      );
+
+      expect(checkColor(tester), const Color(0xFFC86820));
+    });
   });
 
   group('搜尋', () {
@@ -190,6 +231,12 @@ void main() {
       ];
       expect(tops, [...tops]..sort());
       expect(tops.toSet().length, 4);
+    });
+
+    testWidgets('沒有任何車站時說明沒有車站資料', (tester) async {
+      await _openPicker(tester, stations: const []);
+
+      expect(find.text('沒有車站資料'), findsOneWidget);
     });
 
     testWidgets('沒有縣市的車站歸在最後的「其他」', (tester) async {

@@ -117,7 +117,8 @@ class _StationPickerModalState extends State<StationPickerModal> {
   }
 
   void _onListScroll() {
-    // 捲過頭回彈時位置是負的，仍算第一段。
+    // 捲過頭回彈時位置是負的，仍算第一段；加 0.5 是容許浮點誤差，
+    // 剛好跳到某一段的起點時要算那一段。
     final section = math.max(
       0,
       _sectionOffsets
@@ -328,7 +329,14 @@ class _StationPickerModalState extends State<StationPickerModal> {
 
   /// 左側縣市索引加右側依縣市分段的車站清單。
   Widget _buildBrowser() {
-    if (_sections.isEmpty) return const SizedBox.shrink();
+    if (_sections.isEmpty) {
+      return const Center(
+        child: Text(
+          '沒有車站資料',
+          style: TextStyle(color: _faintColor, fontSize: 13),
+        ),
+      );
+    }
     return Row(
       children: [
         _buildCityRail(),
@@ -400,8 +408,11 @@ class _StationPickerModalState extends State<StationPickerModal> {
                   SliverFixedExtentList(
                     itemExtent: _stationRowHeight,
                     delegate: SliverChildBuilderDelegate(
-                      (context, index) =>
-                          _buildStationRow(context, section.stations[index]),
+                      (context, index) => _buildPickableRow(
+                        context,
+                        section.stations[index],
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
                       childCount: section.stations.length,
                     ),
                   ),
@@ -428,14 +439,6 @@ class _StationPickerModalState extends State<StationPickerModal> {
           color: _mutedColor,
         ),
       ),
-    );
-  }
-
-  Widget _buildStationRow(BuildContext context, Station station) {
-    return _buildPickableRow(
-      context,
-      station,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
     );
   }
 

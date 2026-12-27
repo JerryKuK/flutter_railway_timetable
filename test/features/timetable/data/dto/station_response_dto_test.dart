@@ -78,5 +78,15 @@ void main() {
       expect(dto.stations.single.nameZh, '台北');
       expect(dto.stations.single.city, '臺北市');
     });
+
+    test('後端還沒提供縣市時，縣市是空字串', () {
+      final dto = ThsrStationsResponseDto.fromJson({
+        'stations': [
+          {'station_id': '1000', 'name_zh': '台北'},
+        ],
+      });
+
+      expect(dto.stations.single.city, '');
+    });
   });
 }

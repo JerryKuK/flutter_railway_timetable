@@ -50,7 +50,7 @@ ThsrStationDto _$ThsrStationDtoFromJson(Map<String, dynamic> json) =>
     ThsrStationDto(
       stationId: json['station_id'] as String,
       nameZh: json['name_zh'] as String,
-      city: json['city'] as String,
+      city: json['city'] as String? ?? '',
     );
 
 Map<String, dynamic> _$ThsrStationDtoToJson(ThsrStationDto instance) =>
