@@ -24,6 +24,9 @@ data class TransferRoute(
     val transferStation: TransferStation? = null,
     val to: WidgetStation? = null,
 ) {
+    val isComplete: Boolean
+        get() = from != null && transferStation != null && to != null
+
     // 反向：出發站與到達站互換，轉乘站不變。
     fun reversed() = copy(direction = direction.opposite, from = to, to = from)
 
@@ -84,7 +87,15 @@ data class TransferWidgetState(
     val error: String? = null,
     // 上次成功取到班次的時間，HH:mm（ADR-0006）。
     val updatedAt: String? = null,
+    // 按了「設定」還沒按「顯示班次」；這段期間不取班次。
+    val isInRouteSetup: Boolean = false,
 ) {
-    // 換路線：關掉選站畫面，並清掉屬於舊路線的結果與錯誤。
-    fun withRoute(route: TransferRoute) = copy(route = route, picker = null, result = null, error = null)
+    // 換路線：關掉選站畫面，並清掉屬於舊路線的結果與錯誤；路線不完整就離開路線設定。
+    fun withRoute(route: TransferRoute) = copy(
+        route = route,
+        picker = null,
+        result = null,
+        error = null,
+        isInRouteSetup = isInRouteSetup && route.isComplete,
+    )
 }

@@ -8,7 +8,6 @@ import androidx.compose.runtime.produceState
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
-import androidx.glance.GlanceTheme
 import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionRunCallback
@@ -33,64 +32,68 @@ class TransferRailwayGlanceWidget : GlanceAppWidget() {
             currentState<Preferences>()[VERSION_KEY]
             val state = TransferWidgetPrefs.load(context)
 
-            GlanceTheme {
-                when (val screen = transferScreen(state)) {
-                    is TransferScreen.EndStationPicker -> TransferEndStationPickerContent(
-                        direction = state.route.direction,
-                        picker = screen,
-                        stations = selectableStations(
-                            state.route,
-                            screen.system,
-                            pickerStations(context, screen.system)
-                        ),
-                        selectStationAction = { station ->
-                            actionRunCallback<TransferSelectStationAction>(
-                                actionParametersOf(
-                                    ActionKeys.stationName to station.name,
-                                    ActionKeys.stationId to station.stationId,
-                                    ActionKeys.isFrom to screen.isFrom
-                                )
+            when (val screen = transferScreen(state)) {
+                is TransferScreen.EndStationPicker -> TransferEndStationPickerContent(
+                    direction = state.route.direction,
+                    picker = screen,
+                    stations = selectableStations(
+                        state.route,
+                        screen.system,
+                        pickerStations(context, screen.system)
+                    ),
+                    selectStationAction = { station ->
+                        actionRunCallback<TransferSelectStationAction>(
+                            actionParametersOf(
+                                ActionKeys.stationName to station.name,
+                                ActionKeys.stationId to station.stationId,
+                                ActionKeys.isFrom to screen.isFrom
                             )
-                        },
-                        dismissAction = actionRunCallback<TransferDismissPickerAction>(),
-                    )
+                        )
+                    },
+                    dismissAction = actionRunCallback<TransferDismissPickerAction>(),
+                )
 
-                    is TransferScreen.TransferStationPicker -> TransferStationPickerContent(
-                        direction = state.route.direction,
-                        picker = screen,
-                        selectAction = { pair ->
-                            actionRunCallback<TransferSelectTransferStationAction>(
-                                actionParametersOf(
-                                    ActionKeys.traStationId to pair.tra.id,
-                                    ActionKeys.traStationName to pair.tra.name,
-                                    ActionKeys.thsrStationId to pair.thsr.id,
-                                    ActionKeys.thsrStationName to pair.thsr.name
-                                )
+                is TransferScreen.TransferStationPicker -> TransferStationPickerContent(
+                    direction = state.route.direction,
+                    picker = screen,
+                    selectAction = { pair ->
+                        actionRunCallback<TransferSelectTransferStationAction>(
+                            actionParametersOf(
+                                ActionKeys.traStationId to pair.tra.id,
+                                ActionKeys.traStationName to pair.tra.name,
+                                ActionKeys.thsrStationId to pair.thsr.id,
+                                ActionKeys.thsrStationName to pair.thsr.name
                             )
-                        },
-                        // 重試就是再開一次選單。
-                        retryAction = showPickerAction(TransferPicker.TRANSFER_STATION),
-                        dismissAction = actionRunCallback<TransferDismissPickerAction>(),
-                    )
+                        )
+                    },
+                    // 重試就是再開一次選單。
+                    retryAction = showPickerAction(TransferPicker.TRANSFER_STATION),
+                    dismissAction = actionRunCallback<TransferDismissPickerAction>(),
+                )
 
-                    TransferScreen.Unset -> TransferUnsetContent(
-                        route = state.route,
-                        reverseAction = actionRunCallback<TransferReverseAction>(),
-                        pickFromAction = showPickerAction(TransferPicker.FROM),
-                        pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
-                        pickToAction = showPickerAction(TransferPicker.TO),
-                    )
+                TransferScreen.Unset, TransferScreen.RouteSetup -> TransferRouteContent(
+                    route = state.route,
+                    reverseAction = actionRunCallback<TransferReverseAction>(),
+                    pickFromAction = showPickerAction(TransferPicker.FROM),
+                    pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
+                    pickToAction = showPickerAction(TransferPicker.TO),
+                    showTimetableAction = if (screen == TransferScreen.RouteSetup) {
+                        actionRunCallback<TransferShowTimetableAction>()
+                    } else {
+                        null
+                    },
+                )
 
-                    is TransferScreen.Timetable -> TransferTimetableContent(
-                        direction = state.route.direction,
-                        timetable = screen,
-                        reverseAction = actionRunCallback<TransferReverseAction>(),
-                        pickFromAction = showPickerAction(TransferPicker.FROM),
-                        pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
-                        pickToAction = showPickerAction(TransferPicker.TO),
-                        refreshAction = actionRunCallback<TransferRefreshAction>(),
-                    )
-                }
+                is TransferScreen.Timetable -> TransferTimetableContent(
+                    direction = state.route.direction,
+                    timetable = screen,
+                    setupAction = actionRunCallback<TransferShowRouteSetupAction>(),
+                    reverseAction = actionRunCallback<TransferReverseAction>(),
+                    pickFromAction = showPickerAction(TransferPicker.FROM),
+                    pickTransferStationAction = showPickerAction(TransferPicker.TRANSFER_STATION),
+                    pickToAction = showPickerAction(TransferPicker.TO),
+                    refreshAction = actionRunCallback<TransferRefreshAction>(),
+                )
             }
         }
     }

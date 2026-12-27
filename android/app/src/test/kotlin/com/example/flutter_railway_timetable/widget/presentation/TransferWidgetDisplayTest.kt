@@ -136,7 +136,21 @@ class TransferWidgetDisplayTest {
         assertEquals("高鐵轉乘台鐵", transferTitle(TransferDirection.THSR_TO_TRA))
     }
 
-    // 班次畫面
+    // 班次畫面與路線設定畫面
+
+    @Test
+    fun `依序判斷：選站畫面、未設定、路線設定、班次`() {
+        val inSetup = TransferWidgetState(route, isInRouteSetup = true)
+
+        assertEquals(
+            TransferScreen.EndStationPicker(isFrom = true, system = "TR", selectedId = "0990"),
+            transferScreen(inSetup.copy(picker = TransferPicker.FROM)),
+        )
+        assertEquals(TransferScreen.Unset, transferScreen(inSetup.copy(route = route.copy(to = null))))
+        assertEquals(TransferScreen.RouteSetup, transferScreen(inSetup))
+        assertEquals(TransferScreen.RouteSetup, transferScreen(inSetup.copy(result = journey)))
+        assertEquals("載入中…", timetable(inSetup.copy(isInRouteSetup = false)).firstLeg.train)
+    }
 
     private val route = TransferRoute(from = songshan, transferStation = hsinchu, to = chiayi)
     private val journey = TransferJourney(
@@ -159,7 +173,6 @@ class TransferWidgetDisplayTest {
                 secondLeg = TransferLegRow("HSR", "新竹", "嘉義", "17:11", "標準 #0845", "18:54"),
                 updatedLabel = "更新於 08:02",
                 totalLabel = "2h 09m",
-                message = null,
             ),
             transferScreen(TransferWidgetState(route, result = journey, updatedAt = "08:02")),
         )
@@ -208,7 +221,6 @@ class TransferWidgetDisplayTest {
                 secondLeg = TransferLegRow("HSR", "新竹", "嘉義", null, "載入中…", null),
                 updatedLabel = "點此更新",
                 totalLabel = null,
-                message = null,
             ),
             transferScreen(TransferWidgetState(route)),
         )
@@ -216,7 +228,7 @@ class TransferWidgetDisplayTest {
     }
 
     @Test
-    fun `錯誤與兩種查不到各有文案，不顯示班次，三個車站都還在`() {
+    fun `錯誤與兩種查不到的文案放在第一段那一列，不顯示班次，三個車站都還在`() {
         val state = TransferWidgetState(route, updatedAt = "08:02")
         mapOf(
             // 更新失敗時存著上次的行程，畫面顯示錯誤。
@@ -229,13 +241,12 @@ class TransferWidgetDisplayTest {
             assertEquals(
                 TransferScreen.Timetable(
                     dateLabel = null,
-                    firstLeg = TransferLegRow("TR", "松山", "六家", null, null, null),
+                    firstLeg = TransferLegRow("TR", "松山", "六家", null, null, null, message),
                     transferLabel = "六家 : 新竹",
                     waitLabel = null,
                     secondLeg = TransferLegRow("HSR", "新竹", "嘉義", null, null, null),
                     updatedLabel = "更新於 08:02",
                     totalLabel = null,
-                    message = message,
                 ),
                 transferScreen(failed),
             )
