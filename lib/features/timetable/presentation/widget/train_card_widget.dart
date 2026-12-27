@@ -6,19 +6,6 @@ class TrainCardWidget extends StatelessWidget {
 
   const TrainCardWidget({super.key, required this.train});
 
-  String _formatTravelTime(String raw) {
-    // HH:MM 格式的行車時間換成 h、m 的寫法；其餘（例如「3 時 42 分」）照原樣顯示
-    final parts = raw.split(':');
-    if (parts.length == 2) {
-      final h = int.tryParse(parts[0]) ?? 0;
-      final m = int.tryParse(parts[1]) ?? 0;
-      if (h > 0 && m > 0) return '─── ${h}h ${m}m ───';
-      if (h > 0) return '─── ${h}h ───';
-      if (m > 0) return '─── ${m}m ───';
-    }
-    return raw.isNotEmpty ? '─── $raw ───' : '';
-  }
-
   Widget _dot(Color color) => Container(
         width: 10,
         height: 10,
@@ -85,7 +72,7 @@ class TrainCardWidget extends StatelessWidget {
                 ],
               ),
               Text(
-                _formatTravelTime(train.travelTime),
+                '─── ${train.travelTime} ───',
                 style: const TextStyle(
                   fontSize: 11,
                   color: Color(0xFF8899AA),

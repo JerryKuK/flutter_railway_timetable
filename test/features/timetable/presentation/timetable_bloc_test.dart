@@ -241,15 +241,14 @@ void main() {
     );
 
     blocTest<TimetableBloc, TimetableState>(
-      '其他網路失敗時顯示底層給的說明',
+      '其他網路失敗時顯示連線失敗，請稍後再試',
       build: buildBloc,
-      setUp: () => when(anyQuery()).thenThrow(const TimetableQueryException(
-          TimetableQueryFailure.other,
-          detail: 'Connection refused')),
+      setUp: () => when(anyQuery()).thenThrow(
+          const TimetableQueryException(TimetableQueryFailure.other)),
       act: (bloc) => bloc.add(loadEvent),
       expect: () => [
         const TimetableState.loading(),
-        const TimetableState.error('Connection refused'),
+        const TimetableState.error('連線失敗，請稍後再試'),
       ],
     );
 
@@ -568,14 +567,13 @@ void main() {
     );
 
     blocTest<TimetableBloc, TimetableState>(
-      '其他網路失敗又沒有說明時顯示連線失敗',
+      '不是查詢失敗的例外也顯示連線失敗，不帶例外的英文字串',
       build: buildBloc,
-      setUp: () => when(anyQuery()).thenThrow(
-          const TimetableQueryException(TimetableQueryFailure.other)),
+      setUp: () => when(anyQuery()).thenThrow(const FormatException('bad json')),
       act: (bloc) => bloc.add(loadEvent),
       expect: () => [
         const TimetableState.loading(),
-        const TimetableState.error('連線失敗'),
+        const TimetableState.error('連線失敗，請稍後再試'),
       ],
     );
 

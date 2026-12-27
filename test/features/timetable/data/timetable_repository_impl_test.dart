@@ -227,7 +227,7 @@ void main() {
       );
     });
 
-    test('其他網路失敗換成原因是其他的查詢失敗，帶著底層的說明', () async {
+    test('其他網路失敗換成原因是其他的查詢失敗', () async {
       when(mockTraApi.getTimetable(any, any, any, any, any)).thenThrow(
           DioException(
         requestOptions: RequestOptions(path: ''),
@@ -245,27 +245,7 @@ void main() {
           page: 1,
         ),
         throwsA(isA<TimetableQueryException>()
-            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)
-            .having((e) => e.detail, 'detail', 'Connection refused')),
-      );
-    });
-
-    test('底層沒有說明時，其他的查詢失敗也沒有說明', () async {
-      when(mockTraApi.getTimetable(any, any, any, any, any))
-          .thenThrow(DioException(requestOptions: RequestOptions(path: '')));
-
-      expect(
-        () => repository.getDailyTimetable(
-          railwayType: RailwayType.tra,
-          origin: origin,
-          destination: destination,
-          date: date,
-          after: null,
-          page: 1,
-        ),
-        throwsA(isA<TimetableQueryException>()
-            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)
-            .having((e) => e.detail, 'detail', isNull)),
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)),
       );
     });
 
@@ -346,6 +326,57 @@ void main() {
       await repository.getStations(RailwayType.tra);
 
       verify(mockTraApi.getStations()).called(1);
+    });
+
+    test('失敗的那次不留在快取，下一次重新向後端取', () async {
+      when(mockTraApi.getStations()).thenThrow(_httpError(503));
+      await expectLater(
+        () => repository.getStations(RailwayType.tra),
+        throwsA(isA<TimetableQueryException>()),
+      );
+
+      when(mockTraApi.getStations()).thenAnswer(
+        (_) async => const TraStationsResponseDto(stations: [
+          TraStationDto(stationId: '1000', nameZh: '臺北', city: '臺北市'),
+        ]),
+      );
+
+      expect(await repository.getStations(RailwayType.tra), const [
+        Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
+      ]);
+    });
+
+    test('逾時換成原因是逾時的查詢失敗', () async {
+      when(mockTraApi.getStations()).thenThrow(DioException(
+        requestOptions: RequestOptions(path: ''),
+        type: DioExceptionType.connectionTimeout,
+      ));
+
+      expect(
+        () => repository.getStations(RailwayType.tra),
+        throwsA(isA<TimetableQueryException>()
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.timeout)),
+      );
+    });
+
+    test('429 換成原因是頻率超限的查詢失敗', () async {
+      when(mockTraApi.getStations()).thenThrow(_httpError(429));
+
+      expect(
+        () => repository.getStations(RailwayType.tra),
+        throwsA(isA<TimetableQueryException>().having(
+            (e) => e.reason, 'reason', TimetableQueryFailure.rateLimited)),
+      );
+    });
+
+    test('車站清單沒有「這天尚未提供」：404 換成原因是其他的查詢失敗', () async {
+      when(mockTraApi.getStations()).thenThrow(_httpError(404));
+
+      expect(
+        () => repository.getStations(RailwayType.tra),
+        throwsA(isA<TimetableQueryException>()
+            .having((e) => e.reason, 'reason', TimetableQueryFailure.other)),
+      );
     });
   });
 
@@ -452,6 +483,19 @@ void main() {
           Station(stationId: '1000', stationName: '臺北', city: '臺北市'),
           Station(stationId: '1070', stationName: '左營', city: '高雄市'),
         ]);
+      });
+
+      test('逾時換成原因是逾時的查詢失敗', () async {
+        when(mockThsrApi.getStations()).thenThrow(DioException(
+          requestOptions: RequestOptions(path: ''),
+          type: DioExceptionType.receiveTimeout,
+        ));
+
+        expect(
+          () => repository.getStations(RailwayType.hsr),
+          throwsA(isA<TimetableQueryException>().having(
+              (e) => e.reason, 'reason', TimetableQueryFailure.timeout)),
+        );
       });
 
       test('第二次呼叫用記憶體快取，不再打後端', () async {

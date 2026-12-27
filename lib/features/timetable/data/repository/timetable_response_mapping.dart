@@ -45,19 +45,22 @@ Train thsrTrain(ThsrTrainDto t) => Train(
 /// 把班次查詢的網路失敗換成 App 的例外：404 是這天尚未提供，其餘是帶著原因
 /// （逾時、頻率超限、其他）的查詢失敗。
 Never throwTimetableError(DioException e) {
-  switch (e.response?.statusCode) {
-    case 404:
-      throw const TimetableDateUnavailableException();
-    case 429:
-      throw const TimetableQueryException(TimetableQueryFailure.rateLimited);
+  if (e.response?.statusCode == 404) {
+    throw const TimetableDateUnavailableException();
   }
-  switch (e.type) {
-    case DioExceptionType.connectionTimeout:
-    case DioExceptionType.sendTimeout:
-    case DioExceptionType.receiveTimeout:
-      throw const TimetableQueryException(TimetableQueryFailure.timeout);
-    default:
-      throw TimetableQueryException(TimetableQueryFailure.other,
-          detail: e.message);
+  throw queryExceptionFrom(e);
+}
+
+/// 網路失敗換成帶著原因（逾時、頻率超限、其他）的查詢失敗。
+TimetableQueryException queryExceptionFrom(DioException e) {
+  if (e.response?.statusCode == 429) {
+    return const TimetableQueryException(TimetableQueryFailure.rateLimited);
   }
+  return switch (e.type) {
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout =>
+      const TimetableQueryException(TimetableQueryFailure.timeout),
+    _ => const TimetableQueryException(TimetableQueryFailure.other),
+  };
 }
