@@ -141,7 +141,11 @@ struct TransferWidgetView: View {
             HStack(spacing: 8) {
                 Button(intent: TransferRefreshIntent()) {
                     Text(timetable.updateLabel)
-                        .contentShape(Rectangle().inset(by: -8))
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(first.text)
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
+                        .background(first.tint, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("取最新的一趟")

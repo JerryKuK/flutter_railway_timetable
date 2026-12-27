@@ -167,11 +167,8 @@ internal fun TransferTimetableContent(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = timetable.updatedLabel,
-                style = captionStyle(),
-                modifier = GlanceModifier.clickable(refreshAction).padding(vertical = 4.dp)
-            )
+            val firstPalette = direction.firstSystem.palette
+            PillButton(timetable.updatedLabel, firstPalette.soft, firstPalette.text, refreshAction, height = 22.dp)
             Spacer(GlanceModifier.defaultWeight())
             if (timetable.totalLabel != null) {
                 Text(text = "全程 ", style = captionStyle())
@@ -514,7 +511,7 @@ private fun TransferBadge(direction: TransferDirection) {
     )
 }
 
-// 標題列與路線設定共用的膠囊按鈕，圓角是高度的一半。
+// 標題列、班次與路線設定共用的膠囊按鈕，圓角是高度的一半。
 @Composable
 private fun PillButton(
     text: String,
