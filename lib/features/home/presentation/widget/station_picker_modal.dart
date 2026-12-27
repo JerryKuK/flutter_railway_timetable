@@ -84,8 +84,7 @@ class _StationPickerModalState extends State<StationPickerModal> {
   );
 
   late final ScrollController _listController = ScrollController(
-    initialScrollOffset:
-        _sections.isEmpty ? 0 : _sectionOffsets[_activeSection],
+    initialScrollOffset: _initialListOffset(),
   )..addListener(_onListScroll);
   final _railController = ScrollController();
 
@@ -104,6 +103,16 @@ class _StationPickerModalState extends State<StationPickerModal> {
     _listController.dispose();
     _railController.dispose();
     super.dispose();
+  }
+
+  /// 開啟時清單捲到的位置：已選車站的上方留一站，旅客看得到它前後的車站；
+  /// 沒有已選車站時停在第一個縣市的開頭。
+  double _initialListOffset() {
+    if (_sections.isEmpty) return 0;
+    final index = _sections[_activeSection].stations.indexWhere(
+        (station) => station.stationId == widget.selectedStationId);
+    return _sectionOffsets[_activeSection] +
+        math.max(0, index - 1) * _stationRowHeight;
   }
 
   static List<double> _startOffsets(List<_CitySection> sections) {

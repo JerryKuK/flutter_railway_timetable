@@ -91,6 +91,26 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('已選車站在縣市的後段時，開啟就看得到它與前一站', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final names = [for (var i = 10; i < 40; i++) '新北$i站'];
+      await _openPicker(
+        tester,
+        stations: [
+          ..._in('基隆市', ['基隆']),
+          ..._in('新北市', names),
+          ..._in('桃園市', ['桃園']),
+        ],
+        selectedStationId: '新北市-${names[20]}',
+      );
+
+      expect(_inList(names[20]).hitTestable(), findsOneWidget);
+      expect(_inList(names[19]).hitTestable(), findsOneWidget);
+      expect(top(tester, _inList('新北市')), atListTop(tester));
+      expect(tester.getSemantics(_inRail('新北市')), marked(true));
+      semantics.dispose();
+    });
+
     testWidgets('點左側的縣市，清單跳到該縣市的車站', (tester) async {
       final semantics = tester.ensureSemantics();
       await _openPicker(tester);
