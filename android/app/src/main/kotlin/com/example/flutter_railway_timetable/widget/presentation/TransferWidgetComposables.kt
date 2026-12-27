@@ -2,6 +2,7 @@ package com.example.flutter_railway_timetable.widget.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -116,7 +117,14 @@ internal fun TransferRouteContent(
             ) {
                 Text(text = "點選車站可更換", style = captionStyle())
                 Spacer(GlanceModifier.defaultWeight())
-                ShowTimetableButton(first.palette, showTimetableAction)
+                PillButton(
+                    text = "顯示班次",
+                    background = first.palette.text,
+                    foreground = first.palette.onText,
+                    action = showTimetableAction,
+                    height = 22.dp,
+                    horizontalPadding = 12.dp
+                )
             }
         }
     }
@@ -282,11 +290,18 @@ private fun RouteHeader(
         Spacer(GlanceModifier.width(6.dp))
         Text(text = caption.orEmpty(), style = captionStyle())
         Spacer(GlanceModifier.defaultWeight())
+        val palette = direction.firstSystem.palette
         if (setupAction != null) {
-            SetupButton(direction.firstSystem, setupAction)
+            PillButton("設定", palette.soft, palette.text, setupAction)
             Spacer(GlanceModifier.width(6.dp))
         }
-        ReverseButton(direction.firstSystem, reverseAction)
+        PillButton(
+            text = "反向",
+            background = palette.soft,
+            foreground = palette.text,
+            action = reverseAction,
+            icon = ImageProvider(R.drawable.widget_transfer_arrows)
+        )
     }
 }
 
@@ -499,65 +514,38 @@ private fun TransferBadge(direction: TransferDirection) {
     )
 }
 
+// 標題列與路線設定共用的膠囊按鈕，圓角是高度的一半。
 @Composable
-private fun SetupButton(firstSystem: RailwaySystem, action: Action) {
-    val palette = firstSystem.palette
-    Box(
-        modifier = GlanceModifier
-            .height(24.dp)
-            .background(palette.soft)
-            .cornerRadius(12.dp)
-            .padding(horizontal = 10.dp)
-            .clickable(action),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "設定",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.text)
-        )
-    }
-}
-
-@Composable
-private fun ShowTimetableButton(palette: TransferPalette, action: Action) {
-    Box(
-        modifier = GlanceModifier
-            .height(22.dp)
-            .background(palette.text)
-            .cornerRadius(11.dp)
-            .padding(horizontal = 12.dp)
-            .clickable(action),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "顯示班次",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.onText)
-        )
-    }
-}
-
-@Composable
-private fun ReverseButton(firstSystem: RailwaySystem, action: Action) {
-    val palette = firstSystem.palette
+private fun PillButton(
+    text: String,
+    background: ColorProvider,
+    foreground: ColorProvider,
+    action: Action,
+    height: Dp = 24.dp,
+    horizontalPadding: Dp = 10.dp,
+    icon: ImageProvider? = null,
+) {
     Row(
         modifier = GlanceModifier
-            .height(24.dp)
-            .background(palette.soft)
-            .cornerRadius(12.dp)
-            .padding(horizontal = 10.dp)
+            .height(height)
+            .background(background)
+            .cornerRadius(height / 2)
+            .padding(horizontal = horizontalPadding)
             .clickable(action),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            provider = ImageProvider(R.drawable.widget_transfer_arrows),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(palette.text),
-            modifier = GlanceModifier.size(12.dp)
-        )
-        Spacer(GlanceModifier.width(4.dp))
+        if (icon != null) {
+            Image(
+                provider = icon,
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(foreground),
+                modifier = GlanceModifier.size(12.dp)
+            )
+            Spacer(GlanceModifier.width(4.dp))
+        }
         Text(
-            text = "反向",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = palette.text)
+            text = text,
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = foreground)
         )
     }
 }
