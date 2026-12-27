@@ -86,7 +86,7 @@ fvm flutter analyze && fvm flutter test
 ```
 
 - 執行 App 要帶 `--dart-define-from-file=config/dev.json`（正式版用 `config/release.json`）指定後端網址，沒帶時 App 一啟動就報錯。
-- 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `fvm dart run build_runner build --delete-conflicting-outputs`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
+- 動到 freezed、json_serializable、retrofit、injectable、drift 的標註或 `@GenerateMocks` 之後，執行 `fvm dart run build_runner build`，產生檔（`*.g.dart`、`*.freezed.dart`、`*.mocks.dart`、`*.config.dart`）與原始碼一起 commit。
 - 改 drift 資料表結構時，把 `schemaVersion` 加一並補上升級步驟與升級測試；build_runner 不會更新升級用的檔，另外執行以下三個指令，產物一起 commit。`drift_schemas/` 裡已發佈版本的 JSON 不可改動。
 
   ```bash
@@ -164,7 +164,7 @@ Single-context：根目錄的 `GLOSSARY.md` 與 `docs/adr/`，有第一筆內容
 - 建立 integration branch 後先 commit `.scratch/<feature-slug>/`，各 worktree 才讀得到 spec 與 ticket。
 - 全新 worktree 缺少被 gitignore 的檔案。Implementer 開工前依序準備，複製來源是主工作目錄（`git worktree list` 的第一列）：
   1. `fvm flutter pub get`
-  2. `fvm dart run build_runner build --delete-conflicting-outputs`
+  2. `fvm dart run build_runner build`
   3. Android ticket：複製 `android/gradlew`、`android/gradle/wrapper/gradle-wrapper.jar`、`android/local.properties`（pub get 產生的版本缺 `sdk.dir`，Gradle 會報 SDK location not found）
 - 合併時產生檔衝突，以重跑 build_runner 的結果為準。
 
