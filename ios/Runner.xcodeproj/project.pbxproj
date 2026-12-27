@@ -92,18 +92,27 @@
 			membershipExceptions = (
 				Data/AppGroup/ApiBaseUrlStore.swift,
 				Data/AppGroup/AppGroupDataSource.swift,
+				Data/AppGroup/TransferWidgetDataSource.swift,
 				Data/AppGroup/WidgetErrorCode.swift,
 				Data/Network/BackendAPIClient.swift,
 				Data/Repository/TrainScheduleRepositoryImpl.swift,
+				Data/Repository/TransferRepositoryImpl.swift,
 				Data/Util/TaipeiClock.swift,
 				Domain/Entity/PickerStation.swift,
 				Domain/Entity/TrainSchedule.swift,
+				Domain/Entity/TransferJourney.swift,
+				Domain/Entity/TransferRoute.swift,
 				Domain/Entity/WidgetRoute.swift,
 				Domain/Repository/IPickerStationRepository.swift,
 				Domain/Repository/TrainScheduleRepository.swift,
+				Domain/Repository/TransferRepository.swift,
+				Domain/UseCase/FindNextTransferJourneyUseCase.swift,
 				Domain/UseCase/GetNextTrainsUseCase.swift,
 				Domain/UseCase/GetPickerStationsUseCase.swift,
 				Presentation/Entry/RailwayWidgetEntry.swift,
+				Presentation/Entry/TransferWidgetEntry.swift,
+				"Presentation/Entry/WidgetErrorCode+Message.swift",
+				Presentation/Intent/TransferWidgetActions.swift,
 			);
 			target = C407A3DD2FB45ABE00C9644F /* RailwayWidgetTests */;
 		};

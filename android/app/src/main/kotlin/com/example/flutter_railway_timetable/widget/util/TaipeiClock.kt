@@ -23,6 +23,15 @@ object TaipeiClock {
     private fun hourMinute(time: Date): String =
         SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = taipeiTz }.format(time)
 
+    // "2026-04-27" → "4/27 週一"。
+    fun monthDayWeekday(date: String): String {
+        val cal = Calendar.getInstance(taipeiTz).apply {
+            time = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = taipeiTz }.parse(date)!!
+        }
+        val weekday = "日一二三四五六"[cal.get(Calendar.DAY_OF_WEEK) - 1]
+        return "${cal.get(Calendar.MONTH) + 1}/${cal.get(Calendar.DAY_OF_MONTH)} 週$weekday"
+    }
+
     fun tomorrowDate(now: Date = Date()): String {
         val cal = Calendar.getInstance(taipeiTz).apply {
             time = now

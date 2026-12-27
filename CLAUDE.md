@@ -103,7 +103,7 @@ xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
   -only-testing:RailwayWidgetTests
 ```
 
-- 測試掛在 `Runner` scheme，任一 iOS 17 以上的模擬器皆可。通過的依據是 Swift Testing 的 `Test run with N tests … passed`；XCTest 那行固定顯示 `Executed 0 tests`。
+- 測試掛在 `Runner` scheme，模擬器要 iOS 26.4 以上（`RailwayWidgetTests` 的部署目標；小工具本身是 iOS 17）。通過的依據是 Swift Testing 的 `Test run with N tests … passed`；XCTest 那行固定顯示 `Executed 0 tests`。
 - 新增 Swift 檔直接放進對應資料夾（Xcode 同步群組會自動納入 target）。需要改 `.xcscheme` 或新增 target 時，請使用者在 Xcode 操作。
 
 ### Android 小工具（`android/app/src/main/kotlin/`，測試在 `android/app/src/test/`）

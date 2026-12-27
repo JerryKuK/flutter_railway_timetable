@@ -22,7 +22,6 @@ struct BackendAPIClient {
         system: RailwaySystem, from: String, to: String, date: String, after: String?, perPage: Int
     ) async throws -> [TrainSchedule] {
         let segment = system == .tr ? "tra" : "thsr"
-        var components = URLComponents(string: baseURL + "/api/v1/\(segment)/timetable")!
         var query = [
             URLQueryItem(name: "from", value: from),
             URLQueryItem(name: "to", value: to),
@@ -30,26 +29,67 @@ struct BackendAPIClient {
         ]
         if let after { query.append(URLQueryItem(name: "after", value: after)) }
         query.append(URLQueryItem(name: "per_page", value: String(perPage)))
+
+        let data = try await get("/api/v1/\(segment)/timetable", query: query)
+        let trains = try JSONDecoder().decode(TimetableResponse.self, from: data).trains
+        return trains.compactMap { Self.schedule($0, system: system) }
+    }
+
+    /// 轉乘班次：每班第一段帶著接得上的第二段。`via` 是轉乘站在第一段那一側的代碼。
+    func fetchTransferTrains(
+        direction: TransferDirection, from: String, via: String, to: String, date: String, after: String?
+    ) async throws -> [TransferTrain] {
+        let segment = direction == .traToThsr ? "tra-to-thsr" : "thsr-to-tra"
+        var query = [
+            URLQueryItem(name: "from", value: from),
+            URLQueryItem(name: "via", value: via),
+            URLQueryItem(name: "to", value: to),
+            URLQueryItem(name: "date", value: date),
+        ]
+        if let after { query.append(URLQueryItem(name: "after", value: after)) }
+
+        let data = try await get("/api/v1/transfers/\(segment)/timetable", query: query)
+        return try JSONDecoder().decode(TransferTimetableResponse.self, from: data).trains.compactMap { first in
+            guard let firstLeg = Self.schedule(first.train, system: direction.first) else { return nil }
+            return TransferTrain(firstLeg: firstLeg, connections: first.secondLegs.compactMap { second in
+                Self.schedule(second.train, system: direction.second).map {
+                    TransferConnection(secondLeg: $0, transferMinutes: second.transferMinutes)
+                }
+            })
+        }
+    }
+
+    /// 時間解析不了的班次回 nil。
+    private static func schedule(_ train: Train, system: RailwaySystem) -> TrainSchedule? {
+        guard let dep = rfc3339.date(from: train.departureTime),
+              let arr = rfc3339.date(from: train.arrivalTime)
+        else { return nil }
+        return TrainSchedule(
+            departureTime: TaipeiClock.trainTime(dep),
+            arrivalTime: TaipeiClock.trainTime(arr),
+            trainType: system == .tr ? (train.trainTypeNameZh ?? "") : "標準",
+            trainNumber: "#\(train.trainNo)",
+            fare: 0
+        )
+    }
+
+    /// 可以轉乘的車站，順序照後端。
+    func fetchTransferStations() async throws -> [TransferStation] {
+        let data = try await get("/api/v1/transfers/stations")
+        return try JSONDecoder().decode(TransferStationsResponse.self, from: data).transferStations.map {
+            TransferStation(tra: $0.tra.sideStation, thsr: $0.thsr.sideStation)
+        }
+    }
+
+    private func get(_ path: String, query: [URLQueryItem]? = nil) async throws -> Data {
+        var components = URLComponents(string: baseURL + path)!
         components.queryItems = query
 
         let (data, response) = try await transport(URLRequest(url: components.url!))
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { throw BackendAPIError.dateUnavailable }
         guard (200..<300).contains(status) else { throw BackendAPIError.httpError(status) }
-
-        let trains = try JSONDecoder().decode(TimetableResponse.self, from: data).trains
-        return trains.compactMap { train in
-            guard let dep = Self.rfc3339.date(from: train.departureTime),
-                  let arr = Self.rfc3339.date(from: train.arrivalTime)
-            else { return nil }
-            return TrainSchedule(
-                departureTime: TaipeiClock.trainTime(dep),
-                arrivalTime: TaipeiClock.trainTime(arr),
-                trainType: system == .tr ? (train.trainTypeNameZh ?? "") : "標準",
-                trainNumber: "#\(train.trainNo)",
-                fare: 0
-            )
-        }
+        return data
     }
 
     private static let rfc3339 = ISO8601DateFormatter()
@@ -70,6 +110,64 @@ struct BackendAPIClient {
             case trainTypeNameZh = "train_type_name_zh"
             case departureTime = "departure_time"
             case arrivalTime = "arrival_time"
+        }
+    }
+
+    private struct TransferTimetableResponse: Decodable {
+        let trains: [FirstLeg]
+
+        /// 車次的欄位與 `Train` 相同，多一個接得上的第二段。
+        struct FirstLeg: Decodable {
+            let train: Train
+            let secondLegs: [SecondLeg]
+
+            enum CodingKeys: String, CodingKey {
+                case secondLegs = "second_legs"
+            }
+
+            init(from decoder: Decoder) throws {
+                train = try Train(from: decoder)
+                secondLegs = try decoder.container(keyedBy: CodingKeys.self).decode([SecondLeg].self, forKey: .secondLegs)
+            }
+        }
+
+        struct SecondLeg: Decodable {
+            let train: Train
+            let transferMinutes: Int
+
+            enum CodingKeys: String, CodingKey {
+                case transferMinutes = "transfer_minutes"
+            }
+
+            init(from decoder: Decoder) throws {
+                train = try Train(from: decoder)
+                transferMinutes = try decoder.container(keyedBy: CodingKeys.self).decode(Int.self, forKey: .transferMinutes)
+            }
+        }
+    }
+
+    private struct TransferStationsResponse: Decodable {
+        let transferStations: [Pair]
+
+        enum CodingKeys: String, CodingKey {
+            case transferStations = "transfer_stations"
+        }
+
+        struct Pair: Decodable {
+            let tra: Station
+            let thsr: Station
+        }
+
+        struct Station: Decodable {
+            let stationId: String
+            let nameZh: String
+
+            enum CodingKeys: String, CodingKey {
+                case stationId = "station_id"
+                case nameZh = "name_zh"
+            }
+
+            var sideStation: TransferSideStation { TransferSideStation(stationId: stationId, name: nameZh) }
         }
     }
 }

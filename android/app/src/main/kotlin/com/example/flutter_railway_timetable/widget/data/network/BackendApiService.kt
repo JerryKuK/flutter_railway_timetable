@@ -19,6 +19,20 @@ interface BackendApiService {
         @Query("after") after: String?,
         @Query("per_page") perPage: Int,
     ): Response<BackendTimetableResponse>
+
+    // direction：tra-to-thsr 或 thsr-to-tra。via 是轉乘站在第一段那一側的代碼。
+    @GET("api/v1/transfers/{direction}/timetable")
+    suspend fun getTransferTimetable(
+        @Path("direction") direction: String,
+        @Query("from") from: String,
+        @Query("via") via: String,
+        @Query("to") to: String,
+        @Query("date") date: String,
+        @Query("after") after: String?,
+    ): Response<BackendTransferTimetableResponse>
+
+    @GET("api/v1/transfers/stations")
+    suspend fun getTransferStations(): Response<BackendTransferStationsResponse>
 }
 
 // 只宣告用到的欄位；Gson 不會因多出的欄位失敗。
@@ -31,4 +45,38 @@ data class BackendTrain(
     @SerializedName("train_type_name_zh") val trainTypeNameZh: String? = null,
     @SerializedName("departure_time") val departureTime: String? = null,
     @SerializedName("arrival_time") val arrivalTime: String? = null,
+)
+
+data class BackendTransferTimetableResponse(
+    @SerializedName("trains") val trains: List<BackendTransferTrain>? = null,
+)
+
+data class BackendTransferTrain(
+    @SerializedName("train_no") val trainNo: String? = null,
+    @SerializedName("train_type_name_zh") val trainTypeNameZh: String? = null,
+    @SerializedName("departure_time") val departureTime: String? = null,
+    @SerializedName("arrival_time") val arrivalTime: String? = null,
+    @SerializedName("second_legs") val secondLegs: List<BackendSecondLeg>? = null,
+)
+
+data class BackendSecondLeg(
+    @SerializedName("train_no") val trainNo: String? = null,
+    @SerializedName("train_type_name_zh") val trainTypeNameZh: String? = null,
+    @SerializedName("departure_time") val departureTime: String? = null,
+    @SerializedName("arrival_time") val arrivalTime: String? = null,
+    @SerializedName("transfer_minutes") val transferMinutes: Int? = null,
+)
+
+data class BackendTransferStationsResponse(
+    @SerializedName("transfer_stations") val transferStations: List<BackendTransferStation>? = null,
+)
+
+data class BackendTransferStation(
+    @SerializedName("tra") val tra: BackendStation? = null,
+    @SerializedName("thsr") val thsr: BackendStation? = null,
+)
+
+data class BackendStation(
+    @SerializedName("station_id") val stationId: String? = null,
+    @SerializedName("name_zh") val nameZh: String? = null,
 )

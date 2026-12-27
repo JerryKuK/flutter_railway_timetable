@@ -1,6 +1,6 @@
 import Foundation
 
-/// 寫進 App Group `*_widget_last_error` 的錯誤碼；寫入端與顯示端（`RailwayWidgetEntry`）共用。
+/// 寫進 App Group `*_widget_last_error` 的錯誤碼；寫入端與顯示端共用。
 enum WidgetErrorCode {
     static let noBaseUrl = "ERR_NO_BASE_URL"
     static let dateUnavailable = "ERR_DATE_UNAVAILABLE"
