@@ -11,6 +11,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('com.jerry.railwaytimetable/app_group');
+  const kaohsiung = Station(stationId: '4400', stationName: '高雄');
+  const banqiao = Station(stationId: '1020', stationName: '板橋');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late List<MethodCall> calls;
@@ -70,10 +72,32 @@ void main() {
     });
   });
 
-  group('記下旅客剛查的路線', () {
-    const kaohsiung = Station(stationId: '4400', stationName: '高雄');
-    const banqiao = Station(stationId: '1020', stationName: '板橋');
+  group('init：共用車站資料庫壞了', () {
+    test('用不了時照常完成，之後記路線不丟例外也不通知重畫', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return call.method == 'getAppGroupDir' ? '/shared' : null;
+      });
+      // 開過再關掉的資料庫：任何讀寫都會失敗。
+      await db.customSelect('select 1').get();
+      await db.close();
 
+      await expectLater(
+        service.init(apiBaseUrl: 'http://10.0.2.2:8080'),
+        completes,
+      );
+      calls.clear();
+      await service.record(
+        railwayType: RailwayType.tra,
+        departure: kaohsiung,
+        arrival: banqiao,
+      );
+
+      expect(calls, isEmpty);
+    });
+  });
+
+  group('記下旅客剛查的路線', () {
     /// 原生端有提供共用目錄，並記下收到的呼叫。
     Future<void> initWithSharedDir() async {
       messenger.setMockMethodCallHandler(channel, (call) async {
