@@ -16,4 +16,10 @@ struct TransferRepositoryImpl: TransferRepository {
     func getTransferStations() async throws -> [TransferStation] {
         try await apiClient.fetchTransferStations()
     }
+
+    func getTransferTrains(
+        direction: TransferDirection, from: String, via: String, to: String, date: String, after: String?
+    ) async throws -> [TransferTrain] {
+        try await apiClient.fetchTransferTrains(direction: direction, from: from, via: via, to: to, date: date, after: after)
+    }
 }

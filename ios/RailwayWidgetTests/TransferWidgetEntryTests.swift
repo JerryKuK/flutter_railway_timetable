@@ -18,13 +18,120 @@ struct TransferWidgetEntryTests {
 
     private func entry(
         _ route: TransferRoute, pickerMode: TransferPickerMode? = nil, pickerStations: [PickerStation] = [],
-        transferStations: [TransferStation] = [], transferStationsError: TransferStationsError? = nil
+        transferStations: [TransferStation] = [], transferStationsError: TransferStationsError? = nil,
+        searchResult: TransferSearchResult? = nil, searchError: String? = nil, lastUpdate: String? = nil
     ) -> TransferWidgetEntry {
         TransferWidgetEntry(
             date: Date(), route: route, pickerMode: pickerMode, pickerStations: pickerStations,
-            transferStations: transferStations, transferStationsError: transferStationsError
+            transferStations: transferStations, transferStationsError: transferStationsError,
+            searchResult: searchResult, searchError: searchError, lastUpdate: lastUpdate
         )
     }
+
+    // MARK: - 班次畫面
+
+    private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transfer: hsinchu, arrival: chiayi) }
+
+    private func journey(trainType: String = "區間", arrival: String = "10:24") -> TransferSearchResult {
+        .journey(TransferJourney(
+            firstLeg: TrainSchedule(departureTime: "08:15", arrivalTime: "08:52", trainType: trainType, trainNumber: "#171", fare: 0),
+            secondLeg: TrainSchedule(departureTime: "09:04", arrivalTime: arrival, trainType: "標準", trainNumber: "#0813", fare: 0),
+            transferMinutes: 12,
+            serviceDate: "2026-04-27"
+        ))
+    }
+
+    private func timetable(_ entry: TransferWidgetEntry) throws -> TransferTimetable {
+        guard case .timetable(let timetable) = entry.screen else { throw CancellationError() }
+        return timetable
+    }
+
+    @Test("路線完整 → 班次畫面，顯示存著的行程")
+    func completeRoute_timetable() throws {
+        #expect(entry(completeRoute, searchResult: journey(), lastUpdate: "08:02").screen == .timetable(TransferTimetable(
+            dateLabel: "4/27 週一",
+            firstLeg: TransferLegRow(
+                system: .tr, from: "松山", to: "六家",
+                content: .train(departure: "08:15", type: "區間", number: "#171", arrival: "08:52")
+            ),
+            transferLabel: "六家 : 新竹",
+            waitLabel: "轉乘 12 分",
+            secondLeg: TransferLegRow(
+                system: .hsr, from: "新竹", to: "嘉義",
+                content: .train(departure: "09:04", type: "標準", number: "#0813", arrival: "10:24")
+            ),
+            updateLabel: "更新於 08:02",
+            totalLabel: "2h 09m"
+        )))
+    }
+
+    @Test("選站畫面開著時優先於班次畫面")
+    func pickerOpen_beforeTimetable() {
+        #expect(entry(completeRoute, pickerMode: .departure, searchResult: journey()).screen == .picker(.departure))
+    }
+
+    @Test("高鐵轉乘台鐵：第一段是高鐵，兩側的站名跟著換")
+    func reversedRoute_timetable() throws {
+        let timetable = try timetable(entry(completeRoute.reversed))
+        #expect(timetable.firstLeg == TransferLegRow(system: .hsr, from: "嘉義", to: "新竹", content: .message("載入中…")))
+        #expect(timetable.transferLabel == "新竹 : 六家")
+        #expect(timetable.secondLeg == TransferLegRow(system: .tr, from: "六家", to: "松山", content: .message("載入中…")))
+    }
+
+    @Test("還沒有結果：兩段都顯示載入中，沒有日期與全程；從沒成功過時顯示點此更新")
+    func loading() throws {
+        let first = try timetable(entry(completeRoute))
+        #expect(first.firstLeg.content == .message("載入中…"))
+        #expect(first.secondLeg.content == .message("載入中…"))
+        #expect(first.dateLabel == nil)
+        #expect(first.waitLabel == nil)
+        #expect(first.totalLabel == nil)
+        #expect(first.updateLabel == "點此更新")
+
+        #expect(try timetable(entry(completeRoute, lastUpdate: "08:02")).updateLabel == "更新於 08:02")
+    }
+
+    @Test("查不到與失敗的文案放在第一段那一列，第二段只留站名", arguments: [
+        (.notFound(.noConnection), nil, "3 小時內沒有接得上的班次"),
+        (.notFound(.noTrains), nil, "暫無班次資料"),
+        (nil, "ERR_DATE_UNAVAILABLE", "這天的時刻表尚未提供"),
+        (nil, "ERR_HTTP_500", "查詢失敗，請稍後再試"),
+        (nil, "ERR_NO_BASE_URL", "請先開啟 App"),
+    ] as [(TransferSearchResult?, String?, String)])
+    func messages(result: TransferSearchResult?, error: String?, message: String) throws {
+        let timetable = try timetable(entry(completeRoute, searchResult: result, searchError: error, lastUpdate: "08:02"))
+        #expect(timetable.firstLeg == TransferLegRow(system: .tr, from: "松山", to: "六家", content: .message(message)))
+        #expect(timetable.secondLeg == TransferLegRow(system: .hsr, from: "新竹", to: "嘉義", content: .empty))
+        #expect(timetable.dateLabel == nil)
+        #expect(timetable.waitLabel == nil)
+        #expect(timetable.totalLabel == nil)
+        #expect(timetable.updateLabel == "更新於 08:02")
+    }
+
+    @Test("更新失敗時存著舊行程：只顯示錯誤文案")
+    func errorBeforeJourney() throws {
+        let timetable = try timetable(entry(completeRoute, searchResult: journey(), searchError: "ERR_HTTP_500"))
+        #expect(timetable.firstLeg.content == .message("查詢失敗，請稍後再試"))
+        #expect(timetable.secondLeg.content == .empty)
+        #expect(timetable.dateLabel == nil)
+        #expect(timetable.totalLabel == nil)
+    }
+
+    @Test("台鐵車種名稱去掉最後一組括號", arguments: [
+        ("自強(3000)(EMU3000 型電車)", "自強(3000)"), ("普悠瑪(普悠瑪)", "普悠瑪"),
+        ("自強(推拉式自強號且無自行車車廂)", "自強"), ("區間", "區間"),
+    ])
+    func trainType(name: String, expected: String) throws {
+        let row = try timetable(entry(completeRoute, searchResult: journey(trainType: name))).firstLeg
+        #expect(row.content == .train(departure: "08:15", type: expected, number: "#171", arrival: "08:52"))
+    }
+
+    @Test("全程不到一小時照樣寫出 0h")
+    func totalUnderOneHour() throws {
+        #expect(try timetable(entry(completeRoute, searchResult: journey(arrival: "09:00"))).totalLabel == "0h 45m")
+    }
+
+    // MARK: - 未設定與選站
 
     @Test("路線不完整 → 未設定畫面")
     func incompleteRoute_unset() {
