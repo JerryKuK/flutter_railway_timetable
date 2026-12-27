@@ -30,6 +30,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -334,6 +335,17 @@ class TransferWidgetActionsTest {
         coEvery { transferRepository.getTransferStations() } returns listOf(taipei)
         actions.openPicker(TransferPicker.TRANSFER_STATION)
         assertEquals(pickingTransferStation(listOf(taipei)), saved())
+    }
+
+    @Test
+    fun `開轉乘站選單、取清單時被取消：選單開著，清單與載入失敗都不寫`() = runBlocking {
+        saveBaseUrl()
+        coEvery { transferRepository.getTransferStations() } coAnswers { awaitCancellation() }
+
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { actions.openPicker(TransferPicker.TRANSFER_STATION) }
+        job.cancelAndJoin()
+
+        assertEquals(pickingTransferStation(), saved())
     }
 
     @Test
@@ -685,6 +697,38 @@ class TransferWidgetActionsTest {
         actions.refresh()
 
         assertEquals(TransferWidgetState(viaHsinchu, result = TransferNotFound.NO_TRAINS, updatedAt = "09:41"), saved())
+    }
+
+    @Test
+    fun `今天沒有車、查隔天時被取消：什麼都不寫`() = runBlocking {
+        saveBaseUrl()
+        val state = TransferWidgetState(viaHsinchu, result = oldJourney, updatedAt = "08:02")
+        given(state)
+        coEvery {
+            transferRepository.getTransferTrains(any(), any(), any(), any(), "2026-12-27", any())
+        } returns emptyList()
+        coEvery {
+            transferRepository.getTransferTrains(any(), any(), any(), any(), "2026-12-28", any())
+        } coAnswers { awaitCancellation() }
+
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { actions.refresh() }
+        job.cancelAndJoin()
+
+        assertEquals(state, saved())
+    }
+
+    @Test
+    fun `取班次時被取消：什麼都不寫，也不再重畫`() = runBlocking {
+        saveBaseUrl()
+        val state = TransferWidgetState(viaHsinchu, result = oldJourney, updatedAt = "08:02")
+        given(state)
+        anyTrains() coAnswers { awaitCancellation() }
+
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { actions.refresh() }
+        job.cancelAndJoin()
+
+        assertEquals(state, saved())
+        assertEquals(emptyList<TransferWidgetState>(), drawn)
     }
 
     @Test

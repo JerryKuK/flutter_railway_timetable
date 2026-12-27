@@ -16,7 +16,7 @@ class GetPickerStationsUseCaseTest {
     private val useCase = GetPickerStationsUseCase(repository)
 
     @Test
-    fun `returns DB stations as-is when DB has 10 or more entries`() = runBlocking {
+    fun `資料庫的站數不少於預設清單時原樣回傳`() = runBlocking {
         val tenStations = (0 until 12).map {
             PickerStation("Station$it", "id$it", "TR", it)
         }
@@ -52,6 +52,52 @@ class GetPickerStationsUseCaseTest {
         assertEquals("板橋", result[1].name)
         // 其餘用預設清單補，站名不重複
         assertEquals(10, result.map { it.name }.toSet().size)
+    }
+
+    @Test
+    fun `高鐵資料庫不足 12 站時，用預設清單裡還沒出現的站依序補到 12 站`() = runBlocking {
+        coEvery { repository.getStations("HSR") } returns listOf(
+            PickerStation("左營", "1070", "HSR", 0),
+            PickerStation("臺北", "1000", "HSR", 1),
+            PickerStation("臺中", "1040", "HSR", 2),
+        )
+
+        val result = useCase.execute("HSR")
+
+        assertEquals(
+            listOf("左營", "臺北", "臺中", "南港", "板橋", "桃園", "新竹", "苗栗", "彰化", "雲林", "嘉義", "臺南"),
+            result.map { it.name },
+        )
+    }
+
+    @Test
+    fun `高鐵資料庫有 10 站時也補到 12 站`() = runBlocking {
+        val ten = PickerStationDefaults.stations("HSR").take(10)
+        coEvery { repository.getStations("HSR") } returns ten
+
+        val result = useCase.execute("HSR")
+
+        assertEquals(ten.map { it.name } + listOf("臺南", "左營"), result.map { it.name })
+    }
+
+    @Test
+    fun `高鐵資料庫剛好 12 站時原樣回傳`() = runBlocking {
+        val reordered = PickerStationDefaults.stations("HSR").reversed()
+        coEvery { repository.getStations("HSR") } returns reordered
+
+        assertEquals(reordered, useCase.execute("HSR"))
+    }
+
+    @Test
+    fun `資料庫有預設清單沒有的站名：排在前面，補到預設清單的站數為止`() = runBlocking {
+        coEvery { repository.getStations("HSR") } returns listOf(PickerStation("測試站", "9999", "HSR", 0))
+
+        val result = useCase.execute("HSR")
+
+        assertEquals(
+            listOf("測試站", "南港", "臺北", "板橋", "桃園", "新竹", "苗栗", "臺中", "彰化", "雲林", "嘉義", "臺南"),
+            result.map { it.name },
+        )
     }
 
     @Test

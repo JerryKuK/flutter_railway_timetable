@@ -3,7 +3,6 @@ package com.example.flutter_railway_timetable.widget.presentation
 import com.example.flutter_railway_timetable.widget.domain.entity.PickerStation
 import com.example.flutter_railway_timetable.widget.domain.entity.RailwayWidgetState
 import com.example.flutter_railway_timetable.widget.domain.entity.StationPickerMode
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 import com.example.flutter_railway_timetable.widget.domain.entity.WidgetSchedule
 
 // 台鐵／高鐵小工具同一時間只在其中一個畫面；判斷不依賴 Glance，方便單元測試。
@@ -37,7 +36,7 @@ internal fun railwayScreen(
     system: String,
     stations: List<PickerStation>,
 ): RailwayScreen {
-    val route = state.route ?: WidgetRoute.defaultFor(system)
+    val route = state.routeOrDefault(system)
     return when (state.picker) {
         StationPickerMode.FROM -> RailwayScreen.Picker(
             title = "選擇出發站",

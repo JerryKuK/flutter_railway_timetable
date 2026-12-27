@@ -5,7 +5,6 @@ import androidx.glance.action.ActionParameters
 import com.example.flutter_railway_timetable.widget.data.prefs.WidgetPrefsBase
 import com.example.flutter_railway_timetable.widget.domain.entity.RouteStation
 import com.example.flutter_railway_timetable.widget.domain.entity.StationPickerMode
-import com.example.flutter_railway_timetable.widget.domain.entity.WidgetRoute
 
 // 台鐵與高鐵小工具共用的選站操作。入口類別各一份（ADR-0003），
 // 這裡只把參數翻成對狀態的操作；都不向後端查詢（ADR-0004）。
@@ -27,5 +26,5 @@ internal fun selectRailwayStation(context: Context, prefs: WidgetPrefsBase, syst
         name = parameters[ActionKeys.stationName] ?: return,
     )
     val end = if (parameters[ActionKeys.isFrom] ?: true) StationPickerMode.FROM else StationPickerMode.TO
-    prefs.update(context) { it.selectStation(end, station, WidgetRoute.defaultFor(system)) }
+    prefs.update(context) { it.selectStation(end, station, system) }
 }

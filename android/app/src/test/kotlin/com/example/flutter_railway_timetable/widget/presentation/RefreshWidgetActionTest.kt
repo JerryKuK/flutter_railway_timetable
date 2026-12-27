@@ -12,8 +12,11 @@ import com.example.flutter_railway_timetable.widget.testutil.contextWith
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -268,6 +271,38 @@ class RefreshWidgetActionTest {
         RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:00:00") })
 
         assertEquals(RailwayWidgetState(lastUpdate = "23:00"), WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `查詢進行中被取消：班次、錯誤與更新時間都不動`() = runBlocking {
+        val before = RailwayWidgetState(
+            route = trRoute,
+            schedules = listOf(WidgetSchedule("10:00", "14:00", "自強", "#152")),
+            lastUpdate = "08:42",
+        )
+        WidgetPrefsTR.update(context) { before }
+        anyQuery() coAnswers { awaitCancellation() }
+
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { RefreshWidgetAction.executeWith(context, { repository }) }
+        job.cancelAndJoin()
+
+        assertEquals(before, WidgetPrefsTR.load(context))
+    }
+
+    @Test
+    fun `補查隔天時被取消：今天查到的也不寫`() = runBlocking {
+        val before = RailwayWidgetState(route = trRoute, lastUpdate = "08:42")
+        WidgetPrefsTR.update(context) { before }
+        coEvery { repository.getSchedules(any(), any(), "2026-05-08", any(), any(), any()) } returns
+            listOf(WidgetSchedule("23:10", "03:10", "莒光", "#52"))
+        coEvery { repository.getSchedules(any(), any(), "2026-05-09", any(), any(), any()) } coAnswers { awaitCancellation() }
+
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            RefreshWidgetAction.executeWith(context, { repository }, { atTaipei("2026-05-08 23:00:00") })
+        }
+        job.cancelAndJoin()
+
+        assertEquals(before, WidgetPrefsTR.load(context))
     }
 
     @Test

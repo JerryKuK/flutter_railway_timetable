@@ -180,6 +180,7 @@ struct RailwayWidgetActionsTests {
         await actions(.tr, transport: { _ in throw URLError(.timedOut) }).refresh()
 
         let state = store(.tr).load()
+        #expect(state.lastError == "ERR_QUERY_FAILED")
         #expect(WidgetErrorCode.message(for: try #require(state.lastError)) == "查詢失敗，請稍後再試")
         #expect(state.schedules.isEmpty)
         #expect(state.lastUpdate == "07:00")
