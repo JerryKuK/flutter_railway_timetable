@@ -8,6 +8,7 @@ import '../../../../core/router/timetable_search.dart';
 import '../../../../features/timetable/domain/entity/station.dart';
 import '../../../../features/timetable/domain/repository/timetable_repository.dart';
 import '../../../../features/timetable/domain/station_list.dart';
+import '../../../../features/timetable/presentation/bloc/query_failure_message.dart';
 import '../../../../features/widget_config/domain/searched_route_recorder.dart';
 import '../../domain/entity/recent_search.dart';
 import '../../domain/repository/recent_search_repository.dart';
@@ -89,8 +90,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _lastRailwaySwitch = thisSwitch;
     _persistCurrentSelection();
 
-    final lastSelection =
-        await _recentSearchRepository.getLastStationSelection(event.type.name);
+    final lastSelection = await _lastStationSelection(event.type);
     // 讀車站的時候旅客又點了台鐵或高鐵：後點的算數，這次的結果丟掉。
     if (thisSwitch != _lastRailwaySwitch) return;
 
@@ -224,13 +224,21 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _persistCurrentSelection();
   }
 
+  /// 這個鐵路系統上次選的車站；沒選過或讀不到都是 null。
+  Future<Map<String, String>?> _lastStationSelection(RailwayType type) async {
+    try {
+      return await _recentSearchRepository.getLastStationSelection(type.name);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _onLoadRecentSearches(
     LoadRecentSearches event,
     Emitter<HomeState> emit,
   ) async {
     final searches = await _recentSearchRepository.getRecentSearches();
-    final lastSelection = await _recentSearchRepository
-        .getLastStationSelection(state.railwayType.name);
+    final lastSelection = await _lastStationSelection(state.railwayType);
 
     if (lastSelection != null) {
       emit(state.copyWith(
@@ -275,7 +283,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     } catch (e) {
       emit(state.copyWith(
         isLoadingStations: false,
-        stationsError: e.toString(),
+        stationsError: queryFailureMessage(e),
       ));
     }
   }

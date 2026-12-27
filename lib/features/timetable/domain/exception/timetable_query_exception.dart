@@ -1,4 +1,4 @@
-/// 向後端查班次失敗的原因。
+/// 向後端查班次或取車站清單失敗的原因。
 enum TimetableQueryFailure {
   /// 連線、送出或接收逾時。
   timeout,
@@ -10,13 +10,10 @@ enum TimetableQueryFailure {
   other,
 }
 
-/// 向後端查班次失敗。「這天尚未提供」是另一個例外：
+/// 向後端查班次或取車站清單失敗。「這天尚未提供」是另一個例外：
 /// `TimetableDateUnavailableException`。
 class TimetableQueryException implements Exception {
   final TimetableQueryFailure reason;
 
-  /// 底層給的說明，原因是 [TimetableQueryFailure.other] 時才有；沒有說明時是 null。
-  final String? detail;
-
-  const TimetableQueryException(this.reason, {this.detail});
+  const TimetableQueryException(this.reason);
 }

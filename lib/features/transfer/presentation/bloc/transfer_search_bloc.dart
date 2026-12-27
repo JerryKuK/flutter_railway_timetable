@@ -6,6 +6,7 @@ import '../../../../core/enums/railway_type.dart';
 import '../../../timetable/domain/entity/station.dart';
 import '../../../timetable/domain/repository/timetable_repository.dart';
 import '../../../timetable/domain/station_list.dart';
+import '../../../timetable/presentation/bloc/query_failure_message.dart';
 import '../../domain/entity/transfer_direction.dart';
 import '../../domain/entity/transfer_memory.dart';
 import '../../domain/entity/transfer_selection.dart';
@@ -151,7 +152,7 @@ class TransferSearchBloc
     } catch (e) {
       emit(state.copyWith(
         isLoadingStations: false,
-        stationsError: e.toString(),
+        stationsError: queryFailureMessage(e),
       ));
     }
   }

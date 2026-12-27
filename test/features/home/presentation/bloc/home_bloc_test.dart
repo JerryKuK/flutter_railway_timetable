@@ -12,6 +12,7 @@ import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_b
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_event.dart';
 import 'package:flutter_railway_timetable/features/home/presentation/bloc/home_state.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_query.dart';
@@ -479,7 +480,7 @@ void main() {
       await bloc.close();
     });
 
-    test('LoadStations 失敗時設定 stationsError', () async {
+    test('LoadStations 失敗時 stationsError 是連線失敗的字樣，不帶例外的英文字串', () async {
       when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(Exception('Network error'));
       final bloc = HomeBloc(
         mockRepo,
@@ -489,8 +490,62 @@ void main() {
       );
       await Future.delayed(Duration.zero);
       await Future.delayed(Duration.zero);
-      expect(bloc.state.stationsError, isNotNull);
+      expect(bloc.state.stationsError, '連線失敗，請稍後再試');
       expect(bloc.state.isLoadingStations, false);
+      await bloc.close();
+    });
+
+    test('LoadStations 逾時時 stationsError 是連線逾時的字樣', () async {
+      when(mockTimetableRepo.getStations(RailwayType.tra)).thenThrow(
+          const TimetableQueryException(TimetableQueryFailure.timeout));
+      final bloc = HomeBloc(
+        mockRepo,
+        mockTimetableRepo,
+        mockRecorder,
+        now: () => tNow,
+      );
+      await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
+      expect(bloc.state.stationsError, '連線逾時，請檢查網路後重試');
+      await bloc.close();
+    });
+
+    blocTest<HomeBloc, HomeState>(
+      '切到高鐵時讀上次選的車站失敗：當成沒選過，換成高鐵的預設路線',
+      build: () => homeBloc,
+      setUp: () => when(mockRepo.getLastStationSelection('hsr'))
+          .thenAnswer((_) async => throw Exception('database is locked')),
+      act: (bloc) =>
+          bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr)),
+      verify: (bloc) {
+        expect(bloc.state.railwayType, RailwayType.hsr);
+        expect(bloc.state.departureStation, '南港');
+        expect(bloc.state.arrivalStation, '左營');
+        expect(bloc.state.arrivalStationId, '9900');
+      },
+    );
+
+    test('一開始讀上次選的車站失敗：當成沒選過，維持預設路線，近期查詢照常載入', () async {
+      const search = RecentSearch(
+        departureStation: '臺北',
+        departureStationId: '1000',
+        arrivalStation: '臺中',
+        arrivalStationId: '3300',
+      );
+      when(mockRepo.getRecentSearches()).thenAnswer((_) async => [search]);
+      when(mockRepo.getLastStationSelection(any))
+          .thenAnswer((_) async => throw Exception('database is locked'));
+      final bloc = HomeBloc(
+        mockRepo,
+        mockTimetableRepo,
+        mockRecorder,
+        now: () => tNow,
+      );
+      await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
+      expect(bloc.state.recentSearches, [search]);
+      expect(bloc.state.departureStation, '臺北');
+      expect(bloc.state.arrivalStation, '高雄');
       await bloc.close();
     });
 

@@ -4,6 +4,7 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flutter_railway_timetable/core/enums/railway_type.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/entity/station.dart';
+import 'package:flutter_railway_timetable/features/timetable/domain/exception/timetable_query_exception.dart';
 import 'package:flutter_railway_timetable/features/timetable/domain/repository/timetable_repository.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_direction.dart';
 import 'package:flutter_railway_timetable/features/transfer/domain/entity/transfer_memory.dart';
@@ -329,12 +330,22 @@ void main() {
     );
 
     blocTest<TransferSearchBloc, TransferSearchState>(
-      '取失敗時記下錯誤，不再顯示載入中',
+      '取車站清單逾時時記下連線逾時的字樣',
+      setUp: () => when(mockTimetableRepo.getStations(RailwayType.hsr))
+          .thenAnswer((_) async => throw const TimetableQueryException(
+              TimetableQueryFailure.timeout)),
+      build: newBloc,
+      verify: (bloc) =>
+          expect(bloc.state.stationsError, '連線逾時，請檢查網路後重試'),
+    );
+
+    blocTest<TransferSearchBloc, TransferSearchState>(
+      '取失敗時記下連線失敗的字樣（不帶例外的英文字串），不再顯示載入中',
       setUp: () => when(mockTimetableRepo.getStations(RailwayType.hsr))
           .thenAnswer((_) async => throw Exception('Network error')),
       build: newBloc,
       verify: (bloc) {
-        expect(bloc.state.stationsError, isNotNull);
+        expect(bloc.state.stationsError, '連線失敗，請稍後再試');
         expect(bloc.state.isLoadingStations, isFalse);
         expect(bloc.state.traStations, isEmpty);
       },

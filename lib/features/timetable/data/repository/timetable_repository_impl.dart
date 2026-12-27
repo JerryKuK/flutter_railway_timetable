@@ -43,9 +43,14 @@ class TimetableRepositoryImpl implements TimetableRepository {
   }
 
   @override
-  Future<List<Station>> getStations(RailwayType railwayType) async =>
-      _cachedStations[railwayType] ??=
+  Future<List<Station>> getStations(RailwayType railwayType) async {
+    try {
+      return _cachedStations[railwayType] ??=
           await _endpoints(railwayType).stations();
+    } on DioException catch (e) {
+      throw queryExceptionFrom(e);
+    }
+  }
 }
 
 /// 一個鐵路系統在後端的端點；回應已轉成領域物件。

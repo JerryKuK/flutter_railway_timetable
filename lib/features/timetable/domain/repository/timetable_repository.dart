@@ -18,5 +18,7 @@ abstract class TimetableRepository {
   });
 
   /// [railwayType] 的車站清單。
+  ///
+  /// 網路失敗時丟出帶著原因的 `TimetableQueryException`。
   Future<List<Station>> getStations(RailwayType railwayType);
 }

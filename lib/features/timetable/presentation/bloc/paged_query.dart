@@ -1,6 +1,6 @@
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import '../../domain/exception/timetable_date_unavailable_exception.dart';
-import '../../domain/exception/timetable_query_exception.dart';
+import 'query_failure_message.dart';
 
 /// 一頁的項目，加上符合條件的總筆數。
 typedef PageOf<T> = ({List<T> items, int total});
@@ -67,7 +67,7 @@ class PagedQuery<Q, T> {
     } on TimetableDateUnavailableException {
       return FirstPageUnavailable<T>();
     } catch (e) {
-      return FirstPageError<T>(_errorMessage(e));
+      return FirstPageError<T>(queryFailureMessage(e));
     }
   }
 
@@ -88,7 +88,7 @@ class PagedQuery<Q, T> {
     try {
       loaded = _appendPage(paging, nextPage, await _fetchPage(query, nextPage));
     } catch (e) {
-      loaded = paging.copyWith(error: _errorMessage(e));
+      loaded = paging.copyWith(error: queryFailureMessage(e));
     }
     if (queryId == _queryId) onChange(loaded);
   }
@@ -105,17 +105,5 @@ class PagedQuery<Q, T> {
       isLoading: false,
       error: null,
     );
-  }
-
-  /// 第一頁與下一頁失敗共用的錯誤字樣。
-  String _errorMessage(Object e) {
-    if (e is TimetableQueryException) {
-      return switch (e.reason) {
-        TimetableQueryFailure.timeout => '連線逾時，請檢查網路後重試',
-        TimetableQueryFailure.rateLimited => 'API 請求頻率超限，請稍後再試',
-        TimetableQueryFailure.other => e.detail ?? '連線失敗',
-      };
-    }
-    return e.toString();
   }
 }
