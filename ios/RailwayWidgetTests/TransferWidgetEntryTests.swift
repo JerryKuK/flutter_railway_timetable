@@ -32,7 +32,7 @@ struct TransferWidgetEntryTests {
 
     // MARK: - 班次畫面
 
-    private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transfer: hsinchu, arrival: chiayi) }
+    private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transferStation: hsinchu, arrival: chiayi) }
 
     private func journey(trainType: String = "區間", arrival: String = "10:24") -> TransferSearchResult {
         .journey(TransferJourney(
@@ -137,7 +137,7 @@ struct TransferWidgetEntryTests {
 
     @Test("依序判斷：選站畫面、未設定、路線設定、班次")
     func screenOrder() throws {
-        let incomplete = TransferRoute(departure: songshan, transfer: hsinchu)
+        let incomplete = TransferRoute(departure: songshan, transferStation: hsinchu)
 
         #expect(entry(incomplete, pickerMode: .departure, isInRouteSetup: true).screen == .picker(.departure))
         #expect(entry(completeRoute, pickerMode: .arrival, isInRouteSetup: true).screen == .picker(.arrival))
@@ -168,13 +168,13 @@ struct TransferWidgetEntryTests {
             tra: TransferSideStation(stationId: "1194", name: "舊站名"),
             thsr: TransferSideStation(stationId: "1030", name: "舊站名")
         )
-        let route = TransferRoute(transfer: selected)
+        let route = TransferRoute(transferStation: selected)
 
-        #expect(entry(route, pickerMode: .transfer, transferStations: [taipei, hsinchu]).screen == .transferPicker(.options([
+        #expect(entry(route, pickerMode: .transferStation, transferStations: [taipei, hsinchu]).screen == .transferStationPicker(.options([
             TransferStationOption(station: taipei, label: "臺北 : 台北", isSelected: false),
             TransferStationOption(station: hsinchu, label: "六家 : 新竹", isSelected: true),
         ])))
-        #expect(entry(route.reversed, pickerMode: .transfer, transferStations: [hsinchu]).screen == .transferPicker(.options([
+        #expect(entry(route.reversed, pickerMode: .transferStation, transferStations: [hsinchu]).screen == .transferStationPicker(.options([
             TransferStationOption(station: hsinchu, label: "新竹 : 六家", isSelected: true),
         ])))
     }
@@ -188,8 +188,8 @@ struct TransferWidgetEntryTests {
             )
         }
 
-        guard case .transferPicker(.options(let options)) =
-            entry(TransferRoute(), pickerMode: .transfer, transferStations: pairs).screen
+        guard case .transferStationPicker(.options(let options)) =
+            entry(TransferRoute(), pickerMode: .transferStation, transferStations: pairs).screen
         else { throw CancellationError() }
 
         #expect(options.map(\.station) == Array(pairs.prefix(8)))
@@ -198,17 +198,17 @@ struct TransferWidgetEntryTests {
     @Test("沒有轉乘站可以選時顯示原因，載入失敗才能重試；沒有後端網址時就算存過清單也顯示請先開啟 App")
     func transferPicker_messages() {
         let route = TransferRoute()
-        #expect(entry(route, pickerMode: .transfer).screen
-            == .transferPicker(.message("載入中…", canRetry: false)))
-        #expect(entry(route, pickerMode: .transfer, transferStationsError: .loadFailed).screen
-            == .transferPicker(.message("轉乘站載入失敗", canRetry: true)))
-        #expect(entry(route, pickerMode: .transfer, transferStations: [taipei], transferStationsError: .noBaseUrl).screen
-            == .transferPicker(.message("請先開啟 App", canRetry: false)))
+        #expect(entry(route, pickerMode: .transferStation).screen
+            == .transferStationPicker(.message("載入中…", canRetry: false)))
+        #expect(entry(route, pickerMode: .transferStation, transferStationsError: .loadFailed).screen
+            == .transferStationPicker(.message("轉乘站載入失敗", canRetry: true)))
+        #expect(entry(route, pickerMode: .transferStation, transferStations: [taipei], transferStationsError: .noBaseUrl).screen
+            == .transferStationPicker(.message("請先開啟 App", canRetry: false)))
     }
 
     @Test("選出發站與到達站的清單拿掉轉乘站在那一側的車站")
     func selectableStations_excludeTransferSide() {
-        let route = TransferRoute(transfer: hsinchu)
+        let route = TransferRoute(transferStation: hsinchu)
         // 台鐵浮洲與高鐵新竹代碼都是 1030，只有同一側的才拿掉。
         let tra = [
             PickerStation(name: "臺北", stationId: "1000", system: "TR", sortOrder: 0),

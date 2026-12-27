@@ -21,7 +21,7 @@ struct TransferShowPickerIntent: AppIntent {
         actions.openPicker(mode)
         redrawTransferWidget()
 
-        if mode == .transfer {
+        if mode == .transferStation {
             await actions.loadTransferStations()
             redrawTransferWidget()
         }

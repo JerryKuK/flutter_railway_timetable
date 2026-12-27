@@ -51,9 +51,9 @@ extension TransferRoute {
     /// 選站畫面要列哪個鐵路系統的車站；選轉乘站時兩個都有，所以是 nil。
     func system(for mode: TransferPickerMode) -> RailwaySystem? {
         switch mode {
-        case .departure: return direction.first
-        case .arrival:   return direction.second
-        case .transfer:  return nil
+        case .departure:       return direction.first
+        case .arrival:         return direction.second
+        case .transferStation: return nil
         }
     }
 }
@@ -64,7 +64,7 @@ struct TransferWidgetEntry: TimelineEntry {
     /// 小工具同一時間只顯示其中一個畫面。
     enum Screen: Equatable {
         case picker(TransferPickerMode)
-        case transferPicker(TransferStationMenu)
+        case transferStationPicker(TransferStationMenu)
         case unset
         case routeSetup
         case timetable(TransferTimetable)
@@ -83,7 +83,7 @@ struct TransferWidgetEntry: TimelineEntry {
 
     var screen: Screen {
         if let pickerMode {
-            return pickerMode == .transfer ? .transferPicker(transferStationMenu) : .picker(pickerMode)
+            return pickerMode == .transferStation ? .transferStationPicker(transferStationMenu) : .picker(pickerMode)
         }
         guard let timetable else { return .unset }
         return isInRouteSetup ? .routeSetup : .timetable(timetable)
@@ -91,15 +91,15 @@ struct TransferWidgetEntry: TimelineEntry {
 
     /// 選出發站、到達站時可以選的車站：拿掉目前轉乘站在那一側的車站。
     var selectableStations: [PickerStation] {
-        guard let system = pickerMode.flatMap(route.system(for:)), let transfer = route.transfer else {
+        guard let system = pickerMode.flatMap(route.system(for:)), let transferStation = route.transferStation else {
             return pickerStations
         }
-        return pickerStations.filter { $0.stationId != transfer.side(system).stationId }
+        return pickerStations.filter { $0.stationId != transferStation.side(system).stationId }
     }
 
     /// 路線不完整時是 nil。
     private var timetable: TransferTimetable? {
-        guard let departure = route.departure, let transfer = route.transfer, let arrival = route.arrival else { return nil }
+        guard let departure = route.departure, let transferStation = route.transferStation, let arrival = route.arrival else { return nil }
         let (first, second) = (route.direction.first, route.direction.second)
 
         var journey: TransferJourney?
@@ -124,10 +124,10 @@ struct TransferWidgetEntry: TimelineEntry {
 
         return TransferTimetable(
             dateLabel: journey.flatMap { TaipeiClock.monthDayWeekday($0.serviceDate) },
-            firstLeg: TransferLegRow(system: first, from: departure.name, to: transfer.side(first).name, content: firstContent),
-            transferLabel: transfer.label(route.direction),
+            firstLeg: TransferLegRow(system: first, from: departure.name, to: transferStation.side(first).name, content: firstContent),
+            transferLabel: transferStation.label(route.direction),
             waitLabel: journey.map { "轉乘 \($0.transferMinutes) 分" },
-            secondLeg: TransferLegRow(system: second, from: transfer.side(second).name, to: arrival.name, content: secondContent),
+            secondLeg: TransferLegRow(system: second, from: transferStation.side(second).name, to: arrival.name, content: secondContent),
             updateLabel: lastUpdate.map { "更新於 \($0)" } ?? "點此更新",
             totalLabel: journey.map { String(format: "%dh %02dm", $0.totalMinutes / 60, $0.totalMinutes % 60) }
         )
@@ -151,8 +151,8 @@ struct TransferWidgetEntry: TimelineEntry {
                 TransferStationOption(
                     station: $0, label: $0.label(route.direction),
                     // 站名可能改寫，用兩側的代碼認。
-                    isSelected: $0.tra.stationId == route.transfer?.tra.stationId
-                        && $0.thsr.stationId == route.transfer?.thsr.stationId
+                    isSelected: $0.tra.stationId == route.transferStation?.tra.stationId
+                        && $0.thsr.stationId == route.transferStation?.thsr.stationId
                 )
             })
         }

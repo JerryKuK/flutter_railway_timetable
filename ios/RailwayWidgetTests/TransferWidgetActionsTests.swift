@@ -75,21 +75,21 @@ struct TransferWidgetActionsTests {
             tra: TransferSideStation(stationId: "3340", name: "新烏日"),
             thsr: TransferSideStation(stationId: "1040", name: "台中")
         )
-        store.saveRoute(TransferRoute(direction: .traToThsr, departure: songshan, transfer: wuri, arrival: chiayi))
+        store.saveRoute(TransferRoute(direction: .traToThsr, departure: songshan, transferStation: wuri, arrival: chiayi))
 
         await actions.reverse()
 
         #expect(store.loadRoute() == TransferRoute(
-            direction: .thsrToTra, departure: chiayi, transfer: wuri, arrival: songshan
+            direction: .thsrToTra, departure: chiayi, transferStation: wuri, arrival: songshan
         ))
     }
 
     @Test("未設定時也能反向，再按一次回到台鐵轉乘高鐵")
     func reverseWhenUnset() async {
-        #expect(store.loadRoute() == TransferRoute(direction: .traToThsr, departure: nil, transfer: nil, arrival: nil))
+        #expect(store.loadRoute() == TransferRoute(direction: .traToThsr, departure: nil, transferStation: nil, arrival: nil))
 
         await actions.reverse()
-        #expect(store.loadRoute() == TransferRoute(direction: .thsrToTra, departure: nil, transfer: nil, arrival: nil))
+        #expect(store.loadRoute() == TransferRoute(direction: .thsrToTra, departure: nil, transferStation: nil, arrival: nil))
 
         await actions.reverse()
         #expect(store.loadRoute().direction == .traToThsr)
@@ -166,9 +166,9 @@ struct TransferWidgetActionsTests {
         store.saveTransferStations([taipei])
         store.saveTransferStationsError(.noBaseUrl)
 
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
 
-        #expect(store.loadPickerMode() == .transfer)
+        #expect(store.loadPickerMode() == .transferStation)
         #expect(store.loadTransferStations() == [taipei])
         #expect(store.loadTransferStationsError() == nil)
     }
@@ -189,7 +189,7 @@ struct TransferWidgetActionsTests {
     @Test("等清單的期間旅客做的操作不會被蓋掉")
     func loadTransferStations_keepsConcurrentOperations() async {
         baseUrlStore.save("https://localhost:8443")
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         let fake = stationsResponse(Self.taipeiJSON)
 
         await actions(transport: { request in
@@ -208,16 +208,16 @@ struct TransferWidgetActionsTests {
     /// 在選轉乘站的畫面選一對，回傳存下的路線。
     private func select(_ station: TransferStation, on route: TransferRoute) async -> TransferRoute {
         store.saveRoute(route)
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         await actions.selectTransferStation(station)
         return store.loadRoute()
     }
 
     @Test("選轉乘站：寫入兩側的代碼與站名並關閉選站畫面，出發站與到達站不變")
     func selectTransfer() async {
-        let result = await select(hsinchu, on: TransferRoute(departure: songshan, transfer: taipei, arrival: chiayi))
+        let result = await select(hsinchu, on: TransferRoute(departure: songshan, transferStation: taipei, arrival: chiayi))
 
-        #expect(result == TransferRoute(departure: songshan, transfer: hsinchu, arrival: chiayi))
+        #expect(result == TransferRoute(departure: songshan, transferStation: hsinchu, arrival: chiayi))
         #expect(store.loadPickerMode() == nil)
     }
 
@@ -227,7 +227,7 @@ struct TransferWidgetActionsTests {
 
         let result = await select(taipei, on: TransferRoute(departure: traTaipei, arrival: chiayi))
 
-        #expect(result == TransferRoute(departure: nil, transfer: taipei, arrival: chiayi))
+        #expect(result == TransferRoute(departure: nil, transferStation: taipei, arrival: chiayi))
     }
 
     @Test("新的轉乘站在第二段那一側等於到達站：清空到達站")
@@ -236,7 +236,7 @@ struct TransferWidgetActionsTests {
 
         let result = await select(hsinchu, on: TransferRoute(departure: songshan, arrival: thsrHsinchu))
 
-        #expect(result == TransferRoute(departure: songshan, transfer: hsinchu, arrival: nil))
+        #expect(result == TransferRoute(departure: songshan, transferStation: hsinchu, arrival: nil))
     }
 
     @Test("高鐵轉乘台鐵：出發站跟高鐵那一側比、到達站跟台鐵那一側比")
@@ -247,7 +247,7 @@ struct TransferWidgetActionsTests {
             arrival: TransferSideStation(stationId: "1194", name: "六家")
         )
 
-        #expect(await select(hsinchu, on: route) == TransferRoute(direction: .thsrToTra, transfer: hsinchu))
+        #expect(await select(hsinchu, on: route) == TransferRoute(direction: .thsrToTra, transferStation: hsinchu))
     }
 
     @Test("台鐵與高鐵代碼相同但不同側：不清空")
@@ -263,12 +263,12 @@ struct TransferWidgetActionsTests {
 
         let result = await select(pair, on: TransferRoute(departure: traTaipei, arrival: thsrTaoyuan))
 
-        #expect(result == TransferRoute(departure: traTaipei, transfer: pair, arrival: thsrTaoyuan))
+        #expect(result == TransferRoute(departure: traTaipei, transferStation: pair, arrival: thsrTaoyuan))
     }
 
     @Test("選轉乘站的畫面關閉後才到的選擇：不改任何站")
     func selectTransfer_afterClosed() async {
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         actions.closePicker()
 
         await actions.selectTransferStation(taipei)
@@ -302,12 +302,12 @@ struct TransferWidgetActionsTests {
         transferMinutes: 10,
         serviceDate: "2026-12-09"
     ))
-    private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transfer: hsinchu, arrival: chiayi) }
+    private var completeRoute: TransferRoute { TransferRoute(departure: songshan, transferStation: hsinchu, arrival: chiayi) }
 
     @Test("三站選齊：先存路線、清掉舊的結果並重畫，再取班次寫入行程與更新時間")
     func completingRoute_fetchesJourney() async {
         baseUrlStore.save("https://localhost:8443")
-        store.saveRoute(TransferRoute(departure: songshan, transfer: hsinchu))
+        store.saveRoute(TransferRoute(departure: songshan, transferStation: hsinchu))
         store.saveSearchResult(old, lastUpdate: "07:00")
         store.saveSearchError(WidgetErrorCode.dateUnavailable)
         let fake = FakeTransport(body: Self.trainsJSON)
@@ -337,12 +337,12 @@ struct TransferWidgetActionsTests {
         let fake = FakeTransport(body: Self.trainsJSON)
 
         store.saveRoute(TransferRoute(departure: TransferSideStation(stationId: "1000", name: "臺北"), arrival: chiayi))
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         await actions(transport: fake.send).selectTransferStation(taipei)
         #expect(fake.requests.isEmpty)
 
         store.saveRoute(TransferRoute(departure: songshan, arrival: chiayi))
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         await actions(transport: fake.send).selectTransferStation(taipei)
         #expect(fake.requests.count == 1)
         #expect(store.loadSearchResult() == found)
@@ -432,7 +432,7 @@ struct TransferWidgetActionsTests {
         baseUrlStore.save("https://localhost:8443")
         store.saveRoute(completeRoute)
         let fake = FakeTransport(status: status, body: Self.trainsJSON)
-        let newRoute = TransferRoute(departure: songshan, transfer: taipei, arrival: chiayi)
+        let newRoute = TransferRoute(departure: songshan, transferStation: taipei, arrival: chiayi)
 
         await actions(transport: { request in
             store.saveRoute(newRoute)
@@ -487,14 +487,14 @@ struct TransferWidgetActionsTests {
         actions.openRouteSetup()
         actions.openPicker(.arrival)
         await actions.selectEndStation(tainan)
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         await actions.selectTransferStation(taipei)
         await actions.reverse()
 
         #expect(fake.requests.isEmpty)
         #expect(store.loadIsInRouteSetup())
         #expect(store.loadRoute() == TransferRoute(
-            direction: .thsrToTra, departure: tainan, transfer: taipei, arrival: songshan
+            direction: .thsrToTra, departure: tainan, transferStation: taipei, arrival: songshan
         ))
         #expect(store.loadSearchResult() == nil)
 
@@ -530,14 +530,14 @@ struct TransferWidgetActionsTests {
     @Test("在路線設定畫面選轉乘站清空了出發站：清掉路線設定的記號")
     func routeSetup_clearedWhenRouteBecomesIncomplete() async {
         store.saveRoute(TransferRoute(
-            departure: TransferSideStation(stationId: "1000", name: "臺北"), transfer: hsinchu, arrival: chiayi
+            departure: TransferSideStation(stationId: "1000", name: "臺北"), transferStation: hsinchu, arrival: chiayi
         ))
         actions.openRouteSetup()
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
 
         await actions.selectTransferStation(taipei)
 
-        #expect(store.loadRoute() == TransferRoute(transfer: taipei, arrival: chiayi))
+        #expect(store.loadRoute() == TransferRoute(transferStation: taipei, arrival: chiayi))
         #expect(!store.loadIsInRouteSetup())
     }
 
@@ -557,7 +557,7 @@ struct TransferWidgetActionsTests {
         await actions.selectEndStation(songshan)
         actions.openPicker(.arrival)
         actions.closePicker()
-        actions.openPicker(.transfer)
+        actions.openPicker(.transferStation)
         await actions.loadTransferStations()
         await actions(transport: stationsResponse(Self.taipeiJSON).send).loadTransferStations()
         await actions.selectTransferStation(taipei)

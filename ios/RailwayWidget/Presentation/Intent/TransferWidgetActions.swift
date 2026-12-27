@@ -12,7 +12,7 @@ struct TransferWidgetActions {
     /// 開轉乘站選單（重試也是）時先清掉上次的失敗記號，等連線時才不會還顯示著失敗。
     func openPicker(_ mode: TransferPickerMode) {
         store.savePickerMode(mode)
-        if mode == .transfer { store.saveTransferStationsError(nil) }
+        if mode == .transferStation { store.saveTransferStationsError(nil) }
     }
 
     /// 取轉乘站清單並存起來；失敗或拿到空的清單時沿用上次存的。只寫清單與失敗原因，等連線期間的其他操作不受影響。
@@ -41,7 +41,7 @@ struct TransferWidgetActions {
         switch mode {
         case .departure: route.departure = station
         case .arrival: route.arrival = station
-        case .transfer: return
+        case .transferStation: return
         }
         store.savePickerMode(nil)
         await changeRoute(to: route)
@@ -49,9 +49,9 @@ struct TransferWidgetActions {
 
     /// 選轉乘站的畫面已經關閉時不做任何事。
     func selectTransferStation(_ station: TransferStation) async {
-        guard store.loadPickerMode() == .transfer else { return }
+        guard store.loadPickerMode() == .transferStation else { return }
         store.savePickerMode(nil)
-        await changeRoute(to: store.loadRoute().withTransfer(station))
+        await changeRoute(to: store.loadRoute().withTransferStation(station))
     }
 
     func reverse() async {
@@ -74,12 +74,12 @@ struct TransferWidgetActions {
     func refresh() async {
         guard !store.loadIsInRouteSetup() else { return }
         let route = store.loadRoute()
-        guard let departure = route.departure, let transfer = route.transfer, let arrival = route.arrival else { return }
+        guard let departure = route.departure, let transferStation = route.transferStation, let arrival = route.arrival else { return }
         do {
             let repository = try TransferRepositoryImpl.make(store: baseUrlStore, transport: transport)
             let result = try await FindNextTransferJourneyUseCase(repository: repository).execute(
                 direction: route.direction, from: departure.stationId,
-                via: transfer.side(route.direction.first).stationId, to: arrival.stationId, now: now()
+                via: transferStation.side(route.direction.first).stationId, to: arrival.stationId, now: now()
             )
             guard store.loadRoute() == route else { return }  // 等連線時路線改了，這次的結果不屬於它。
             store.saveSearchResult(result, lastUpdate: TaipeiClock.nowTime(now()))

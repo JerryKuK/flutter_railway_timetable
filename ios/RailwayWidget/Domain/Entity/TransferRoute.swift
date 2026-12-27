@@ -34,16 +34,16 @@ struct TransferStation: Codable, Equatable {
 struct TransferRoute: Codable, Equatable {
     var direction: TransferDirection = .traToThsr
     var departure: TransferSideStation?
-    var transfer: TransferStation?
+    var transferStation: TransferStation?
     var arrival: TransferSideStation?
 
     /// 三站都選了。
-    var isComplete: Bool { departure != nil && transfer != nil && arrival != nil }
+    var isComplete: Bool { departure != nil && transferStation != nil && arrival != nil }
 
     /// 換轉乘站：出發站或到達站正好是新的那一對在同一側的車站時，清成還沒選。
-    func withTransfer(_ station: TransferStation) -> TransferRoute {
+    func withTransferStation(_ station: TransferStation) -> TransferRoute {
         var route = self
-        route.transfer = station
+        route.transferStation = station
         if departure?.stationId == station.side(direction.first).stationId { route.departure = nil }
         if arrival?.stationId == station.side(direction.second).stationId { route.arrival = nil }
         return route
@@ -51,7 +51,7 @@ struct TransferRoute: Codable, Equatable {
 
     /// 反向：轉乘方向切換、出發站與到達站互換、轉乘站不變。
     var reversed: TransferRoute {
-        TransferRoute(direction: direction.reversed, departure: arrival, transfer: transfer, arrival: departure)
+        TransferRoute(direction: direction.reversed, departure: arrival, transferStation: transferStation, arrival: departure)
     }
 }
 
@@ -59,7 +59,7 @@ struct TransferRoute: Codable, Equatable {
 enum TransferPickerMode: String {
     case departure
     case arrival
-    case transfer
+    case transferStation
 }
 
 /// 轉乘站清單沒有東西可以選的原因。

@@ -47,11 +47,11 @@ struct TransferWidgetView: View {
 
     var body: some View {
         switch entry.screen {
-        case .picker(let mode):         pickerView(mode: mode)
-        case .transferPicker(let menu): transferPickerView(menu)
-        case .unset:                    routeView(isComplete: false)
-        case .routeSetup:               routeView(isComplete: true)
-        case .timetable(let timetable): timetableView(timetable)
+        case .picker(let mode):                pickerView(mode: mode)
+        case .transferStationPicker(let menu): transferStationPickerView(menu)
+        case .unset:                           routeView(isComplete: false)
+        case .routeSetup:                      routeView(isComplete: true)
+        case .timetable(let timetable):        timetableView(timetable)
         }
     }
 
@@ -64,7 +64,7 @@ struct TransferWidgetView: View {
 
             stationRow(.departure, tag: first.name, pal: first, name: "出發站", value: entry.route.departure?.name)
             divider
-            stationRow(.transfer, tag: "轉乘", pal: second, name: "轉乘站", value: entry.route.transfer?.label(entry.route.direction))
+            stationRow(.transferStation, tag: "轉乘", pal: second, name: "轉乘站", value: entry.route.transferStation?.label(entry.route.direction))
             divider
             stationRow(.arrival, tag: second.name, pal: second, name: "到達站", value: entry.route.arrival?.name)
 
@@ -119,7 +119,7 @@ struct TransferWidgetView: View {
             legRow(timetable.firstLeg, pal: first, picks: .departure)
             HStack(spacing: 8) {
                 stationLink(
-                    "經 \(timetable.transferLabel)", pal: second, mode: .transfer,
+                    "經 \(timetable.transferLabel)", pal: second, mode: .transferStation,
                     accessibilityLabel: "更換轉乘站，目前 \(timetable.transferLabel)"
                 )
                 if let waitLabel = timetable.waitLabel {
@@ -261,7 +261,7 @@ struct TransferWidgetView: View {
     }
 
     // MARK: - 選轉乘站
-    private func transferPickerView(_ menu: TransferStationMenu) -> some View {
+    private func transferStationPickerView(_ menu: TransferStationMenu) -> some View {
         VStack(spacing: 0) {
             pickerHeader(title: "選擇轉乘站", subtitle: "僅列出可轉乘車站")
 
@@ -269,7 +269,7 @@ struct TransferWidgetView: View {
             case .options(let options):
                 // 一對站名比單一站名長，每列只放 3 個。
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
-                    ForEach(options, id: \.label) { transferChip($0) }
+                    ForEach(options, id: \.label) { transferStationChip($0) }
                 }
                 Spacer(minLength: 0)
             case .message(let text, let canRetry):
@@ -285,7 +285,7 @@ struct TransferWidgetView: View {
         .padding(10)
     }
 
-    private func transferChip(_ option: TransferStationOption) -> some View {
+    private func transferStationChip(_ option: TransferStationOption) -> some View {
         Button(intent: TransferSelectTransferStationIntent(station: option.station)) {
             chipLabel((option.isSelected ? "✓ " : "") + option.label, isSelected: option.isSelected, pal: first)
         }
@@ -296,7 +296,7 @@ struct TransferWidgetView: View {
 
     /// 重試就是再開一次選單。
     private var retryButton: some View {
-        Button(intent: TransferShowPickerIntent(mode: .transfer)) {
+        Button(intent: TransferShowPickerIntent(mode: .transferStation)) {
             Text("重試")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(first.text)
