@@ -354,6 +354,42 @@ void main() {
       },
     );
 
+    blocTest<HomeBloc, HomeState>(
+      '點高鐵後、上次選的車站還沒讀完就點轉乘：停在轉乘，鐵路系統與車站是高鐵的',
+      build: () => homeBloc,
+      act: (bloc) async {
+        final lastSelection = Completer<Map<String, String>?>();
+        when(mockRepo.getLastStationSelection('hsr'))
+            .thenAnswer((_) => lastSelection.future);
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const HomeEvent.switchToTransfer());
+        await Future<void>.delayed(Duration.zero);
+        lastSelection.complete(null);
+      },
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, true);
+        expect(bloc.state.railwayType, RailwayType.hsr);
+        expect(bloc.state.departureStation, '南港');
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      '在高鐵停在轉乘時點台鐵：回到台鐵的表單',
+      build: () => homeBloc,
+      act: (bloc) async {
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.hsr));
+        await bloc.stream.firstWhere((s) => s.railwayType == RailwayType.hsr);
+        bloc.add(const HomeEvent.switchToTransfer());
+        bloc.add(const HomeEvent.switchRailwayType(RailwayType.tra));
+      },
+      verify: (bloc) {
+        expect(bloc.state.isTransfer, false);
+        expect(bloc.state.railwayType, RailwayType.tra);
+        expect(bloc.state.departureStation, '臺北');
+      },
+    );
+
     test('LoadStations 初始化同時載入 TRA + THSR 車站', () async {
       final bloc = HomeBloc(
         mockRepo,
