@@ -31,10 +31,7 @@ class TransferShowPickerAction : ActionCallback {
         fun applyShowPicker(context: Context, parameters: ActionParameters) {
             val picker = TransferPicker.valueOf(parameters[ActionKeys.mode] ?: return)
             // 轉乘站清單每次開啟都重取，上次的失敗不留到這次。
-            TransferWidgetPrefs.save(
-                context,
-                TransferWidgetPrefs.load(context).copy(picker = picker, transferStationsError = null),
-            )
+            TransferWidgetPrefs.update(context) { it.copy(picker = picker, transferStationsError = null) }
         }
 
         suspend fun loadTransferStations(
@@ -43,11 +40,9 @@ class TransferShowPickerAction : ActionCallback {
         ) {
             val baseUrl = ApiBaseUrlPrefs.load(context)
             if (baseUrl.isNullOrBlank()) {
-                val state = TransferWidgetPrefs.load(context)
-                TransferWidgetPrefs.save(
-                    context,
-                    state.copy(transferStationsError = TransferStationsError.NO_BASE_URL),
-                )
+                TransferWidgetPrefs.update(context) {
+                    it.copy(transferStationsError = TransferStationsError.NO_BASE_URL)
+                }
                 return
             }
             // 後端回空清單也當成失敗。
@@ -57,16 +52,14 @@ class TransferShowPickerAction : ActionCallback {
                 null
             }
             // 等連線時旅客可能又做了別的操作，所以取完才讀狀態，只改清單的部分。
-            val state = TransferWidgetPrefs.load(context)
-            val stations = fetched ?: state.transferStations
-            TransferWidgetPrefs.save(
-                context,
+            TransferWidgetPrefs.update(context) { state ->
+                val stations = fetched ?: state.transferStations
                 state.copy(
                     transferStations = stations,
                     transferStationsError =
                         if (stations.isEmpty()) TransferStationsError.LOAD_FAILED else null,
-                ),
-            )
+                )
+            }
         }
     }
 }

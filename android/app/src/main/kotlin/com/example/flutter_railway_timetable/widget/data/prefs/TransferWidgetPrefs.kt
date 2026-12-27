@@ -68,6 +68,11 @@ object TransferWidgetPrefs {
         }
     }
 
+    // 讀出目前的狀態，改完存回。同步是為了讓等連線回來的結果與旅客的操作不會互相蓋掉。
+    @Synchronized
+    fun update(context: Context, change: (TransferWidgetState) -> TransferWidgetState) =
+        save(context, change(load(context)))
+
     // JSONObject.put 遇到 null 值不寫入該欄位，讀回時就是還沒選。
     private fun encodeRoute(route: TransferRoute): String = JSONObject()
         .put("direction", route.direction.name)

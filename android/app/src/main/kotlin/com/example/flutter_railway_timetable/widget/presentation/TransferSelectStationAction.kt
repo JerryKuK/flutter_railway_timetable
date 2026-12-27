@@ -26,9 +26,9 @@ class TransferSelectStationAction : ActionCallback {
             )
             val isFrom = parameters[ActionKeys.isFrom] ?: return
 
-            val state = TransferWidgetPrefs.load(context)
-            val route = if (isFrom) state.route.copy(from = station) else state.route.copy(to = station)
-            TransferWidgetPrefs.save(context, state.withRoute(route))
+            TransferWidgetPrefs.update(context) {
+                it.withRoute(if (isFrom) it.route.copy(from = station) else it.route.copy(to = station))
+            }
         }
     }
 }

@@ -19,8 +19,7 @@ class TransferReverseAction : ActionCallback {
 
     companion object {
         fun applyReverse(context: Context) {
-            val state = TransferWidgetPrefs.load(context)
-            TransferWidgetPrefs.save(context, state.withRoute(state.route.reversed()))
+            TransferWidgetPrefs.update(context) { it.withRoute(it.route.reversed()) }
         }
     }
 }

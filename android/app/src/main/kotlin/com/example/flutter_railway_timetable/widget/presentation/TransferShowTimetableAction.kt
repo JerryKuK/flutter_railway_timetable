@@ -20,7 +20,7 @@ class TransferShowTimetableAction : ActionCallback {
 
     companion object {
         fun applyShowTimetable(context: Context) {
-            TransferWidgetPrefs.save(context, TransferWidgetPrefs.load(context).copy(isInRouteSetup = false))
+            TransferWidgetPrefs.update(context) { it.copy(isInRouteSetup = false) }
         }
     }
 }

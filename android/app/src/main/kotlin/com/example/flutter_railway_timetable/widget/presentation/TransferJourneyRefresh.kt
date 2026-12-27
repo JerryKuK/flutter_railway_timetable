@@ -37,10 +37,8 @@ internal suspend fun refreshTransferJourney(
     val to = route.to ?: return
 
     // 等連線時旅客可能又做了別的操作：路線改了就丟掉這次的結果，沒改也只改班次的部分。
-    fun saveIfSameRoute(change: (TransferWidgetState) -> TransferWidgetState) {
-        val state = TransferWidgetPrefs.load(context)
-        if (state.route == route) TransferWidgetPrefs.save(context, change(state))
-    }
+    fun saveIfSameRoute(change: (TransferWidgetState) -> TransferWidgetState) =
+        TransferWidgetPrefs.update(context) { if (it.route == route) change(it) else it }
 
     val baseUrl = ApiBaseUrlPrefs.load(context)
     if (baseUrl.isNullOrBlank()) {

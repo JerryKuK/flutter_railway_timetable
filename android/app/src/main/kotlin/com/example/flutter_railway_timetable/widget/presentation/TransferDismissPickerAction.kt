@@ -19,7 +19,7 @@ class TransferDismissPickerAction : ActionCallback {
 
     companion object {
         fun applyDismiss(context: Context) {
-            TransferWidgetPrefs.save(context, TransferWidgetPrefs.load(context).copy(picker = null))
+            TransferWidgetPrefs.update(context) { it.copy(picker = null) }
         }
     }
 }

@@ -32,8 +32,7 @@ class TransferSelectTransferStationAction : ActionCallback {
                 ),
             )
 
-            val state = TransferWidgetPrefs.load(context)
-            TransferWidgetPrefs.save(context, state.withRoute(state.route.withTransferStation(pair)))
+            TransferWidgetPrefs.update(context) { it.withRoute(it.route.withTransferStation(pair)) }
         }
     }
 }

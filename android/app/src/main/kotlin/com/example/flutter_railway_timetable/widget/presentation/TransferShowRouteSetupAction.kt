@@ -20,7 +20,7 @@ class TransferShowRouteSetupAction : ActionCallback {
 
     companion object {
         fun applyShowRouteSetup(context: Context) {
-            TransferWidgetPrefs.save(context, TransferWidgetPrefs.load(context).copy(isInRouteSetup = true))
+            TransferWidgetPrefs.update(context) { it.copy(isInRouteSetup = true) }
         }
     }
 }
